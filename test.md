@@ -1,0 +1,130 @@
+# Orchestra — test record
+
+What is tested, how to run it, what was verified manually, and what changed as a result of testing.
+Update this file whenever tests are added or a verification run reveals a fix.
+
+## How to run
+
+```bash
+npm test                 # all unit/integration tests (Vitest) — no CLIs, no network, no paid calls
+npx vitest run packages/core          # one package
+npm run typecheck        # tsc --noEmit across packages + server
+npm run demo             # end-to-end demo 1 on a temp git repo with real `npm test`
+```
+
+Rules that every test obeys: providers are `SimulatedAdapter`s scripted per test via `createHarness()`;
+the test runner is `ScriptedTestRunner` in core tests and the real `ShellTestRunner` in runtime tests;
+no secret or real model is ever needed.
+
+## Current status
+
+| Date | Suite | Result |
+|---|---|---|
+| 2026-10-10 02:26 | core (first run) | 29 / 32 — 3 failures, fixed (see change log) |
+| 2026-10-10 02:27 | core | 32 / 32 |
+| 2026-10-10 02:31 | runtime (first run) | 5 / 6 — test bug (`node --test tests/` directory arg) + `ℹ pass` parser, fixed |
+| 2026-10-10 02:32 | core + runtime | 38 / 38, typecheck clean |
+| 2026-10-10 02:35 | providers (first run) | 5 / 6 — cursor stream-json branch selection, fixed |
+| 2026-10-10 02:36 | all | **44 / 44**, typecheck clean |
+| 2026-10-10 02:44 | all + demo (after git nested-project fix) | 44 / 44, `DEMO 1: PASS` |
+| 2026-10-10 12:3x | all + demo (handover session, favicon/launcher added) | 44 / 44, `DEMO 1: PASS` |
+
+## Test inventory (44)
+
+### `packages/core/src/orchestration/qa.test.ts` — QA workflow (10)
+| Test | Proves |
+|---|---|
+| passes on first Mistral attempt when the real runner passes | one attempt, one runner call, Composer/Grok untouched, routing summary "Selected: tester", task completed with `testStatus=passed` |
+| never trusts the agent: agent claims success but runner fails → retry | second attempt receives actual failing output (`AssertionError`) and `attempt: 2` |
+| escalates to Composer after two Mistral failures; Grok untouched | classification `infrastructure`, escalation to `advanced_worker`, `task.escalated` event, compact escalation package (< 4 KB), Grok absent from candidates |
+| routes reasoning-class failures to the architect, not Composer | `reasoning` → `architect`; Composer and Grok 0 calls |
+| falls back to Codex when the cursor pool is in the reserve region | Composer rejected with "reserve region" reason; `coder` selected |
+| reports failure when escalation also fails; no further automatic hops | exactly 3 runner calls; no Claude/Grok calls; task `failed` |
+| respects "do not escalate" | no escalation, Composer 0 calls |
+| applies Mistral proposed test edits but rejects out-of-scope source edits | `tests/new.test.ts` written; `src/secret.ts` and `../outside.ts` rejected; `permission.requested(modify_unscoped_source)` emitted; note recorded |
+| quota failure on Mistral is a hard failure that escalates immediately | 1 Mistral call, pool `mistral` marked `exhausted`, escalation to Composer |
+| budget guard stops runaway QA | `maxAgentCalls=1` → report `blocked`, "max agent calls" message |
+
+### `packages/core/src/routing/router.test.ts` — router (8)
+| Test | Proves |
+|---|---|
+| routes test generation to Mistral and explains why | Grok rejected "protected reasoning reserve" |
+| routes hard reasoning to Claude; Grok ineligible without justification | |
+| uses Grok when Claude and Codex are unavailable and the task is reasoning-hard | justification appears in the explanation |
+| never gives Grok routine test work even with a justification | `fix_tests` rejected for reserve agent |
+| user can force Grok explicitly | `override` recorded |
+| a forced agent is still blocked by an exhausted pool | safety over preference |
+| Composer loses automatic eligibility when the cursor pool enters the reserve region | 61/100 units → `reserved`, `reserveProtected`; Grok still eligible with justification |
+| Composer usage debits the pool Grok depends on | shared `usedUnits`, remaining 0.7 |
+
+### `packages/core/src/orchestration/modes.test.ts` — Orchestra / Ask / Council (8)
+| Test | Proves |
+|---|---|
+| plan → implement → QA → review with Claude lead, Codex coder, Mistral QA (demo 2) | 4 child tasks, QA received implementation's changed files only, reviewer received summarized history, Grok 0 |
+| QA failure twice → Composer inside orchestra; root still completes | |
+| skipQa and forced agent overrides are honoured | |
+| Codex asks Claude one question; answer flows back over the bus | `coder->architect`, `architect->coder` messages; empty write scope |
+| asking Grok without justification is refused; with `second_opinion` it is allowed | |
+| council runs bounded rounds, stops on consensus, produces structured summary (demo 3) | 2 rounds, `[CONSENSUS]`, JSON summary parsed (decision/risks), Grok 2 calls as explicit participant |
+| council hard-stops at max rounds without consensus | 3 rounds, 7 calls incl. summary |
+| user interrupt stops the council after a round | `onRound` veto → status `stopped` |
+
+### `packages/core/src/permissions/engine.test.ts` (6)
+Default policies; specificity vs. base-level deny; destructive shell classifier (`git push --force`, `rm -rf`, `Remove-Item -Recurse`, `npm install x`, `DROP TABLE`, `terraform apply`); task state machine transitions; `classifyFailure` classes; `matchScope` globs.
+
+### `packages/runtime/src/runtime.test.ts` (6)
+Summary parsers (vitest/jest/pytest/node:test); SQLite round-trip (tasks, usage, events via bus sink); `FsEditApplier` writes inside root and refuses `../`; **real** `ShellTestRunner` with `node --test` passing then failing; `exec` output + timeout; YAML → domain mapping (snake_case keys from the brief).
+
+### `packages/providers/src/providers.test.ts` (6)
+Claude JSON result (summary, usage units); Codex JSONL (agent_message, file_change path normalisation, 429 → `quota_failure`); Cursor result + stream-json; Mistral JSON-block parsing and malformed output; Mistral HTTP with mocked `fetch` (429 → quota, 200 → proposed edits, units from tokens); auth/quota text classifier.
+
+## End-to-end: `npm run demo` (brief §40)
+
+Real temp git repo copied from `examples/sample-repo`, real `npm test` (`node --test`), simulated models.
+
+```
+shell PTY (pty): ok
+Codex task: completed — added clamp(value, min, max) to src/math.js
+working tree changes detected: src/math.js
+ATTEMPTS
+  #1 tester           failure  generated 3 tests … tests: 4 / 5 tests passed, 1 failed
+  #2 tester           failure  adjusted expectation … tests: 4 / 5 tests passed, 1 failed
+  #3 advanced_worker  success  fixed above-max expectation, added below-min case … tests: 6 / 6 tests passed
+ESCALATION  tester -> advanced_worker  [code_or_test]
+ROUTING     generate_tests: Selected tester · fix_tests: Selected advanced_worker (coder 4.55 < 7.8)
+CONTEXT     diff 393 chars | changed: src/math.js | nearby tests: tests/math.test.js | ≈ 965 chars
+Grok calls: 0
+DEMO 1: PASS
+```
+
+## Manual verification (browser, simulate mode) — 2026-10-10 02:45–02:47
+
+- Daemon served the built UI at `http://localhost:7777`.
+- `+ Shell` opened a real PowerShell ConPTY session in `examples/sample-repo` (prompt visible, pid shown).
+- Orchestra run: root task + `plan`/`implementation`/`qa`/`final_review` children, all completed; QA child shows `tests passed` with real `npm test` output (`2 / 2`, exit 0) and the routing table (tester 8.15).
+- Council via `POST /api/council` (architect, coder, reasoning_backup, 2 rounds): rounds rendered in the Council tab, completed.
+- `POST /api/ask` to `reasoning_backup`: allowed with auto-justification `user_requested`; explanation shows reserve reasoning.
+- Quota panel: claude 5, openai 3, mistral 1, cursor 3 units after the runs; cursor reserve "not yet engaged".
+- `Orchestra.exe --simulate` (12:2x): daemon started from the launcher, `/api/state` returned `simulate:true, terminalBackend:"pty"`, browser opened.
+
+## Change log driven by testing
+
+| When | Finding | Change |
+|---|---|---|
+| core first run | `matchScope('**/*.test.ts', …)` false — `*` replacement clobbered the `.*` produced by `**` | placeholder-based glob compilation in `executor.ts` |
+| core first run | reasoning-class escalation picked `coder` (routed as `fix_bug`) | QA escalates reasoning failures with kind `reasoning` |
+| core first run | Grok rejection reason read "no matching role" instead of reserve | reserve filters evaluated before role filter in `router.ts` |
+| runtime first run | test used `node --test tests/` (directory arg not supported) | test command fixed to a file path |
+| runtime first run | `node --test` summary uses `ℹ pass N` | parser accepts `#`/`ℹ` prefixes |
+| providers first run | Cursor stream-json lost assistant text because last line had `result` | prefer JSONL branch when > 1 JSON line |
+| demo first run | sqlite files in the project leaked into context (29 KB) | DB moved out of the repo; `isContextWorthy()` noise filter; diff limited to changed paths |
+| demo first run | node-pty Windows `kill()` spawned a failing console-list helper under tsx | PTY kill via `taskkill /T /F` on win32 |
+| UI smoke test | bottom panel collapsed (grid rows assumed fixed child count) | `.top` wrapper + `auto minmax(0,1fr) 42%` rows |
+| UI config | nested project paths (sample-repo inside this repo) produced root-relative git paths | `GitService.status()` re-bases via `--show-prefix`; `diff --relative` |
+| review | daemon listened on all interfaces | bind `127.0.0.1` (override with `ORCHESTRA_HOST`) |
+
+## Not yet tested
+
+- Live calls to `claude`, `codex`, `agent`, Mistral API (flag sets from `--help`; parsers from documented shapes).
+- Permission "ask" round-trip through the UI with a real agent (unit-tested at engine level and via events).
+- Concurrency/conflicts (Phase 6 — not implemented).

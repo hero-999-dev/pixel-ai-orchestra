@@ -16,7 +16,9 @@
     "start:server": "tsx apps/server/src/main.ts",
     "dev:web": "npm run dev -w apps/web",
     "build:web": "npm run build -w apps/web",
-    "demo": "tsx apps/server/src/demo.ts"
+    "demo": "tsx apps/server/src/demo.ts",
+    "build:exe": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/launcher/build.ps1",
+    "logo": "python tools/launcher/make-logo.py"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
