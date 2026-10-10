@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+.orchestra/
+*.sqlite
+*.sqlite-journal
+.env

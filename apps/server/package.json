@@ -1,0 +1,15 @@
+{
+  "name": "@orchestra/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@orchestra/core": "*",
+    "@orchestra/providers": "*",
+    "@orchestra/runtime": "*",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.0"
+  }
+}
