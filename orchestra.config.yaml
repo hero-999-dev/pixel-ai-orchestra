@@ -1,0 +1,67 @@
+# Orchestra workspace configuration.
+# Everything here is optional; omitted sections fall back to built-in defaults
+# (Claude architect, Codex coder, Mistral tester, Composer advanced worker,
+# Grok reasoning reserve, shared cursor quota pool with 40% reasoning reserve).
+
+workspace:
+  id: default
+  name: Orchestra workspace
+
+projects:
+  - name: sample-backend
+    path: ./examples/sample-repo
+    test: npm test
+
+# providers:            # add/override CLIs. Unknown CLIs use the generic headless adapter.
+#   custom_ai:
+#     type: cli
+#     command: my-ai
+#     args: ["--interactive"]
+#     capabilities: [implementation, reasoning]
+#     quota_pool: custom
+#     headless: { args: ["--print"], prompt_via: arg }
+#   grok:
+#     type: cli
+#     command: agent
+#     args: ["--model", "grok-4.7-medium"]
+#     capabilities: [reasoning_fallback, second_opinion, reasoning]
+#     quota_pool: cursor
+
+# agents:
+#   reasoning_backup:
+#     provider: grok
+#     role: [reasoning_fallback, second_opinion]
+#     reserve_agent: true
+#     automatic_invocation: restricted
+#     quota_pool: cursor
+
+quota_pools:
+  cursor:
+    agents: [advanced_worker, reasoning_backup]
+    reasoning_reserve: 0.40
+    budget_units: 100          # local estimate; Cursor does not expose remaining quota
+
+qa_policy:
+  primary: tester
+  retries:
+    max_attempts: 2
+  escalation:
+    test_or_code_failure: advanced_worker   # Composer
+    test_or_code_fallback: coder            # when the cursor pool is in the reserve region
+    reasoning_failure: architect            # Claude; Grok is never an automatic QA target
+
+limits:
+  max_agent_calls: 12
+  max_retries: 2
+  max_council_rounds: 4
+  max_cursor_usage: 6
+  max_reasoning_agents: 2
+
+# permissions:          # allow | ask | deny, optionally scoped
+#   git_commit: ask
+#   git_force_push: deny
+#   modify_unscoped_source: { policy: allow, scope: { agentId: coder } }
+
+# secrets:              # never stored by Orchestra; env var wins, else this command is run
+#   MISTRAL_API_KEY:
+#     command: op read "op://dev/mistral/api key"

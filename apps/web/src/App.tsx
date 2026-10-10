@@ -1,0 +1,514 @@
+import { useEffect, useMemo, useState } from 'react';
+import { api, useOrchestra, type AnyEvent } from './api.ts';
+import { Terminal } from './Terminal.tsx';
+
+const STATUS_CLASS: Record<string, string> = { completed: 'ok', failed: 'bad', cancelled: 'muted', running: 'run', testing: 'run', queued: 'muted', blocked: 'warn', waiting: 'warn', review: 'warn' };
+const QUOTA_CLASS: Record<string, string> = { healthy: 'ok', unknown: 'muted', moderate: 'warn', low: 'warn', reserved: 'bad', exhausted: 'bad' };
+
+export function App() {
+  const o = useOrchestra();
+  const s = o.state;
+  const [projectId, setProjectId] = useState<string>();
+  const [taskId, setTaskId] = useState<string>();
+  const [tab, setTab] = useState<'tasks' | 'council' | 'events' | 'messages'>('tasks');
+  const [flash, setFlash] = useState<string>();
+
+  useEffect(() => {
+    if (s && !projectId && s.projects[0]) setProjectId(s.projects[0].id);
+  }, [s, projectId]);
+
+  const project = s?.projects.find((p) => p.id === projectId);
+  const sessions = useMemo(() => (s?.sessions ?? []).filter((x) => x.projectId === projectId && x.status !== 'exited'), [s, projectId]);
+  const tasks = useMemo(() => (s?.tasks ?? []).filter((t) => !projectId || t.projectId === projectId).slice().reverse(), [s, projectId]);
+  const task = s?.tasks.find((t) => t.id === taskId);
+
+  const run = async (fn: () => Promise<any>, label: string) => {
+    try {
+      const r = await fn();
+      setFlash(`${label}: ${typeof r === 'object' && r?.started ? 'started' : r?.status ?? 'ok'}`);
+      o.refresh();
+    } catch (e) {
+      setFlash(`${label} failed: ${(e as Error).message}`);
+    }
+    setTimeout(() => setFlash(undefined), 4000);
+  };
+
+  if (!s) return <div className="boot">Connecting to Orchestra daemon… {o.connected ? '' : '(start it with `npm run start:server`)'}</div>;
+
+  return (
+    <div className="app">
+      <header>
+        <div className="brand">
+          ORCHESTRA <span className="sub">AI Workspace OS</span>
+        </div>
+        <div className="hdr-right">
+          {s.workspace.simulate && <span className="pill warn">SIMULATED PROVIDERS</span>}
+          <span className={`pill ${o.connected ? 'ok' : 'bad'}`}>{o.connected ? 'daemon connected' : 'disconnected'}</span>
+          <span className="pill muted">terminals: {s.workspace.terminalBackend}</span>
+          {s.runs.length > 0 && <span className="pill run">{s.runs.length} workflow(s) running</span>}
+          <button className="danger" onClick={() => run(() => api('/stop-all', 'POST', { reason: 'ui kill switch' }), 'STOP ALL')}>
+            STOP ALL AGENTS
+          </button>
+        </div>
+      </header>
+
+      <aside className="sidebar">
+        <Projects state={s} projectId={projectId} onSelect={(id) => (setProjectId(id), setTaskId(undefined))} onChanged={o.refresh} />
+        <Quota state={s} onSet={(pool, state) => run(() => api(`/quota/${pool}`, 'POST', { state }), `quota ${pool}`)} />
+        <Agents state={s} />
+      </aside>
+
+      <main>
+        {project ? (
+          <>
+            <div className="top">
+              <ActionBar state={s} project={project} run={run} onSession={async (agentId) => run(() => api('/sessions', 'POST', { projectId: project.id, agentId }), `start ${agentId}`)} />
+              {flash && <div className="flash">{flash}</div>}
+              <Permissions state={s} run={run} />
+            </div>
+            <section className="terminals">
+              {sessions.length === 0 && <div className="empty">No terminals. Start Claude, Codex, Cursor or a shell above. Mistral is API-only and runs headless.</div>}
+              {sessions.map((sess) => (
+                <div className="term" key={sess.id}>
+                  <div className="term-hdr">
+                    <b>{agentLabel(s, sess.agentId)}</b> <span className="muted">pid {sess.pid ?? '?'} · {sess.backend}</span>
+                    <button className="x" onClick={() => run(() => api(`/sessions/${sess.id}`, 'DELETE'), 'stop session')}>
+                      ✕
+                    </button>
+                  </div>
+                  <Terminal sessionId={sess.id} onInput={(d) => o.sendTerminal(sess.id, d)} onResize={(c, r) => o.resizeTerminal(sess.id, c, r)} subscribe={(fn) => o.onTerminalData(sess.id, fn)} />
+                </div>
+              ))}
+            </section>
+          </>
+        ) : (
+          <>
+            <div className="top" />
+            <div className="empty big">Add a project to begin.</div>
+          </>
+        )}
+
+        <section className="bottom">
+          <nav className="tabs">
+            {(['tasks', 'council', 'messages', 'events'] as const).map((t) => (
+              <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
+                {t.toUpperCase()}
+              </button>
+            ))}
+          </nav>
+          <div className="bottom-body">
+            {tab === 'tasks' && (
+              <div className="split">
+                <TaskList tasks={tasks} state={s} selected={taskId} onSelect={setTaskId} onCancel={(id) => run(() => api(`/tasks/${id}/cancel`, 'POST'), 'cancel')} />
+                <TaskDetail task={task} state={s} events={o.events} />
+              </div>
+            )}
+            {tab === 'council' && <Council events={o.events} />}
+            {tab === 'messages' && <Messages events={o.events} />}
+            {tab === 'events' && <Events events={o.events} />}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function agentLabel(s: any, id: string) {
+  return s.agents.find((a: any) => a.id === id)?.displayName ?? id;
+}
+
+// ---------------------------------------------------------------- sidebar
+
+function Projects({ state, projectId, onSelect, onChanged }: { state: any; projectId?: string; onSelect: (id: string) => void; onChanged: () => void }) {
+  const [path, setPath] = useState('');
+  const [test, setTest] = useState('');
+  return (
+    <div className="panel">
+      <h3>PROJECTS</h3>
+      {state.projects.map((p: any) => (
+        <div key={p.id} className={`row ${p.id === projectId ? 'sel' : ''}`} onClick={() => onSelect(p.id)}>
+          <span>{p.id === projectId ? '› ' : '  '}{p.name}</span>
+          <small className="muted">{p.branch ?? ''} {p.commands?.test ? '· tests' : '· no test cmd'}</small>
+        </div>
+      ))}
+      <form
+        className="add"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!path) return;
+          await api('/projects', 'POST', { path, test: test || undefined });
+          setPath('');
+          setTest('');
+          onChanged();
+        }}
+      >
+        <input placeholder="absolute path to repo" value={path} onChange={(e) => setPath(e.target.value)} />
+        <input placeholder="test command (auto-detected if empty)" value={test} onChange={(e) => setTest(e.target.value)} />
+        <button>Add project</button>
+      </form>
+    </div>
+  );
+}
+
+function Quota({ state, onSet }: { state: any; onSet: (pool: string, s: string) => void }) {
+  return (
+    <div className="panel">
+      <h3>QUOTA / RESOURCE POOLS</h3>
+      {state.quota.map((q: any) => (
+        <div key={q.id} className="row col">
+          <div>
+            <span className="pool">{q.id}</span> <span className={`pill ${QUOTA_CLASS[q.state]}`}>{q.state}</span>
+            {q.reasoningReserve ? <small className="muted"> reserve {Math.round(q.reasoningReserve * 100)}% {q.reserveProtected ? '· Grok reserve protected' : ''}</small> : null}
+          </div>
+          <small className="muted">
+            used {q.usedUnits}
+            {q.budgetUnits ? `/${q.budgetUnits}` : ''} · {q.source}
+            {q.remainingFraction !== undefined ? ` · ${Math.round(q.remainingFraction * 100)}% left` : ''}
+          </small>
+          <select value="" onChange={(e) => e.target.value && onSet(q.id, e.target.value)}>
+            <option value="">set state…</option>
+            {['unknown', 'healthy', 'moderate', 'low', 'reserved', 'exhausted'].map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Agents({ state }: { state: any }) {
+  return (
+    <div className="panel">
+      <h3>AGENTS</h3>
+      {state.agents.map((a: any) => (
+        <div key={a.id} className="row col">
+          <div>
+            <b>{a.displayName ?? a.id}</b> {a.reserveAgent && <span className="pill bad">reserve</span>} {!a.available && <span className="pill muted">unavailable</span>}
+          </div>
+          <small className="muted">
+            {a.provider.name} · pool {a.quotaPool ?? a.provider.quotaPool} · {a.roles.join(', ')}
+          </small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- actions
+
+function ActionBar({ state, project, run, onSession }: { state: any; project: any; run: (fn: () => Promise<any>, label: string) => void; onSession: (agentId: string) => void }) {
+  const [request, setRequest] = useState('');
+  const [force, setForce] = useState('');
+  const [skipQa, setSkipQa] = useState(false);
+  const [noEsc, setNoEsc] = useState(false);
+  const [workflow, setWorkflow] = useState('feature');
+  const [askTo, setAskTo] = useState('architect');
+  const terminalAgents = state.agents.filter((a: any) => a.provider.type !== 'api');
+  const councilWfs = Object.values(state.workflows).filter((w: any) => w.mode === 'council') as any[];
+  const orchestraWfs = Object.values(state.workflows).filter((w: any) => w.mode === 'orchestra') as any[];
+  return (
+    <div className="actions">
+      <div className="line">
+        <span className="lbl">{project.name}</span>
+        <span className="muted">{project.path}</span>
+        <span className="spacer" />
+        {terminalAgents.map((a: any) => (
+          <button key={a.id} onClick={() => onSession(a.id)}>
+            + {a.displayName ?? a.id}
+          </button>
+        ))}
+      </div>
+      <div className="line">
+        <input className="grow" placeholder="Describe the task… (Orchestra / Solo / Council topic / Ask question)" value={request} onChange={(e) => setRequest(e.target.value)} />
+        <select value={force} onChange={(e) => setForce(e.target.value)} title="User override: force an agent">
+          <option value="">auto-route</option>
+          {state.agents.filter((a: any) => a.id !== 'shell').map((a: any) => (
+            <option key={a.id} value={a.id}>
+              use {a.displayName ?? a.id}
+            </option>
+          ))}
+        </select>
+        <label>
+          <input type="checkbox" checked={skipQa} onChange={(e) => setSkipQa(e.target.checked)} /> skip QA
+        </label>
+        <label>
+          <input type="checkbox" checked={noEsc} onChange={(e) => setNoEsc(e.target.checked)} /> no escalate
+        </label>
+      </div>
+      <div className="line">
+        <button className="primary" disabled={!request} onClick={() => run(() => api('/solo', 'POST', { projectId: project.id, request, force: force || undefined }), 'Solo')}>
+          Solo
+        </button>
+        <select value={workflow} onChange={(e) => setWorkflow(e.target.value)}>
+          {orchestraWfs.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.id}
+            </option>
+          ))}
+        </select>
+        <button className="primary" disabled={!request} onClick={() => run(() => api('/orchestra', 'POST', { projectId: project.id, request, workflow, force: force || undefined, skipQa, noEscalate: noEsc }), 'Orchestra')}>
+          Orchestra
+        </button>
+        <button onClick={() => run(() => api('/qa', 'POST', { projectId: project.id, force: force || undefined, noEscalate: noEsc, title: `QA: ${project.name} changes` }), 'QA on changes')}>Run QA on changes</button>
+        <button disabled={!request} onClick={() => run(() => api('/council', 'POST', { projectId: project.id, topic: request, workflow: councilWfs[0]?.id }), 'Council')}>
+          Council
+        </button>
+        <select value={askTo} onChange={(e) => setAskTo(e.target.value)}>
+          {state.agents.filter((a: any) => a.id !== 'shell').map((a: any) => (
+            <option key={a.id} value={a.id}>
+              ask {a.displayName ?? a.id}
+            </option>
+          ))}
+        </select>
+        <button disabled={!request} onClick={() => run(() => api('/ask', 'POST', { projectId: project.id, to: askTo, question: request }), `Ask ${askTo}`)}>
+          Ask
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Permissions({ state, run }: { state: any; run: (fn: () => Promise<any>, label: string) => void }) {
+  if (!state.pendingPermissions.length) return null;
+  return (
+    <div className="perm">
+      {state.pendingPermissions.map((p: any) => (
+        <div key={p.requestId} className="line">
+          <b>PERMISSION</b> {p.agentId} wants <code>{p.action}</code> — {p.detail}
+          <span className="spacer" />
+          <button className="primary" onClick={() => run(() => api(`/permissions/${p.requestId}`, 'POST', { approve: true }), 'approve')}>
+            Approve
+          </button>
+          <button className="danger" onClick={() => run(() => api(`/permissions/${p.requestId}`, 'POST', { approve: false }), 'deny')}>
+            Deny
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- tasks
+
+function TaskList({ tasks, state, selected, onSelect, onCancel }: { tasks: any[]; state: any; selected?: string; onSelect: (id: string) => void; onCancel: (id: string) => void }) {
+  return (
+    <div className="tasklist">
+      {tasks.length === 0 && <div className="empty">No tasks yet.</div>}
+      {tasks.map((t) => (
+        <div key={t.id} className={`trow ${t.id === selected ? 'sel' : ''}`} onClick={() => onSelect(t.id)}>
+          <span className="tid">#{t.id.slice(0, 6)}</span>
+          <span className="ttl">
+            {t.parentTaskId ? '↳ ' : ''}
+            {t.title}
+          </span>
+          <span className="agent">{t.assignedAgentId ? agentLabel(state, t.assignedAgentId) : '—'}</span>
+          <span className={`pill ${STATUS_CLASS[t.status] ?? ''}`}>{t.status.toUpperCase()}</span>
+          {t.testStatus && <span className={`pill ${t.testStatus === 'passed' ? 'ok' : t.testStatus === 'failed' ? 'bad' : 'muted'}`}>tests {t.testStatus}</span>}
+          {t.escalations?.length > 0 && <span className="pill warn">escalated</span>}
+          {!['completed', 'failed', 'cancelled'].includes(t.status) && (
+            <button
+              className="x"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCancel(t.id);
+              }}
+            >
+              stop
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TaskDetail({ task, state, events }: { task?: any; state: any; events: AnyEvent[] }) {
+  if (!task) return <div className="detail empty">Select a task to inspect attempts, routing decisions, escalations, messages and test results.</div>;
+  const msgs = events.filter((e) => e.type === 'agent.message' && e.payload.taskId === task.id);
+  const perms = events.filter((e) => (e.type === 'permission.requested' || e.type === 'permission.denied' || e.type === 'permission.approved') && e.payload.taskId === task.id);
+  return (
+    <div className="detail">
+      <h4>
+        #{task.id.slice(0, 8)} {task.title} <span className={`pill ${STATUS_CLASS[task.status]}`}>{task.status}</span>
+      </h4>
+      <div className="kv">
+        <span>mode</span><b>{task.mode}</b>
+        <span>kind</span><b>{task.kind}</b>
+        <span>agent</span><b>{task.assignedAgentId ? agentLabel(state, task.assignedAgentId) : '—'}</b>
+        <span>attempts</span><b>{task.attempts.length}</b>
+        <span>agent calls</span><b>{task.usage.agentCalls}</b>
+        <span>pool usage</span><b>{Object.entries(task.usage.perPool).map(([k, v]) => `${k}:${v}`).join(' ') || '—'}</b>
+        <span>created</span><b>{new Date(task.createdAt).toLocaleTimeString()}</b>
+        {task.endedAt && (<><span>ended</span><b>{new Date(task.endedAt).toLocaleTimeString()}</b></>)}
+      </div>
+
+      {task.changedFiles.length > 0 && (
+        <>
+          <h5>Changed files</h5>
+          <ul className="files">{task.changedFiles.map((f: string) => <li key={f}>{f}</li>)}</ul>
+        </>
+      )}
+
+      <h5>Attempts</h5>
+      {task.attempts.map((a: any) => (
+        <div key={a.n} className="attempt">
+          <div>
+            <b>#{a.n} {agentLabel(state, a.agentId)}</b> <span className={`pill ${a.outcome === 'success' ? 'ok' : a.outcome === 'failure' ? 'bad' : 'muted'}`}>{a.outcome}</span>
+            {a.failure && <span className="muted"> · {a.failure.reason}</span>}
+          </div>
+          <div className="muted">{a.summary}</div>
+          {a.testResult && (
+            <details>
+              <summary className={a.testResult.passed ? 'ok' : 'bad'}>
+                tests: {a.testResult.summary} · <code>{a.testResult.command}</code> · exit {a.testResult.exitCode}
+              </summary>
+              <pre>{(a.testResult.stdout + '\n' + a.testResult.stderr).trim().slice(0, 6000)}</pre>
+            </details>
+          )}
+        </div>
+      ))}
+
+      {task.escalations.length > 0 && (
+        <>
+          <h5>Escalation history</h5>
+          {task.escalations.map((e: any, i: number) => (
+            <div key={i} className="esc">
+              {agentLabel(state, e.fromAgentId)} → <b>{agentLabel(state, e.toAgentId)}</b> <span className="pill warn">{e.failureClass}</span> <span className="muted">{e.reason}</span>
+            </div>
+          ))}
+        </>
+      )}
+
+      <h5>Routing decisions</h5>
+      {task.routing.map((r: any, i: number) => (
+        <details key={i} open={i === task.routing.length - 1} className="routing">
+          <summary>
+            {r.taskKind}: <b>{r.selectedAgentId ? agentLabel(state, r.selectedAgentId) : 'no eligible agent'}</b> {r.override && <span className="pill warn">user override</span>}
+          </summary>
+          <pre>{r.summary.join('\n')}</pre>
+          <table>
+            <tbody>
+              {r.candidates.map((c: any) => (
+                <tr key={c.agentId} className={c.eligible ? '' : 'muted'}>
+                  <td>{agentLabel(state, c.agentId)}</td>
+                  <td>{c.eligible ? c.score : '—'}</td>
+                  <td>{c.eligible ? c.reasons.join('; ') : c.rejectedBecause}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      ))}
+
+      {msgs.length > 0 && (
+        <>
+          <h5>Agent messages</h5>
+          {msgs.map((m) => (
+            <div key={m.id} className="msg">
+              <b>{agentLabel(state, m.payload.from)}</b> → {agentLabel(state, m.payload.to)}: <span>{m.payload.message}</span>
+            </div>
+          ))}
+        </>
+      )}
+      {perms.length > 0 && (
+        <>
+          <h5>Permissions</h5>
+          {perms.map((p) => <div key={p.id} className="muted">{p.type} {p.payload.action ?? ''} {p.payload.detail ?? ''}</div>)}
+        </>
+      )}
+      {task.notes.length > 0 && (
+        <>
+          <h5>Notes</h5>
+          <pre>{task.notes.join('\n')}</pre>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- council / messages / events
+
+function Council({ events }: { events: AnyEvent[] }) {
+  const councils = new Map<string, { topic?: string; participants?: string[]; rounds: any[]; done?: any }>();
+  for (const e of events) {
+    if (e.type === 'council.started') councils.set(e.payload.councilId, { topic: e.payload.topic, participants: e.payload.participants, rounds: [] });
+    if (e.type === 'council.round') councils.get(e.payload.councilId)?.rounds.push(e.payload);
+    if (e.type === 'council.completed') {
+      const c = councils.get(e.payload.councilId) ?? { rounds: [] };
+      c.done = e.payload;
+      councils.set(e.payload.councilId, c);
+    }
+  }
+  const list = [...councils.entries()].reverse();
+  if (!list.length) return <div className="empty">No councils yet. Type a topic and press Council.</div>;
+  return (
+    <div className="council">
+      {list.map(([id, c]) => (
+        <div key={id} className="cthread">
+          <h4>
+            {c.topic ?? id} <span className={`pill ${c.done ? 'ok' : 'run'}`}>{c.done ? c.done.status : 'running'}</span> <small className="muted">{c.participants?.join(', ')}</small>
+          </h4>
+          {c.rounds.map((r) => (
+            <div key={r.round} className="round">
+              <div className="muted">Round {r.round}</div>
+              {r.messages.map((m: any, i: number) => (
+                <div key={i} className="msg">
+                  <b>{m.agentId}</b>
+                  <div>{m.content}</div>
+                </div>
+              ))}
+            </div>
+          ))}
+          {c.done?.summary && (
+            <div className="summary">
+              <b>Decision:</b> {c.done.summary.decision}
+              <br />
+              <b>Reasoning:</b> {c.done.summary.reasoning}
+              <br />
+              <b>Disagreements:</b> {c.done.summary.disagreements.join('; ') || '—'}
+              <br />
+              <b>Risks:</b> {c.done.summary.risks.join('; ') || '—'}
+              <br />
+              <b>Implementation:</b> {c.done.summary.implementationRecommendation || '—'}
+              <br />
+              <b>Testing implications:</b> {c.done.summary.testingImplications || '—'}
+              <br />
+              <small className="muted">{c.done.stopReason}</small>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Messages({ events }: { events: AnyEvent[] }) {
+  const msgs = events.filter((e) => e.type === 'agent.message').slice(-200).reverse();
+  if (!msgs.length) return <div className="empty">No agent messages yet.</div>;
+  return (
+    <div className="log">
+      {msgs.map((m) => (
+        <div key={m.id} className="msg">
+          <span className="muted">{new Date(m.ts).toLocaleTimeString()}</span> <b>{m.payload.from}</b> → {m.payload.to} <span className="muted">[{m.payload.project}{m.payload.thread ? ` · ${m.payload.thread}` : ''}]</span>
+          <div>{m.payload.message}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Events({ events }: { events: AnyEvent[] }) {
+  const list = events.filter((e) => e.type !== 'task.updated').slice(-400).reverse();
+  return (
+    <div className="log mono">
+      {list.map((e) => (
+        <div key={e.id}>
+          <span className="muted">{new Date(e.ts).toLocaleTimeString()}</span> <b>{e.type}</b> <span className="muted">{JSON.stringify(e.payload, (k, v) => (['stdout', 'stderr', 'task', 'candidates', 'pool'].includes(k) ? undefined : v)).slice(0, 220)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}

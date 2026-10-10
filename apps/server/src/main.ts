@@ -14,7 +14,8 @@ const app = new App({ config, secretSources, simulate, watchIntervalMs: 5000, au
 const webDist = path.resolve(here, '../../web/dist');
 const server = createHttpServer(app, existsSync(webDist) ? webDist : undefined);
 
-server.listen(port, () => {
+// Local-first: never expose the daemon (which can spawn shells) beyond loopback.
+server.listen(port, process.env.ORCHESTRA_HOST ?? '127.0.0.1', () => {
   console.log(`[orchestra] daemon on http://localhost:${port}  (config: ${file ?? 'defaults'}, simulate=${simulate}, terminals=${app.sessions.backend})`);
   console.log(`[orchestra] projects: ${app.projects.map((p) => `${p.name} -> ${p.path}`).join(', ') || 'none (add via UI or orchestra.config.yaml)'}`);
   if (!existsSync(webDist)) console.log('[orchestra] UI: run `npm run dev:web` (Vite proxies /api and /ws to this daemon)');
