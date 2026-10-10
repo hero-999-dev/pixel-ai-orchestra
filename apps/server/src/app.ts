@@ -1,0 +1,407 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  AgentRegistry,
+  BudgetGuard,
+  EventBus,
+  PermissionEngine,
+  QuotaManager,
+  TaskRouter,
+  TaskService,
+  askAgent,
+  runCouncil,
+  runOrchestra,
+  runQaWorkflow,
+  uuidGen,
+  type OrchestrationDeps,
+  type PermissionPrompter,
+  type Project,
+  type ReserveJustification,
+  type RoutingOverride,
+  type WorkspaceConfig,
+} from '@orchestra/core';
+import { ContextBuilder, Database, FsEditApplier, GitService, SecretResolver, SessionManager, ShellTestRunner, detectClis, exec } from '@orchestra/runtime';
+import { createAdapters } from '@orchestra/providers';
+
+export interface AppOptions {
+  config: WorkspaceConfig;
+  dbFile?: string;
+  simulate?: boolean;
+  secretSources?: Record<string, { command?: string }>;
+  /** Poll interval for working-tree change detection (ms). 0 disables. */
+  watchIntervalMs?: number;
+  autoQa?: boolean;
+}
+
+/** Pending human approvals; resolved through the API/UI. Default: deny after timeout. */
+class PendingPermissions implements PermissionPrompter {
+  private pending = new Map<string, { resolve: (ok: boolean) => void; detail: any; timer: NodeJS.Timeout }>();
+  constructor(private readonly timeoutMs = 10 * 60 * 1000) {}
+  ask(req: { requestId: string; taskId?: string; agentId: string; action: string; detail: string }): Promise<boolean> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.resolve(req.requestId, false), this.timeoutMs);
+      this.pending.set(req.requestId, { resolve, detail: req, timer });
+    });
+  }
+  resolve(requestId: string, ok: boolean) {
+    const p = this.pending.get(requestId);
+    if (!p) return false;
+    clearTimeout(p.timer);
+    this.pending.delete(requestId);
+    p.resolve(ok);
+    return true;
+  }
+  list() {
+    return [...this.pending.values()].map((p) => p.detail);
+  }
+}
+
+/**
+ * Composition root. Wires core + runtime + providers into one process and
+ * exposes the operations the HTTP/WS layer and the demo script call.
+ */
+export class App {
+  readonly bus: EventBus;
+  readonly db: Database;
+  readonly registry: AgentRegistry;
+  readonly quota: QuotaManager;
+  readonly tasks: TaskService;
+  readonly router: TaskRouter;
+  readonly permissions: PermissionEngine;
+  readonly sessions: SessionManager;
+  readonly git = new GitService();
+  readonly secrets: SecretResolver;
+  readonly prompter = new PendingPermissions();
+  readonly deps: OrchestrationDeps;
+  readonly config: WorkspaceConfig;
+  projects: Project[];
+  private runs = new Map<string, { controller: AbortController; guard: BudgetGuard; kind: string }>();
+  private watcher?: NodeJS.Timeout;
+  private lastChanged = new Map<string, string>();
+  private quiet = new Map<string, number>();
+  readonly simulate: boolean;
+  readonly autoQa: boolean;
+
+  constructor(private readonly opts: AppOptions) {
+    this.config = opts.config;
+    this.simulate = !!opts.simulate;
+    this.autoQa = !!opts.autoQa;
+    this.bus = new EventBus();
+    this.db = new Database(opts.dbFile ?? path.join(process.cwd(), '.orchestra', 'orchestra.sqlite'));
+    this.bus.addSink(this.db);
+    this.secrets = new SecretResolver(opts.secretSources ?? {});
+    this.registry = new AgentRegistry(this.config.providers, this.config.agents);
+    this.permissions = new PermissionEngine(this.config.permissions);
+    this.sessions = new SessionManager(this.bus, uuidGen, this.db);
+    const adapters = createAdapters(this.config, {
+      secrets: this.secrets,
+      simulate: this.simulate,
+      authorizeShell: async (command, req) => {
+        const { action, policy } = this.permissions.evaluateShell(command, { projectId: req.projectId, agentId: 'shell', mode: 'solo' });
+        if (policy === 'allow') return true;
+        const requestId = uuidGen();
+        if (policy === 'deny') {
+          this.bus.emit('permission.denied', { requestId, policy });
+          return false;
+        }
+        this.bus.emit('permission.requested', { requestId, taskId: req.taskId, agentId: 'shell', action, detail: command });
+        const ok = await this.prompter.ask({ requestId, taskId: req.taskId, agentId: 'shell', action, detail: command });
+        this.bus.emit(ok ? 'permission.approved' : 'permission.denied', ok ? { requestId } : ({ requestId, policy } as any));
+        return ok;
+      },
+    });
+    for (const a of Object.values(adapters)) this.registry.registerAdapter(a);
+    this.quota = new QuotaManager(this.config.quotaPools, this.bus, this.db);
+    this.tasks = new TaskService(this.bus, this.db);
+    this.router = new TaskRouter(this.registry, this.quota);
+    const persisted = this.db.loadProjects(this.config.id);
+    const byId = new Map<string, Project>();
+    for (const p of [...this.config.projects, ...persisted]) byId.set(p.id, p);
+    this.projects = [...byId.values()];
+    for (const p of this.projects) this.db.saveProject(this.config.id, p);
+
+    this.deps = {
+      bus: this.bus,
+      tasks: this.tasks,
+      registry: this.registry,
+      quota: this.quota,
+      permissions: this.permissions,
+      router: this.router,
+      testRunner: new ShellTestRunner(this.bus),
+      context: new ContextBuilder(this.git),
+      edits: new FsEditApplier(),
+      projects: { get: (id) => this.project(id), list: () => this.projects },
+      prompter: this.prompter,
+      qaPolicy: this.config.qaPolicy,
+      limits: this.config.limits,
+      clock: { now: () => Date.now() },
+      ids: uuidGen,
+    };
+    if (opts.watchIntervalMs) this.watcher = setInterval(() => void this.pollChanges(), opts.watchIntervalMs);
+  }
+
+  project(id: string): Project {
+    const p = this.projects.find((x) => x.id === id);
+    if (!p) throw new Error(`Unknown project ${id}`);
+    return p;
+  }
+
+  async addProject(input: { name?: string; path: string; test?: string; build?: string; lint?: string; relatedProjects?: Project['relatedProjects'] }): Promise<Project> {
+    const abs = path.resolve(input.path);
+    const name = input.name ?? path.basename(abs);
+    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const detected = await detectProjectCommands(abs);
+    const project: Project = {
+      id,
+      name,
+      path: abs,
+      branch: (await this.git.isRepo(abs)) ? await this.git.branch(abs) : undefined,
+      language: detected.language,
+      framework: detected.framework,
+      commands: { test: input.test ?? detected.test, build: input.build ?? detected.build, lint: input.lint ?? detected.lint },
+      relatedProjects: input.relatedProjects,
+    };
+    this.projects = [...this.projects.filter((p) => p.id !== id), project];
+    this.db.saveProject(this.config.id, project);
+    this.bus.emit('project.opened', { projectId: id, path: abs });
+    return project;
+  }
+
+  removeProject(id: string) {
+    this.projects = this.projects.filter((p) => p.id !== id);
+    this.db.deleteProject(id);
+  }
+
+  async startSession(input: { projectId: string; agentId: string; cols?: number; rows?: number }) {
+    const project = this.project(input.projectId);
+    const def = this.registry.agent(input.agentId);
+    const provider = this.registry.provider(def.provider);
+    if (provider.type === 'api') throw new Error(`${provider.name} is API-only; it has no interactive terminal`);
+    if (!provider.command) throw new Error(`provider ${provider.id} has no command`);
+    return this.sessions.start({
+      projectId: project.id,
+      agentId: input.agentId,
+      providerId: provider.id,
+      command: provider.command,
+      args: provider.args ?? [],
+      cwd: project.path,
+      env: { ...(project.env ?? {}), ...(provider.env ?? {}) },
+      cols: input.cols,
+      rows: input.rows,
+    });
+  }
+
+  async health() {
+    const clis = await detectClis(this.registry.listProviders().filter((p) => p.command).map((p) => ({ id: p.id, command: p.command! })));
+    const out: Record<string, any> = {};
+    for (const p of this.registry.listProviders()) {
+      const adapter = this.registry.adapter(p.id);
+      const h = adapter ? await adapter.healthCheck().catch((e) => ({ installed: false, detail: String(e) })) : { installed: false };
+      const cli = clis.find((c) => c.id === p.id);
+      out[p.id] = { ...h, ...(cli ?? {}), simulated: this.simulate && p.id !== 'shell' };
+    }
+    return out;
+  }
+
+  state() {
+    return {
+      workspace: { id: this.config.id, name: this.config.name, simulate: this.simulate, terminalBackend: this.sessions.backend },
+      projects: this.projects,
+      agents: this.registry.listAgents().map((a) => ({ ...a, available: this.registry.isAvailable(a.id), provider: this.registry.provider(a.provider) })),
+      providers: this.registry.listProviders(),
+      sessions: this.sessions.list(),
+      tasks: this.tasks.list(),
+      quota: this.quota.all(),
+      pendingPermissions: this.prompter.list(),
+      workflows: this.config.workflows,
+      qaPolicy: this.config.qaPolicy,
+      limits: this.config.limits,
+      runs: [...this.runs.entries()].map(([id, r]) => ({ taskId: id, kind: r.kind, calls: r.guard.calls })),
+    };
+  }
+
+  // ---- orchestration entry points -------------------------------------------------
+
+  private track(kind: string) {
+    const controller = new AbortController();
+    const guard = new BudgetGuard(this.config.limits);
+    const key = uuidGen();
+    this.runs.set(key, { controller, guard, kind });
+    return { key, controller, guard, done: () => this.runs.delete(key) };
+  }
+
+  async qa(input: { projectId: string; hintFiles?: string[]; force?: string; noEscalate?: boolean; instructions?: string; title?: string }) {
+    const run = this.track('qa');
+    try {
+      return await runQaWorkflow(this.deps, {
+        projectId: input.projectId,
+        hintFiles: input.hintFiles,
+        instructions: input.instructions,
+        title: input.title,
+        noEscalate: input.noEscalate,
+        override: input.force ? { forceAgentId: input.force } : undefined,
+        guard: run.guard,
+        signal: run.controller.signal,
+        mode: 'solo',
+      });
+    } finally {
+      run.done();
+    }
+  }
+
+  async orchestra(input: { projectId: string; request: string; workflow?: string; force?: string; skipQa?: boolean; noEscalate?: boolean }) {
+    const wf = this.config.workflows[input.workflow ?? 'feature'];
+    if (!wf) throw new Error(`Unknown workflow ${input.workflow}`);
+    const run = this.track('orchestra');
+    try {
+      return await runOrchestra(this.deps, { projectId: input.projectId, request: input.request, workflow: wf, override: input.force ? { forceAgentId: input.force } : undefined, skipQa: input.skipQa, noEscalate: input.noEscalate, guard: run.guard, signal: run.controller.signal });
+    } finally {
+      run.done();
+    }
+  }
+
+  async council(input: { projectId: string; topic: string; participants?: string[]; maxRounds?: number; workflow?: string }) {
+    const wf = input.workflow ? this.config.workflows[input.workflow] : undefined;
+    const run = this.track('council');
+    try {
+      return await runCouncil(this.deps, { projectId: input.projectId, topic: input.topic, participants: input.participants ?? wf?.participants ?? ['architect', 'coder'], limits: { maxRounds: input.maxRounds ?? wf?.maxRounds, requireConsensus: wf?.requireConsensus }, guard: run.guard, signal: run.controller.signal });
+    } finally {
+      run.done();
+    }
+  }
+
+  async ask(input: { projectId: string; from?: string; to: string; question: string; justification?: ReserveJustification[]; files?: string[] }) {
+    const run = this.track('ask');
+    try {
+      const def = this.registry.agent(input.to);
+      const justification = input.justification ?? (def.reserveAgent ? (['user_requested'] as ReserveJustification[]) : undefined);
+      return await askAgent(this.deps, { fromAgentId: input.from ?? 'user', toAgentId: input.to, projectId: input.projectId, question: input.question, justification, files: input.files, guard: run.guard, signal: run.controller.signal });
+    } finally {
+      run.done();
+    }
+  }
+
+  /** Solo mode: one agent, one task, routed (or forced), no QA chain. */
+  async solo(input: { projectId: string; request: string; kind?: any; force?: string }) {
+    const run = this.track('solo');
+    try {
+      const project = this.project(input.projectId);
+      const kind = input.kind ?? 'implement_feature';
+      const task = this.tasks.create({ title: input.request.slice(0, 80), projectId: project.id, kind, mode: 'solo', description: input.request });
+      const override: RoutingOverride | undefined = input.force ? { forceAgentId: input.force } : undefined;
+      const decision = this.router.route({ taskId: task.id, kind, override, justification: input.force ? ['user_requested'] : undefined });
+      this.tasks.recordRouting(task.id, decision);
+      if (!decision.selectedAgentId) {
+        this.tasks.fail(task.id, decision.summary.join(' | '));
+        return { taskId: task.id, status: 'failed', explanation: decision.summary };
+      }
+      this.tasks.assign(task.id, decision.selectedAgentId);
+      const { executeAttempt } = await import('@orchestra/core');
+      const ctx = await this.deps.context.buildTaskContext(project, { instructions: input.request });
+      const out = await executeAttempt(this.deps, { task, agentId: decision.selectedAgentId, project, ctx, description: input.request, writeScope: ['**'], guard: run.guard, signal: run.controller.signal });
+      if (out.result.status === 'completed') this.tasks.complete(task.id, out.result.summary);
+      else this.tasks.fail(task.id, out.result.summary);
+      return { taskId: task.id, status: out.result.status, summary: out.result.summary, changedFiles: out.result.changedFiles, explanation: decision.summary };
+    } finally {
+      run.done();
+    }
+  }
+
+  async shell(input: { projectId: string; command: string }) {
+    const project = this.project(input.projectId);
+    const { action, policy } = this.permissions.evaluateShell(input.command, { projectId: project.id, agentId: 'shell', mode: 'solo' });
+    if (policy === 'deny') return { ok: false, action, policy, output: `denied by permission engine (${action})` };
+    const r = await exec({ command: input.command, cwd: project.path, shell: true, timeoutMs: 5 * 60 * 1000 });
+    return { ok: r.exitCode === 0, action, policy, exitCode: r.exitCode, output: (r.stdout + '\n' + r.stderr).trim() };
+  }
+
+  stopAll(reason = 'user kill switch') {
+    for (const r of this.runs.values()) {
+      r.guard.kill();
+      r.controller.abort();
+    }
+    for (const t of this.tasks.list()) if (!['completed', 'failed', 'cancelled'].includes(t.status)) this.tasks.cancel(t.id);
+    for (const s of this.sessions.list()) if (s.agentId !== 'shell') this.sessions.stop(s.id);
+    this.bus.emit('kill.all', { reason });
+  }
+
+  stopTask(taskId: string) {
+    const task = this.tasks.get(taskId);
+    const ids = new Set([taskId, ...this.tasks.list({ parentTaskId: taskId }).map((t) => t.id)]);
+    for (const r of this.runs.values()) r.controller.abort(); // runs are not keyed by task; abort conservatively
+    for (const id of ids) {
+      const t = this.tasks.get(id);
+      if (!['completed', 'failed', 'cancelled'].includes(t.status)) this.tasks.cancel(id);
+      if (t.assignedAgentId) void this.registry.resolve(t.assignedAgentId).adapter.cancelTask(id);
+    }
+    return task;
+  }
+
+  // ---- change detection -----------------------------------------------------------
+
+  private async pollChanges() {
+    for (const p of this.projects) {
+      if (!(await this.git.isRepo(p.path))) continue;
+      const changed = await this.git.changedFiles(p.path);
+      const key = changed.sort().join('\n');
+      const prev = this.lastChanged.get(p.id);
+      if (prev === undefined) {
+        this.lastChanged.set(p.id, key);
+        continue;
+      }
+      if (key !== prev) {
+        this.lastChanged.set(p.id, key);
+        this.quiet.set(p.id, Date.now());
+        this.bus.emit('git.diff.updated', { projectId: p.id, changedFiles: changed });
+        this.db.saveGitSnapshot(p.id, await this.git.headCommit(p.path), changed);
+      } else if (this.autoQa && changed.length && this.quiet.has(p.id) && Date.now() - this.quiet.get(p.id)! > 20_000) {
+        this.quiet.delete(p.id);
+        const hasAgentSession = this.sessions.list().some((s) => s.projectId === p.id && s.status === 'running' && s.agentId !== 'shell');
+        const busy = this.tasks.list({ projectId: p.id }).some((t) => ['queued', 'running', 'testing'].includes(t.status));
+        if (hasAgentSession && !busy) {
+          this.bus.emit('orchestra.log', { level: 'info', message: `auto-QA triggered for ${p.name} (${changed.length} changed files)` });
+          void this.qa({ projectId: p.id, hintFiles: changed, title: `Auto QA: ${p.name}` });
+        }
+      }
+    }
+  }
+
+  close() {
+    if (this.watcher) clearInterval(this.watcher);
+    this.sessions.stopAll();
+    this.db.close();
+  }
+}
+
+export async function detectProjectCommands(dir: string): Promise<{ test?: string; build?: string; lint?: string; language?: string; framework?: string }> {
+  try {
+    const pkg = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'));
+    const s = pkg.scripts ?? {};
+    const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+    const framework = deps.next ? 'next' : deps.react ? 'react' : deps.vue ? 'vue' : deps.express ? 'express' : deps.fastify ? 'fastify' : undefined;
+    return { test: s.test ? 'npm test' : undefined, build: s.build ? 'npm run build' : undefined, lint: s.lint ? 'npm run lint' : undefined, language: 'typescript' in deps || pkg.types ? 'typescript' : 'javascript', framework };
+  } catch {
+    /* not node */
+  }
+  for (const f of ['pyproject.toml', 'pytest.ini', 'setup.py', 'requirements.txt']) {
+    try {
+      await readFile(path.join(dir, f));
+      return { test: 'python -m pytest -q', language: 'python' };
+    } catch {
+      /* continue */
+    }
+  }
+  try {
+    await readFile(path.join(dir, 'Cargo.toml'));
+    return { test: 'cargo test', build: 'cargo build', language: 'rust' };
+  } catch {
+    /* continue */
+  }
+  try {
+    await readFile(path.join(dir, 'go.mod'));
+    return { test: 'go test ./...', build: 'go build ./...', language: 'go' };
+  } catch {
+    /* continue */
+  }
+  return {};
+}

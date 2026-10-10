@@ -5,6 +5,11 @@ import { GitService } from '../git/gitService.ts';
 
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$|(^|[\\/])test_[^\\/]+\.py$|_test\.(py|go)$|Tests?\.cs$/i;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.venv', 'venv', '__pycache__', 'target', '.next', 'coverage']);
+const BINARY_OR_NOISE = /\.(sqlite|sqlite-shm|sqlite-wal|db|png|jpe?g|gif|webp|ico|pdf|zip|gz|tar|woff2?|ttf|eot|mp4|mp3|wasm|exe|dll|so|dylib|lock)$|(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|\.orchestra[^/]*)$/i;
+
+export function isContextWorthy(p: string): boolean {
+  return !BINARY_OR_NOISE.test(p);
+}
 
 export interface ContextBuilderOptions {
   maxFileChars?: number;
@@ -35,7 +40,8 @@ export class ContextBuilder implements ContextProvider {
     const isRepo = await this.git.isRepo(project.path);
     let changed = isRepo ? await this.git.changedFiles(project.path) : [];
     if (opts.hintFiles?.length) changed = [...new Set([...opts.hintFiles, ...changed])];
-    const gitDiff = isRepo ? await this.git.diff(project.path, { maxChars: this.o.maxDiffChars }) : undefined;
+    changed = changed.filter(isContextWorthy);
+    const gitDiff = isRepo ? await this.git.diff(project.path, { maxChars: this.o.maxDiffChars, paths: changed.length ? changed : undefined }) : undefined;
     const sourceChanged = changed.filter((p) => !TEST_FILE.test(p));
     const changedFiles = await this.readFiles(project.path, sourceChanged.slice(0, 12));
     const nearby = await this.findNearbyTests(project, sourceChanged);

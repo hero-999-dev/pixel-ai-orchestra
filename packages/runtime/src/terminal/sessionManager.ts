@@ -133,7 +133,9 @@ export class SessionManager {
           },
           kill: () => {
             try {
-              p.kill();
+              // node-pty's Windows kill() forks a console-list helper that fails under some hosts; taskkill is reliable.
+              if (process.platform === 'win32') spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true });
+              else p.kill();
             } catch {
               /* ignore */
             }
