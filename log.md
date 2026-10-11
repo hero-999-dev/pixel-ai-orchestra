@@ -83,3 +83,26 @@ Commit: `ee5bd88`.
 | 6 | Docs | README (desktop app + GitHub clone instructions), handover.html (run section, canvas section, status), this log, test.md. |
 
 Notes: a stray screen capture attempt grabbed the foreground window instead of the app; it was deleted immediately and replaced by Electron's own `capturePage`.
+
+---
+
+## Session 5 — 2026-10-12 01:15 → 01:50 · GitHub page, CLI sync, Test Orchestra
+
+### Prompt 5 (verbatim: [`docs/prompts/2026-10-12-02-github-flavors.md`](docs/prompts/2026-10-12-02-github-flavors.md))
+
+> her uygulamaya yapacağımız güncelleme sırasında elektron güncellenmesi de kontrol edilmeli… güzel bir github sayfası… lokal html’i AI Orchestra web şeklinde paylaş… kurulumda hangi CLIlar yüklü bulsun… silinmişse uygulama içinde de düzeltilsin… tek seferlik 0.1.0 test versiyonu (Test Orchestra, amber, soluk logo, tüm md’ler bundled)
+
+### What was done
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Electron check | `npm view electron version` = `44.7.0` = installed. Recorded in `memory.md` (already the release-checklist item 1). |
+| 2 | Canvas interaction | Right-click empty canvas / CLI / diamond (add node, assign Solo/Orchestra/Ask, start/stop, QA). In-box input bar sends a line to the live PTY. Already wired in `Canvas.tsx`. |
+| 3 | CLI detection | `refreshHealth()` at boot + every 60s + F5 / `POST /api/health/refresh`. Missing PATH → `available=false`, dashed red box, Start disabled, router skips. Reinstall picked up on the next refresh. |
+| 4 | Flavours | `ORCHESTRA_FLAVOR=normal\|test`. Test = amber theme, faded `assets/orchestra-test.*`, product name / AppData / appId distinct so both install side by side. Test extraResources copies `docs/` + root `*.md`. |
+| 5 | GitHub download page | `docs/index.html` — v0.1.0 landing (hero, canvas mock, Orchestra + Test Orchestra cards, feature grid, first-launch steps). |
+| 6 | AI Orchestra Web | `docs/handover.html` rebranded: site bar, canvas/detection/flavour sections, installer status, download link. |
+| 7 | Installers | `npm run dist:win:test` → `release/test/Test-Orchestra-Setup-0.1.0.exe` (~110 MB, docs bundled). `npm run dist:win` → `release/normal/Orchestra-Setup-0.1.0.exe`. |
+| 8 | Docs | README download table, this log, `test.md`, `memory.md` Electron 44.7.0 note. |
+
+Packaging note: electron-builder `npmRebuild: false` because node-pty 1.1.0 is N-API (no VS C++ toolchain on this machine).

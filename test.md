@@ -28,6 +28,7 @@ no secret or real model is ever needed.
 | 2026-10-10 02:36 | all | **44 / 44**, typecheck clean |
 | 2026-10-10 02:44 | all + demo (after git nested-project fix) | 44 / 44, `DEMO 1: PASS` |
 | 2026-10-10 12:3x | all + demo (handover session, favicon/launcher added) | 44 / 44, `DEMO 1: PASS` |
+| 2026-10-12 01:3x | Electron version check (release checklist) | latest npm **44.7.0** = installed 44.7.0 |
 
 ## Test inventory (44)
 
@@ -143,7 +144,19 @@ DEMO 1: PASS
 ## Not yet tested
 
 - Dragging a port onto a diamond with a real mouse (implemented with pointer events; exercised via API-seeded links and label clicks, not a physical drag).
-- Fresh-clone `npm run setup` on a second machine (the script mirrors the steps run here).
+- Fresh-clone `npm run setup` on a second machine (the script mirrors the steps run here). Prefer the Test Orchestra installer for that machine.
+
+## Manual verification (v0.1.0 flavours + pages) — 2026-10-12
+
+- Electron latest on npm equals the pinned `44.7.0` in `package.json`.
+- Test installer exists: `release/test/Test-Orchestra-Setup-0.1.0.exe` (~110 MB). Unpacked extraResources include `docs/handover.html`, `ARCHITECTURE.md`, `README.md`, `log.md`, `test.md`, `memory.md`, prompts, and `examples/sample-repo`.
+- Help menu already opens “AI Orchestra Web (handover)” and the download page URL.
+- Canvas code path: empty-canvas context menu, agent Assign dialog (solo/orchestra/ask), node input bar `sendLine()` → `terminal.input`, missing CLI dashed box + Start disabled.
+- `docs/index.html` and `docs/handover.html` opened locally (GitHub Pages style) for layout and link checks.
+
+| When | Finding | Change |
+|---|---|---|
+| test flavour packaging | electron-builder tried to node-gyp rebuild node-pty and failed (no VS C++) | `npmRebuild: false` / `buildDependenciesFromSource: false` — N-API prebuilds load under Electron |
 
 - Live calls to `claude`, `codex`, `agent`, Mistral API (flag sets from `--help`; parsers from documented shapes).
 - Permission "ask" round-trip through the UI with a real agent (unit-tested at engine level and via events).

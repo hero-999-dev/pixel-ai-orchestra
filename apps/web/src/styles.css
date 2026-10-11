@@ -124,6 +124,28 @@ pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); padd
 .popover { position: absolute; z-index: 20; background: var(--bg3); border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 220px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .canvas-toolbar .popover { top: 100%; left: 10px; }
 .popover button { text-align: left; }
+.popover.ctx { min-width: 260px; }
+.popover .ctx-title { font-weight: 700; padding: 2px 4px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.node.agent.missing { border-color: var(--bad); border-style: dashed; }
+.node-input { display: flex; gap: 4px; padding: 4px 6px; border-top: 1px solid var(--line); background: var(--bg3); }
+.node-input input { flex: 1; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; display: flex; align-items: center; justify-content: center; }
+.modal { background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; width: 560px; max-width: 95vw; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.modal h4 { margin: 0; }
+.modal textarea { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 8px; font: inherit; resize: vertical; }
+.modal label.col { flex-direction: column; align-items: stretch; gap: 3px; }
+.small { font-size: 12px; }
+
+/* ---- test flavour: amber accent, faded brand so it is obviously not the normal app */
+body[data-flavor="test"] { --accent: #fbbf24; --run: #f59e0b; }
+body[data-flavor="test"] header { background: linear-gradient(90deg, #2a2210, var(--bg2) 40%); border-bottom-color: #6b5518; }
+body[data-flavor="test"] .brand { color: var(--accent); }
+body[data-flavor="test"] .brand img { opacity: .55; filter: saturate(.4); }
+body[data-flavor="test"] .port { background: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+body[data-flavor="test"] button.primary { background: #4a3a10; border-color: #7a6020; }
+.flavor-tag { font-size: 11px; letter-spacing: 2px; padding: 1px 8px; border-radius: 3px; background: #4a3a10; color: #fde68a; border: 1px solid #7a6020; margin-left: 8px; }
+
+.vibe-credit { position: fixed; right: 14px; bottom: 8px; z-index: 30; font-size: 11px; letter-spacing: .2px; color: var(--muted); opacity: .72; pointer-events: none; }
 .canvas-empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 520px; text-align: center; color: var(--muted); }
 .canvas-empty h3 { color: var(--fg); }
 

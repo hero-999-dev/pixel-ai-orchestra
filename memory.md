@@ -1,0 +1,35 @@
+# memory.md — things to remember while developing Orchestra
+
+Read this before every change. Add to it whenever something non-obvious is learned.
+
+## Release / update checklist (every version bump)
+1. **Check Electron:** `npm view electron version` vs `node_modules/electron/package.json`. Upgrade the devDependency, re-run `node node_modules/electron/install.js`, re-test PTY + sqlite (Electron's bundled Node must be ≥ 22.13 for `node:sqlite`). Record the Electron version in `log.md`. Last checked **2026-10-12**: latest npm = installed = **44.7.0**.
+2. Check `node-pty` has prebuilds for the new Electron ABI (`npx electron-rebuild -f -w node-pty` must succeed without a compiler).
+3. Bump `version` in `package.json` (both flavours read it). Tag `v<version>`.
+4. `npm test` (all green) → `npm run demo` (DEMO 1: PASS) → `npm run dist:win` and `npm run dist:win:test`.
+5. Smoke-test both installers on a clean user profile: first launch detects CLIs, canvas loads, shell box starts.
+6. Upload `release/*.exe` to the GitHub release; update download links/version on `docs/index.html`.
+7. Append to `log.md` and `test.md`.
+
+## Flavours
+- `ORCHESTRA_FLAVOR=normal|test`. Test flavour = product name "Test Orchestra", amber accent, faded logo (`assets/orchestra-test.*`), separate `userData` folder (`Test Orchestra`), all `*.md` docs bundled under `resources/docs`. Both can be installed side by side.
+- The daemon learns the flavour from `ORCHESTRA_FLAVOR`; the UI reads it from `/api/state.workspace.flavor` and applies `body[data-flavor=test]` styling.
+
+## Runtime facts
+- npm ≥ 11 blocks install scripts: `npm approve-scripts esbuild node-pty electron` then `npm rebuild …`; `npm run setup` does it.
+- Electron binary is downloaded by `node node_modules/electron/install.js` (postinstall is blocked by the gate above).
+- node-pty on Windows: kill through `taskkill /T /F` (node-pty's own kill forks a console-list helper that fails under some hosts).
+- Dev mode runs the daemon with system Node + tsx; packaged mode runs `build/daemon/daemon.mjs` with Electron as Node (`ELECTRON_RUN_AS_NODE=1`). node-pty is rebuilt for Electron by electron-builder during packaging; afterwards run `npm rebuild node-pty` to restore the system-Node build for dev/tests.
+- Daemon state in packaged mode lives in `ORCHESTRA_HOME` (= Electron `userData`): `orchestra.config.yaml`, `.orchestra/orchestra.sqlite`.
+- Nested projects: git porcelain paths are repo-root relative → `GitService` re-bases via `--show-prefix`; diffs use `--relative`.
+- `apps/web` must be rebuilt (`npm run build:web`) before `electron .`; `npm run app` does both.
+- The daemon binds `127.0.0.1` only. Never expose it.
+
+## Product invariants (tests enforce; keep green)
+- Real test runner decides QA. Mistral first (2 attempts) → Composer (code/test/infra) or Claude (reasoning). Grok never auto for QA; needs a justification. Composer + Grok share the `cursor` pool, 40 % reserve. Every route has an explanation. Permissions/limits enforced in core, not by prompts. API agents write only through `EditApplier`.
+
+## CLI detection
+- `App.refreshHealth()` runs at startup and every 60 s (`/api/health/refresh` on demand). Missing CLIs → agent `available=false` (router skips; canvas shows "missing on this computer"; Start disabled). Re-installing is picked up on the next refresh.
+
+## Docs to keep in sync
+`README.md`, `docs/index.html` (download page), `docs/handover.html` (AI Orchestra Web), `docs/ARCHITECTURE.md`, `log.md`, `test.md`, this file.

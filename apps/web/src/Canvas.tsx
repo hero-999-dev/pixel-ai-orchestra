@@ -53,6 +53,8 @@ export function Canvas(p: Props) {
   const [linking, setLinking] = useState<{ from: string; x: number; y: number } | null>(null);
   const [rolePick, setRolePick] = useState<{ linkId?: string; from?: string; to?: string; x: number; y: number } | null>(null);
   const [agentPick, setAgentPick] = useState(false);
+  const [ctx, setCtx] = useState<{ x: number; y: number; nodeId?: string; sub?: 'agents' } | null>(null);
+  const [assign, setAssign] = useState<{ nodeId: string } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const saveTimer = useRef<number | undefined>(undefined);
 
@@ -97,6 +99,11 @@ export function Canvas(p: Props) {
   const projectOf = (projectId?: string) => state.projects.find((x) => x.id === projectId);
   const agentOf = (agentId?: string) => state.agents.find((a) => a.id === agentId);
   const linksFrom = (nodeId: string) => layout.links.filter((l) => l.from === nodeId);
+  const healthOf = (agentId?: string) => {
+    const a = agentOf(agentId);
+    return a ? (state as any).providerHealth?.[a.provider.id] : undefined;
+  };
+  const connectedProjectIds = (nodeId: string) => linksFrom(nodeId).map((l) => nodeById(l.to)?.projectId).filter(Boolean) as string[];
 
   // ---- add nodes
   const freeSpot = (w: number, h: number) => {
@@ -110,7 +117,7 @@ export function Canvas(p: Props) {
     }
     return { x, y };
   };
-  async function addProject() {
+  async function addProject(at?: { x: number; y: number }) {
     let path: string | null = null;
     const desk = (window as any).orchestraDesktop;
     if (desk?.pickFolder) path = await desk.pickFolder();
@@ -119,15 +126,40 @@ export function Canvas(p: Props) {
     try {
       const project = await api('/projects', 'POST', { path });
       p.refresh();
-      update((l) => (l.nodes.some((n) => n.projectId === project.id) ? l : { ...l, nodes: [...l.nodes, { id: uid(), type: 'project', projectId: project.id, ...freeSpot(PROJECT_SIZE.w, PROJECT_SIZE.h), ...PROJECT_SIZE }] }));
+      const pos = at ? { x: Math.max(0, at.x - PROJECT_SIZE.w / 2), y: Math.max(0, at.y - PROJECT_SIZE.h / 2) } : freeSpot(PROJECT_SIZE.w, PROJECT_SIZE.h);
+      update((l) => (l.nodes.some((n) => n.projectId === project.id) ? l : { ...l, nodes: [...l.nodes, { id: uid(), type: 'project', projectId: project.id, ...pos, ...PROJECT_SIZE }] }));
       p.flash(`project ${project.name} added${project.commands?.test ? ` (tests: ${project.commands.test})` : ' — no test command detected'}`);
     } catch (e) {
       p.flash(`add project failed: ${(e as Error).message}`);
     }
   }
-  function addAgent(agentId: string) {
+  function placeProject(projectId: string, at?: { x: number; y: number }) {
+    const pos = at ? { x: Math.max(0, at.x - PROJECT_SIZE.w / 2), y: Math.max(0, at.y - PROJECT_SIZE.h / 2) } : freeSpot(PROJECT_SIZE.w, PROJECT_SIZE.h);
+    update((l) => ({ ...l, nodes: [...l.nodes, { id: uid(), type: 'project', projectId, ...pos, ...PROJECT_SIZE }] }));
+  }
+  function addAgent(agentId: string, at?: { x: number; y: number }) {
     setAgentPick(false);
-    update((l) => ({ ...l, nodes: [...l.nodes, { id: uid(), type: 'agent', agentId, ...freeSpot(AGENT_SIZE.w, AGENT_SIZE.h), ...AGENT_SIZE }] }));
+    setCtx(null);
+    const pos = at ? { x: Math.max(0, at.x - 40), y: Math.max(0, at.y - 20) } : freeSpot(AGENT_SIZE.w, AGENT_SIZE.h);
+    update((l) => ({ ...l, nodes: [...l.nodes, { id: uid(), type: 'agent', agentId, ...pos, ...AGENT_SIZE }] }));
+  }
+  async function assignTask(node: LayoutNode, input: { request: string; mode: 'solo' | 'orchestra' | 'ask'; projectId: string }) {
+    setAssign(null);
+    try {
+      if (input.mode === 'ask') {
+        const r = await api('/ask', 'POST', { projectId: input.projectId, to: node.agentId, question: input.request });
+        p.flash(r.status === 'completed' ? `${agentOf(node.agentId)?.displayName}: ${String(r.answer).slice(0, 160)}` : `ask ${r.status}: ${r.explanation?.join(' | ')}`);
+      } else if (input.mode === 'orchestra') {
+        await api('/orchestra', 'POST', { projectId: input.projectId, request: input.request, force: node.agentId });
+        p.flash(`orchestra started with ${agentOf(node.agentId)?.displayName} forced`);
+      } else {
+        await api('/solo', 'POST', { projectId: input.projectId, request: input.request, force: node.agentId });
+        p.flash(`task assigned to ${agentOf(node.agentId)?.displayName}`);
+      }
+      p.refresh();
+    } catch (e) {
+      p.flash(`assign failed: ${(e as Error).message}`);
+    }
   }
   function removeNode(id: string) {
     const n = nodeById(id);
@@ -137,9 +169,11 @@ export function Canvas(p: Props) {
 
   // ---- sessions
   async function startSession(node: LayoutNode) {
-    const targets = linksFrom(node.id).map((l) => nodeById(l.to)?.projectId).filter(Boolean) as string[];
+    const targets = connectedProjectIds(node.id);
     const projectId = targets[0] ?? state.projects[0]?.id;
     if (!projectId) return p.flash('connect this CLI to a project first (drag from its port to a project)');
+    const h = healthOf(node.agentId);
+    if (h && h.installed === false) return p.flash(`${agentOf(node.agentId)?.displayName}: CLI "${agentOf(node.agentId)?.provider?.command}" is not installed on this computer`);
     try {
       const s = await api('/sessions', 'POST', { projectId, agentId: node.agentId });
       update((l) => ({ ...l, nodes: l.nodes.map((n) => (n.id === node.id ? { ...n, sessionId: s.id } : n)) }));
@@ -178,8 +212,17 @@ export function Canvas(p: Props) {
     setResize(null);
     setLinking(null);
   };
+  const onContextMenu = (e: React.MouseEvent, nodeId?: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const pt = toLocal(e);
+    setCtx({ x: pt.x, y: pt.y, nodeId });
+    setRolePick(null);
+    setAgentPick(false);
+  };
   const startDrag = (e: React.PointerEvent, n: LayoutNode) => {
-    if ((e.target as HTMLElement).closest('button, select, input, .xterm, .port, .resize')) return;
+    if (e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('button, select, input, textarea, .xterm, .port, .resize')) return;
     const pt = toLocal(e);
     setDrag({ id: n.id, dx: pt.x - n.x, dy: pt.y - n.y });
     e.preventDefault();
@@ -242,18 +285,10 @@ export function Canvas(p: Props) {
           </select>
         )}
         <span className="muted hint">Drag boxes to arrange · drag the ● port of a CLI onto a project diamond to connect it (choose its role) · click a label to change/remove · double-click a diamond to inspect</span>
-        {agentPick && (
-          <div className="popover">
-            {state.agents.map((a) => (
-              <button key={a.id} onClick={() => addAgent(a.id)} disabled={a.provider.type === 'api' && false}>
-                {a.displayName ?? a.id} <small className="muted">{a.provider.type === 'api' ? 'API (headless)' : a.provider.command}</small>
-              </button>
-            ))}
-          </div>
-        )}
+        {agentPick && <div className="popover"><AgentList state={state} healthOf={healthOf} onPick={(id) => addAgent(id)} /></div>}
       </div>
 
-      <div className="canvas" ref={surface} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp}>
+      <div className="canvas" ref={surface} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onContextMenu={(e) => onContextMenu(e)} onClick={() => setCtx(null)}>
         <div className="canvas-inner" style={{ width: size.w, height: size.h }}>
           <svg className="edges" width={size.w} height={size.h}>
             <defs>
@@ -275,14 +310,14 @@ export function Canvas(p: Props) {
 
           {layout.nodes.map((n) =>
             n.type === 'agent' ? (
-              <AgentNode key={n.id} node={n} agent={agentOf(n.agentId)} session={state.sessions.find((s) => s.id === n.sessionId)} roles={linksFrom(n.id).map((l) => ({ role: l.role, project: projectOf(nodeById(l.to)?.projectId)?.name }))}
-                onDrag={(e: React.PointerEvent) => startDrag(e, n)} onRemove={() => removeNode(n.id)} onStart={() => startSession(n)} onStop={() => stopSession(n)}
+              <AgentNode key={n.id} node={n} agent={agentOf(n.agentId)} health={healthOf(n.agentId)} session={state.sessions.find((s) => s.id === n.sessionId)} roles={linksFrom(n.id).map((l) => ({ role: l.role, project: projectOf(nodeById(l.to)?.projectId)?.name }))}
+                onDrag={(e: React.PointerEvent) => startDrag(e, n)} onContext={(e: React.MouseEvent) => onContextMenu(e, n.id)} onAssign={() => setAssign({ nodeId: n.id })} onRemove={() => removeNode(n.id)} onStart={() => startSession(n)} onStop={() => stopSession(n)}
                 onPort={(e: React.PointerEvent) => { e.stopPropagation(); e.preventDefault(); const pt = toLocal(e); setLinking({ from: n.id, x: pt.x, y: pt.y }); }}
                 onResize={(e: React.PointerEvent) => { e.stopPropagation(); const pt = toLocal(e); setResize({ id: n.id, sx: pt.x, sy: pt.y, w: n.w, h: n.h }); }}
                 send={p.sendTerminal} resize={p.resizeTerminal} subscribe={p.onTerminalData} />
             ) : (
               <ProjectNode key={n.id} node={n} project={projectOf(n.projectId)} connected={layout.links.filter((l) => l.to === n.id).map((l) => ({ role: l.role, agent: agentOf(nodeById(l.from)?.agentId)?.displayName }))}
-                tasks={state.tasks.filter((t) => t.projectId === n.projectId)} onDrag={(e: React.PointerEvent) => startDrag(e, n)} onRemove={() => removeNode(n.id)} onInspect={() => n.projectId && p.onInspectProject(n.projectId)}
+                tasks={state.tasks.filter((t) => t.projectId === n.projectId)} onDrag={(e: React.PointerEvent) => startDrag(e, n)} onContext={(e: React.MouseEvent) => onContextMenu(e, n.id)} onRemove={() => removeNode(n.id)} onInspect={() => n.projectId && p.onInspectProject(n.projectId)}
                 onQa={() => n.projectId && api('/qa', 'POST', { projectId: n.projectId, title: `QA: ${projectOf(n.projectId)?.name} changes` }).then(() => p.flash('QA started')).catch((e) => p.flash(e.message))}
                 onChangeFolder={async () => { const desk = (window as any).orchestraDesktop; const path = desk?.pickFolder ? await desk.pickFolder() : window.prompt('New folder'); if (!path || !n.projectId) return; await api(`/projects/${n.projectId}`, 'DELETE'); const pr = await api('/projects', 'POST', { path }); update((l) => ({ ...l, nodes: l.nodes.map((x) => (x.id === n.id ? { ...x, projectId: pr.id } : x)) })); p.refresh(); }} />
             ),
@@ -297,6 +332,50 @@ export function Canvas(p: Props) {
               <button onClick={() => setRolePick(null)}>Cancel</button>
             </div>
           )}
+          {ctx && (
+            <div className="popover ctx" style={{ left: ctx.x + 4, top: ctx.y + 4 }} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+              {(() => {
+                const n = ctx.nodeId ? nodeById(ctx.nodeId) : undefined;
+                if (!n) {
+                  return ctx.sub === 'agents' ? (
+                    <AgentList state={state} healthOf={healthOf} onPick={(id) => addAgent(id, ctx)} />
+                  ) : (
+                    <>
+                      <button onClick={() => setCtx({ ...ctx, sub: 'agents' })}>+ Add CLI here ▸</button>
+                      <button onClick={() => { setCtx(null); void addProject(ctx); }}>+ Add project folder here…</button>
+                      {projectsWithoutNode.map((pr) => <button key={pr.id} onClick={() => { setCtx(null); placeProject(pr.id, ctx); }}>Place project “{pr.name}” here</button>)}
+                      <button onClick={() => { setCtx(null); void api('/health/refresh', 'POST').then(p.refresh); }}>Re-detect installed CLIs</button>
+                    </>
+                  );
+                }
+                if (n.type === 'agent') {
+                  const live = n.sessionId && state.sessions.some((s) => s.id === n.sessionId && s.status !== 'exited');
+                  const isApi = agentOf(n.agentId)?.provider?.type === 'api';
+                  return (
+                    <>
+                      <div className="ctx-title">{agentOf(n.agentId)?.displayName ?? n.agentId}</div>
+                      <button onClick={() => { setCtx(null); setAssign({ nodeId: n.id }); }}>Assign task…</button>
+                      {!isApi && (live ? <button onClick={() => { setCtx(null); void stopSession(n); }}>Stop session</button> : <button onClick={() => { setCtx(null); void startSession(n); }}>Start session</button>)}
+                      <button onClick={() => { setCtx(null); setLinking({ from: n.id, x: ctx.x, y: ctx.y }); }}>Connect to project (then click a diamond)</button>
+                      <button className="danger" onClick={() => { setCtx(null); removeNode(n.id); }}>Remove from canvas</button>
+                    </>
+                  );
+                }
+                const pr = projectOf(n.projectId);
+                return (
+                  <>
+                    <div className="ctx-title">{pr?.name}</div>
+                    <button onClick={() => { setCtx(null); void api('/qa', 'POST', { projectId: n.projectId, title: `QA: ${pr?.name} changes` }).then(() => p.flash('QA started')); }}>Run QA on changes</button>
+                    <button onClick={() => { setCtx(null); const req = window.prompt(`Orchestra request for ${pr?.name}`); if (req) void api('/orchestra', 'POST', { projectId: n.projectId, request: req }).then(() => p.flash('orchestra started')); }}>Run Orchestra workflow…</button>
+                    <button onClick={() => { setCtx(null); n.projectId && p.onInspectProject(n.projectId); }}>Show tasks</button>
+                    <button onClick={() => { setCtx(null); const desk = (window as any).orchestraDesktop; if (pr?.path) (desk?.openPath ? desk.openPath(pr.path) : window.open('file:///' + pr.path)); }}>Open folder</button>
+                    <button className="danger" onClick={() => { setCtx(null); removeNode(n.id); }}>Remove from canvas</button>
+                  </>
+                );
+              })()}
+            </div>
+          )}
+          {assign && (() => { const n = nodeById(assign.nodeId); if (!n) return null; return <AssignDialog node={n} agent={agentOf(n.agentId)} projects={state.projects} connected={connectedProjectIds(n.id)} onCancel={() => setAssign(null)} onSubmit={(v) => assignTask(n, v)} />; })()}
           {layout.nodes.length === 0 && loaded && (
             <div className="canvas-empty">
               <h3>Empty workspace</h3>
@@ -309,18 +388,72 @@ export function Canvas(p: Props) {
   );
 }
 
-function AgentNode({ node: n, agent, session, roles, onDrag, onRemove, onStart, onStop, onPort, onResize, send, resize, subscribe }: any) {
-  const running = session && session.status !== 'exited';
+function AgentList({ state, healthOf, onPick }: { state: State; healthOf: (id?: string) => any; onPick: (agentId: string) => void }) {
+  return (
+    <>
+      {state.agents.map((a) => {
+        const h = healthOf(a.id);
+        const missing = a.provider.type !== 'api' && h && h.installed === false;
+        return (
+          <button key={a.id} onClick={() => onPick(a.id)} title={missing ? `"${a.provider.command}" not found on PATH` : h?.version ?? ''}>
+            {a.displayName ?? a.id} <small className={missing ? 'bad' : 'muted'}>{a.provider.type === 'api' ? (h?.authenticated ? 'API key ok' : 'API (set key)') : missing ? 'missing on this computer' : h?.version ? `installed · ${h.version}` : a.provider.command}</small>
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+function AssignDialog({ node, agent, projects, connected, onCancel, onSubmit }: { node: LayoutNode; agent: any; projects: any[]; connected: string[]; onCancel: () => void; onSubmit: (v: { request: string; mode: 'solo' | 'orchestra' | 'ask'; projectId: string }) => void }) {
+  const [request, setRequest] = useState('');
+  const [mode, setMode] = useState<'solo' | 'orchestra' | 'ask'>('solo');
+  const [projectId, setProjectId] = useState(connected[0] ?? projects[0]?.id ?? '');
   const isApi = agent?.provider?.type === 'api';
   return (
-    <div className={`node agent ${running ? 'live' : ''}`} style={{ left: n.x, top: n.y, width: n.w, height: n.h }} onPointerDown={onDrag}>
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h4>Assign task to {agent?.displayName ?? node.agentId}</h4>
+        <label className="col">Project
+          <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}{connected.includes(p.id) ? ' (connected)' : ''}</option>)}</select>
+        </label>
+        <label className="col">How
+          <select value={mode} onChange={(e) => setMode(e.target.value as any)}>
+            <option value="solo">Solo — this CLI does the task headless (routed with this agent forced)</option>
+            <option value="orchestra">Orchestra — full workflow with this agent forced for every stage</option>
+            <option value="ask">Ask — one focused question, no file edits</option>
+          </select>
+        </label>
+        <textarea rows={5} autoFocus placeholder={isApi ? 'e.g. Generate edge-case tests for the payment module' : 'e.g. Implement rate limiting on /api/login and add tests'} value={request} onChange={(e) => setRequest(e.target.value)} />
+        <div className="muted small">Headless run: the CLI is invoked in print mode inside the project folder; the result, changed files and routing explanation appear in the TASKS panel. For an interactive chat use the terminal in the box.</div>
+        <div className="line" style={{ justifyContent: 'flex-end' }}>
+          <button onClick={onCancel}>Cancel</button>
+          <button className="primary" disabled={!request.trim() || !projectId} onClick={() => onSubmit({ request: request.trim(), mode, projectId })}>Assign</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, onAssign, onRemove, onStart, onStop, onPort, onResize, send, resize, subscribe }: any) {
+  const running = session && session.status !== 'exited';
+  const isApi = agent?.provider?.type === 'api';
+  const missing = !isApi && health && health.installed === false;
+  const [line, setLine] = useState('');
+  const sendLine = () => {
+    if (!running) return;
+    send(session.id, line + '\r');
+    setLine('');
+  };
+  return (
+    <div className={`node agent ${running ? 'live' : ''} ${missing ? 'missing' : ''}`} style={{ left: n.x, top: n.y, width: n.w, height: n.h }} onPointerDown={onDrag} onContextMenu={onContext}>
       <div className="node-hdr">
         <b>{agent?.displayName ?? n.agentId}</b>
         <span className="muted">{agent?.provider?.name}</span>
         {roles.map((r: any, i: number) => <span key={i} className="pill" style={{ color: ROLE_COLOR[r.role] ?? undefined, borderColor: ROLE_COLOR[r.role] ?? undefined }}>{r.role}{r.project ? ` → ${r.project}` : ''}</span>)}
         <span className="spacer" />
-        {running ? <span className="pill ok">live · pid {session.pid}</span> : <span className="pill muted">{isApi ? 'headless API' : 'idle'}</span>}
-        {!isApi && (running ? <button className="x" onClick={onStop}>stop</button> : <button className="primary" onClick={onStart}>Start</button>)}
+        {missing ? <span className="pill bad" title={`"${agent?.provider?.command}" not found on PATH — install it or remove this box`}>missing on this computer</span> : running ? <span className="pill ok">live · pid {session.pid}</span> : <span className="pill muted">{isApi ? (health?.authenticated ? 'headless API' : 'API · key missing') : health?.version ? `installed · ${String(health.version).slice(0, 18)}` : 'idle'}</span>}
+        <button className="x" title="Assign a task to this CLI" onClick={onAssign}>task…</button>
+        {!isApi && (running ? <button className="x" onClick={onStop}>stop</button> : <button className="primary" onClick={onStart} disabled={missing}>Start</button>)}
         <button className="x" title="remove from canvas" onClick={onRemove}>✕</button>
       </div>
       <div className="port" title="drag to a project to connect" onPointerDown={onPort} />
@@ -328,21 +461,29 @@ function AgentNode({ node: n, agent, session, roles, onDrag, onRemove, onStart, 
         {running ? (
           <Terminal sessionId={session.id} onInput={(d: string) => send(session.id, d)} onResize={(c: number, r: number) => resize(session.id, c, r)} subscribe={(fn: any) => subscribe(session.id, fn)} />
         ) : isApi ? (
-          <div className="empty small">{agent?.displayName} runs headless through the orchestrator (QA tasks, Ask). Connect it to a project with the <b>Testing</b> role; results appear in the task panel.</div>
+          <div className="empty small">{agent?.displayName} runs headless through the orchestrator (QA tasks, Ask, assigned tasks). Connect it to a project with the <b>Testing</b> role; results appear in the task panel.</div>
+        ) : missing ? (
+          <div className="empty small">The command <code>{agent?.provider?.command}</code> was not found on this computer. Install it (and log in), then right-click the canvas → <b>Re-detect installed CLIs</b>.</div>
         ) : (
-          <div className="empty small">CLI session — press <b>Start</b> to launch <code>{agent?.provider?.command}</code> inside the connected project folder. Type here instead of opening PowerShell.</div>
+          <div className="empty small">CLI session — press <b>Start</b> to launch <code>{agent?.provider?.command}</code> inside the connected project folder, or right-click → <b>Assign task…</b> for a headless job.</div>
         )}
       </div>
+      {running && (
+        <div className="node-input">
+          <input value={line} placeholder={`send a line to ${agent?.displayName ?? 'the CLI'} (Enter)`} onChange={(e) => setLine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') sendLine(); }} />
+          <button onClick={sendLine}>Send</button>
+        </div>
+      )}
       <div className="resize" onPointerDown={onResize} />
     </div>
   );
 }
 
-function ProjectNode({ node: n, project, connected, tasks, onDrag, onRemove, onInspect, onQa, onChangeFolder }: any) {
+function ProjectNode({ node: n, project, connected, tasks, onDrag, onContext, onRemove, onInspect, onQa, onChangeFolder }: any) {
   const active = tasks.filter((t: any) => ['queued', 'running', 'testing'].includes(t.status)).length;
   const last = tasks[tasks.length - 1];
   return (
-    <div className="node project" style={{ left: n.x, top: n.y, width: n.w, height: n.h }} onPointerDown={onDrag} onDoubleClick={onInspect} title={`${project?.path ?? ''}${connected.length ? '\n' + connected.map((c: any) => `${c.agent}: ${c.role}`).join('\n') : ''}`}>
+    <div className="node project" style={{ left: n.x, top: n.y, width: n.w, height: n.h }} onPointerDown={onDrag} onContextMenu={onContext} onDoubleClick={onInspect} title={`${project?.path ?? ''}${connected.length ? '\n' + connected.map((c: any) => `${c.agent}: ${c.role}`).join('\n') : ''}`}>
       <div className="diamond" />
       <div className="diamond-content">
         <b>{project?.name ?? 'missing'}</b>

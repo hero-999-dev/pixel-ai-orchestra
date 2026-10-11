@@ -191,6 +191,10 @@ export class App {
     });
   }
 
+  /** Last known provider health (installed / version / auth). Refreshed at startup and periodically. */
+  providerHealth: Record<string, any> = {};
+  private healthTimer?: NodeJS.Timeout;
+
   async health() {
     const clis = await detectClis(this.registry.listProviders().filter((p) => p.command).map((p) => ({ id: p.id, command: p.command! })));
     const out: Record<string, any> = {};
@@ -198,14 +202,52 @@ export class App {
       const adapter = this.registry.adapter(p.id);
       const h = adapter ? await adapter.healthCheck().catch((e) => ({ installed: false, detail: String(e) })) : { installed: false };
       const cli = clis.find((c) => c.id === p.id);
-      out[p.id] = { ...h, ...(cli ?? {}), simulated: this.simulate && p.id !== 'shell' };
+      out[p.id] = { ...h, ...(cli ?? {}), simulated: this.simulate && p.id !== 'shell', checkedAt: Date.now() };
     }
     return out;
   }
 
+  /**
+   * Detect installed CLIs and sync agent availability: a CLI removed from the
+   * computer makes its agents unavailable (router skips them, UI shows "missing");
+   * re-installing is picked up on the next refresh.
+   */
+  async refreshHealth() {
+    const prev = this.providerHealth;
+    this.providerHealth = await this.health();
+    for (const a of this.registry.listAgents()) {
+      const prov = this.registry.provider(a.provider);
+      const h = this.providerHealth[prov.id];
+      if (!h) continue;
+      // API providers stay "available" even without a key so the UI can explain the failure; CLIs must exist on PATH.
+      const available = prov.type === 'api' ? true : !!h.installed || (this.simulate && prov.id !== 'shell');
+      const was = this.registry.isAvailable(a.id);
+      this.registry.setAvailable(a.id, available);
+      if (was !== available || !prev[prov.id]) {
+        this.bus.emit('orchestra.log', { level: available ? 'info' : 'warn', message: `${a.displayName ?? a.id}: ${available ? `available (${h.version ?? prov.name})` : `CLI "${prov.command}" not found on this computer`} ` });
+      }
+    }
+    this.bus.emit('agent.availability' as any, { health: this.providerHealth } as any);
+    return this.providerHealth;
+  }
+
+  startHealthLoop(intervalMs = 60_000) {
+    void this.refreshHealth();
+    this.healthTimer = setInterval(() => void this.refreshHealth(), intervalMs);
+  }
+
   state() {
     return {
-      workspace: { id: this.config.id, name: this.config.name, simulate: this.simulate, terminalBackend: this.sessions.backend },
+      workspace: {
+        id: this.config.id,
+        name: this.config.name,
+        simulate: this.simulate,
+        terminalBackend: this.sessions.backend,
+        flavor: process.env.ORCHESTRA_FLAVOR === 'test' ? 'test' : 'normal',
+        version: process.env.ORCHESTRA_VERSION ?? '0.1.0',
+        home: process.env.ORCHESTRA_HOME ?? process.cwd(),
+      },
+      providerHealth: this.providerHealth,
       projects: this.projects,
       agents: this.registry.listAgents().map((a) => ({ ...a, available: this.registry.isAvailable(a.id), provider: this.registry.provider(a.provider) })),
       providers: this.registry.listProviders(),
@@ -368,6 +410,7 @@ export class App {
 
   close() {
     if (this.watcher) clearInterval(this.watcher);
+    if (this.healthTimer) clearInterval(this.healthTimer);
     this.sessions.stopAll();
     this.db.close();
   }

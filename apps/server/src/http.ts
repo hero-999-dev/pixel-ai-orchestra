@@ -63,7 +63,8 @@ async function route(app: App, method: string, url: URL, body: any): Promise<unk
   const q = url.searchParams;
 
   if (method === 'GET' && p === '/state') return app.state();
-  if (method === 'GET' && p === '/health') return app.health();
+  if (method === 'GET' && p === '/health') return app.providerHealth;
+  if (method === 'POST' && p === '/health/refresh') return app.refreshHealth();
   if (method === 'GET' && p === '/events') return app.db.recentEvents(Number(q.get('limit') ?? 300), q.get('types')?.split(',').filter(Boolean));
   if (method === 'GET' && p === '/layout') return app.db.getJson('layout') ?? { nodes: [], links: [] };
   if (method === 'POST' && p === '/layout') return (app.db.setJson('layout', body), { ok: true });

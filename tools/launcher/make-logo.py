@@ -44,11 +44,26 @@ def draw(size: int) -> Image.Image:
     return img.resize((size, size), Image.LANCZOS)
 
 
-png = draw(512)
-png.save(ASSETS / "orchestra.png")
+def fade_for_test(img: Image.Image) -> Image.Image:
+    """Test-build variant: desaturated, 70 % opacity, cyan ring re-tinted amber so it is obviously not the normal app."""
+    from PIL import ImageEnhance
+
+    out = ImageEnhance.Color(img).enhance(0.45)
+    out.putalpha(out.split()[3].point(lambda a: int(a * 0.72)))
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if b > 180 and r < 170:  # cyan / blue -> amber
+                px[x, y] = (int(0.6 * 251 + 0.4 * r), int(0.6 * 191 + 0.4 * g), int(0.3 * 36 + 0.7 * min(b, 80)), a)
+    return out
+
+
 sizes = [16, 24, 32, 48, 64, 128, 256]
-frames = [draw(s) for s in sizes]
-frames[-1].save(ASSETS / "orchestra.ico", format="ICO", sizes=[(s, s) for s in sizes], append_images=frames[:-1])
 (ROOT / "apps" / "web" / "public").mkdir(exist_ok=True)
-draw(64).save(ROOT / "apps" / "web" / "public" / "orchestra.png")
-print("wrote", ASSETS / "orchestra.png", ASSETS / "orchestra.ico")
+for name, fx in (("orchestra", lambda i: i), ("orchestra-test", fade_for_test)):
+    fx(draw(512)).save(ASSETS / f"{name}.png")
+    frames = [fx(draw(s)) for s in sizes]
+    frames[-1].save(ASSETS / f"{name}.ico", format="ICO", sizes=[(s, s) for s in sizes], append_images=frames[:-1])
+    fx(draw(64)).save(ROOT / "apps" / "web" / "public" / f"{name}.png")
+    print("wrote", ASSETS / f"{name}.png", ASSETS / f"{name}.ico")

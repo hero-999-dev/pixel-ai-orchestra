@@ -22,11 +22,17 @@ export function App() {
   }, [s, projectId]);
   useEffect(() => localStorage.setItem('orchestra.view', view), [view]);
   useEffect(() => {
+    const flavor = s?.workspace?.flavor ?? 'normal';
+    document.body.dataset.flavor = flavor;
+    document.title = flavor === 'test' ? 'Test Orchestra' : 'Orchestra — AI Workspace OS';
+  }, [s?.workspace?.flavor]);
+  useEffect(() => {
     if (!desktop?.onMenu) return;
     const off = desktop.onMenu((cmd: string) => {
       if (cmd === 'view-canvas') setView('canvas');
       else if (cmd === 'view-classic') setView('classic');
       else if (cmd === 'stop-all') void api('/stop-all', 'POST', { reason: 'menu' }).then(o.refresh);
+      else if (cmd === 'refresh-health') void api('/health/refresh', 'POST').then(() => { o.refresh(); showFlash('installed CLIs re-detected'); });
       else setMenuCmd(cmd);
     });
     const off2 = desktop.onDaemonExit?.((code: number) => setFlash(`daemon exited (${code}) — restart the app`));
@@ -63,8 +69,9 @@ export function App() {
     <div className={`app ${view === 'canvas' ? 'canvas-mode' : ''}`}>
       <header>
         <div className="brand">
-          <img src="/orchestra.png" alt="" width="22" height="22" style={{ verticalAlign: 'middle', marginRight: 8 }} />
-          ORCHESTRA <span className="sub">AI Workspace OS</span>
+          <img src={s.workspace.flavor === 'test' ? '/orchestra-test.png' : '/orchestra.png'} alt="" width="22" height="22" style={{ verticalAlign: 'middle', marginRight: 8 }} />
+          {s.workspace.flavor === 'test' ? 'TEST ORCHESTRA' : 'ORCHESTRA'} <span className="sub">AI Workspace OS · v{s.workspace.version}</span>
+          {s.workspace.flavor === 'test' && <span className="flavor-tag">TEST BUILD</span>}
         </div>
         <nav className="view-switch">
           <button className={view === 'canvas' ? 'active' : ''} onClick={() => setView('canvas')}>Canvas</button>
@@ -160,6 +167,7 @@ export function App() {
           </div>
         </section>
       </main>
+      <div className="vibe-credit">vibe coded with fable 5.1, grok 4.6, grok 4.7</div>
     </div>
   );
 }
@@ -237,7 +245,8 @@ function Agents({ state }: { state: any }) {
       {state.agents.map((a: any) => (
         <div key={a.id} className="row col">
           <div>
-            <b>{a.displayName ?? a.id}</b> {a.reserveAgent && <span className="pill bad">reserve</span>} {!a.available && <span className="pill muted">unavailable</span>}
+            <b>{a.displayName ?? a.id}</b> {a.reserveAgent && <span className="pill bad">reserve</span>} {!a.available && <span className="pill bad" title="CLI not found on this computer">missing</span>}
+            {state.providerHealth?.[a.provider.id]?.version && <small className="muted"> · {String(state.providerHealth[a.provider.id].version).slice(0, 24)}</small>}
           </div>
           <small className="muted">
             {a.provider.name} · pool {a.quotaPool ?? a.provider.quotaPool} · {a.roles.join(', ')}

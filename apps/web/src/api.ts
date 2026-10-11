@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 export type AnyEvent = { id: string; type: string; ts: number; payload: any };
 
 export interface State {
-  workspace: { id: string; name: string; simulate: boolean; terminalBackend: string };
+  workspace: { id: string; name: string; simulate: boolean; terminalBackend: string; flavor: 'normal' | 'test'; version: string; home: string };
+  providerHealth: Record<string, any>;
   projects: any[];
   agents: any[];
   providers: any[];
