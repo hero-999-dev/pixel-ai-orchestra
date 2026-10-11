@@ -123,7 +123,27 @@ DEMO 1: PASS
 | UI config | nested project paths (sample-repo inside this repo) produced root-relative git paths | `GitService.status()` re-bases via `--show-prefix`; `diff --relative` |
 | review | daemon listened on all interfaces | bind `127.0.0.1` (override with `ORCHESTRA_HOST`) |
 
+## Manual verification (desktop app + canvas) — 2026-10-12 00:50–01:05
+
+- `GET/POST /api/layout` round-trip (5 nodes, 4 links) persisted in the `kv` table.
+- Canvas in the daemon-served UI: project diamond placed from "place existing project", layout seeded to match the user's sketch, labels render on all four connectors after the edge-anchor fix.
+- **Start** on the Shell box → real ConPTY PowerShell inside the box with cwd `examples/sample-repo`.
+- **Start** on the Claude box → real `claude` TUI inside the box (workspace-trust prompt shown for the project folder).
+- `electron . --simulate`: daemon child started on port 7777, window "Orchestra - AI Workspace OS", self-capture via `ORCHESTRA_SCREENSHOT` shows the canvas; closing the app kills the daemon (no orphan `main.ts` process).
+- Second instance while running → single-instance lock quits it (earlier, before the lock, it only produced harmless cache-dir warnings).
+- `Orchestra.exe --simulate` → Electron app opens; no console window.
+- `npm test` 44 / 44 after the changes.
+
+| When | Finding | Change |
+|---|---|---|
+| canvas first render | connector from a box whose port faced away from the project crossed the box and hid its label | connectors start at the box edge facing the project; labels drawn in a separate top SVG layer |
+| canvas first render | per-project role list above the diamond collided with the toolbar | removed; roles shown on the arrows and in the diamond tooltip |
+| Electron diag | second instance printed cache "Access is denied" errors | `requestSingleInstanceLock()` |
+
 ## Not yet tested
+
+- Dragging a port onto a diamond with a real mouse (implemented with pointer events; exercised via API-seeded links and label clicks, not a physical drag).
+- Fresh-clone `npm run setup` on a second machine (the script mirrors the steps run here).
 
 - Live calls to `claude`, `codex`, `agent`, Mistral API (flag sets from `--help`; parsers from documented shapes).
 - Permission "ask" round-trip through the UI with a real agent (unit-tested at engine level and via events).

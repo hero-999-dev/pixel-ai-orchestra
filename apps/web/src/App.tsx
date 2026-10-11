@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, useOrchestra, type AnyEvent } from './api.ts';
+import { Canvas } from './Canvas.tsx';
 import { Terminal } from './Terminal.tsx';
 
 const STATUS_CLASS: Record<string, string> = { completed: 'ok', failed: 'bad', cancelled: 'muted', running: 'run', testing: 'run', queued: 'muted', blocked: 'warn', waiting: 'warn', review: 'warn' };
@@ -10,12 +11,35 @@ export function App() {
   const s = o.state;
   const [projectId, setProjectId] = useState<string>();
   const [taskId, setTaskId] = useState<string>();
-  const [tab, setTab] = useState<'tasks' | 'council' | 'events' | 'messages'>('tasks');
+  const [tab, setTab] = useState<'tasks' | 'council' | 'events' | 'messages' | 'pools'>('tasks');
   const [flash, setFlash] = useState<string>();
+  const [view, setView] = useState<'canvas' | 'classic'>(() => (localStorage.getItem('orchestra.view') as any) || 'canvas');
+  const [menuCmd, setMenuCmd] = useState<string | null>(null);
+  const desktop = (window as any).orchestraDesktop;
 
   useEffect(() => {
     if (s && !projectId && s.projects[0]) setProjectId(s.projects[0].id);
   }, [s, projectId]);
+  useEffect(() => localStorage.setItem('orchestra.view', view), [view]);
+  useEffect(() => {
+    if (!desktop?.onMenu) return;
+    const off = desktop.onMenu((cmd: string) => {
+      if (cmd === 'view-canvas') setView('canvas');
+      else if (cmd === 'view-classic') setView('classic');
+      else if (cmd === 'stop-all') void api('/stop-all', 'POST', { reason: 'menu' }).then(o.refresh);
+      else setMenuCmd(cmd);
+    });
+    const off2 = desktop.onDaemonExit?.((code: number) => setFlash(`daemon exited (${code}) — restart the app`));
+    return () => {
+      off?.();
+      off2?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const showFlash = (msg: string) => {
+    setFlash(msg);
+    setTimeout(() => setFlash(undefined), 5000);
+  };
 
   const project = s?.projects.find((p) => p.id === projectId);
   const sessions = useMemo(() => (s?.sessions ?? []).filter((x) => x.projectId === projectId && x.status !== 'exited'), [s, projectId]);
@@ -36,11 +60,16 @@ export function App() {
   if (!s) return <div className="boot">Connecting to Orchestra daemon… {o.connected ? '' : '(start it with `npm run start:server`)'}</div>;
 
   return (
-    <div className="app">
+    <div className={`app ${view === 'canvas' ? 'canvas-mode' : ''}`}>
       <header>
         <div className="brand">
+          <img src="/orchestra.png" alt="" width="22" height="22" style={{ verticalAlign: 'middle', marginRight: 8 }} />
           ORCHESTRA <span className="sub">AI Workspace OS</span>
         </div>
+        <nav className="view-switch">
+          <button className={view === 'canvas' ? 'active' : ''} onClick={() => setView('canvas')}>Canvas</button>
+          <button className={view === 'classic' ? 'active' : ''} onClick={() => setView('classic')}>Classic</button>
+        </nav>
         <div className="hdr-right">
           {s.workspace.simulate && <span className="pill warn">SIMULATED PROVIDERS</span>}
           <span className={`pill ${o.connected ? 'ok' : 'bad'}`}>{o.connected ? 'daemon connected' : 'disconnected'}</span>
@@ -52,14 +81,24 @@ export function App() {
         </div>
       </header>
 
-      <aside className="sidebar">
-        <Projects state={s} projectId={projectId} onSelect={(id) => (setProjectId(id), setTaskId(undefined))} onChanged={o.refresh} />
-        <Quota state={s} onSet={(pool, state) => run(() => api(`/quota/${pool}`, 'POST', { state }), `quota ${pool}`)} />
-        <Agents state={s} />
-      </aside>
+      {view === 'classic' && (
+        <aside className="sidebar">
+          <Projects state={s} projectId={projectId} onSelect={(id) => (setProjectId(id), setTaskId(undefined))} onChanged={o.refresh} />
+          <Quota state={s} onSet={(pool, state) => run(() => api(`/quota/${pool}`, 'POST', { state }), `quota ${pool}`)} />
+          <Agents state={s} />
+        </aside>
+      )}
 
       <main>
-        {project ? (
+        {view === 'canvas' ? (
+          <>
+            <div className="top">
+              {flash && <div className="flash">{flash}</div>}
+              <Permissions state={s} run={run} />
+            </div>
+            <Canvas state={s} sendTerminal={o.sendTerminal} resizeTerminal={o.resizeTerminal} onTerminalData={o.onTerminalData} refresh={o.refresh} flash={showFlash} menuCommand={menuCmd} onMenuHandled={() => setMenuCmd(null)} onInspectProject={(id) => { setProjectId(id); setTab('tasks'); }} />
+          </>
+        ) : project ? (
           <>
             <div className="top">
               <ActionBar state={s} project={project} run={run} onSession={async (agentId) => run(() => api('/sessions', 'POST', { projectId: project.id, agentId }), `start ${agentId}`)} />
@@ -90,13 +129,25 @@ export function App() {
 
         <section className="bottom">
           <nav className="tabs">
-            {(['tasks', 'council', 'messages', 'events'] as const).map((t) => (
+            {(view === 'canvas' ? (['tasks', 'pools', 'council', 'messages', 'events'] as const) : (['tasks', 'council', 'messages', 'events'] as const)).map((t) => (
               <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
-                {t.toUpperCase()}
+                {t === 'pools' ? 'QUOTA & AGENTS' : t.toUpperCase()}
               </button>
             ))}
+            {view === 'canvas' && (
+              <span className="tab-ctx muted">
+                tasks for: <select value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value || undefined)}><option value="">all projects</option>{s.projects.map((pr) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}</select>
+              </span>
+            )}
           </nav>
           <div className="bottom-body">
+            {tab === 'pools' && (
+              <div className="pools-grid">
+                <Quota state={s} onSet={(pool, state) => run(() => api(`/quota/${pool}`, 'POST', { state }), `quota ${pool}`)} />
+                <Agents state={s} />
+                {project && <ActionBar state={s} project={project} run={run} onSession={async (agentId) => run(() => api('/sessions', 'POST', { projectId: project.id, agentId }), `start ${agentId}`)} />}
+              </div>
+            )}
             {tab === 'tasks' && (
               <div className="split">
                 <TaskList tasks={tasks} state={s} selected={taskId} onSelect={setTaskId} onCancel={(id) => run(() => api(`/tasks/${id}/cancel`, 'POST'), 'cancel')} />

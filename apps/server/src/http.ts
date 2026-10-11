@@ -65,6 +65,9 @@ async function route(app: App, method: string, url: URL, body: any): Promise<unk
   if (method === 'GET' && p === '/state') return app.state();
   if (method === 'GET' && p === '/health') return app.health();
   if (method === 'GET' && p === '/events') return app.db.recentEvents(Number(q.get('limit') ?? 300), q.get('types')?.split(',').filter(Boolean));
+  if (method === 'GET' && p === '/layout') return app.db.getJson('layout') ?? { nodes: [], links: [] };
+  if (method === 'POST' && p === '/layout') return (app.db.setJson('layout', body), { ok: true });
+  if (method === 'GET' && p === '/fs/exists') return { exists: await pathExists(q.get('path') ?? '') };
 
   if (seg[0] === 'projects') {
     if (method === 'POST' && seg.length === 1) return app.addProject(body);
@@ -97,6 +100,14 @@ async function route(app: App, method: string, url: URL, body: any): Promise<unk
   if (method === 'POST' && seg[0] === 'agents' && seg[1] && seg[2] === 'availability') return (app.registry.setAvailable(seg[1], !!body.available), { ok: true });
   if (method === 'POST' && p === '/stop-all') return (app.stopAll(body.reason), { ok: true });
   return undefined;
+}
+
+async function pathExists(p: string) {
+  try {
+    return p.length > 0 && statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** Long-running workflows return immediately; progress streams over WS. */

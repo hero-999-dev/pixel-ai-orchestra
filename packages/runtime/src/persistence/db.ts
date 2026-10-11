@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS quota_pools (id TEXT PRIMARY KEY, json TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS usage_records (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, agent_id TEXT NOT NULL, pool_id TEXT NOT NULL, task_id TEXT, units REAL NOT NULL, kind TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS git_snapshots (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL, task_id TEXT, head TEXT, changed_json TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, type TEXT NOT NULL, payload TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 `;
 
@@ -99,6 +100,15 @@ export class Database implements TaskStore, UsageStore, EventSink, SessionStore 
   }
   saveGitSnapshot(projectId: string, head: string | undefined, changed: string[], taskId?: string) {
     this.db.prepare('INSERT INTO git_snapshots (project_id, task_id, head, changed_json, ts) VALUES (?, ?, ?, ?, ?)').run(projectId, taskId ?? null, head ?? null, JSON.stringify(changed), Date.now());
+  }
+
+  // ---- generic JSON key/value (UI layout, preferences)
+  getJson<T>(key: string): T | undefined {
+    const row = this.db.prepare('SELECT json FROM kv WHERE key = ?').get(key) as { json: string } | undefined;
+    return row ? (JSON.parse(row.json) as T) : undefined;
+  }
+  setJson(key: string, value: unknown) {
+    this.db.prepare('INSERT INTO kv (key, json, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at').run(key, JSON.stringify(value), Date.now());
   }
 
   close() {

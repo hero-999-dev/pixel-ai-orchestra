@@ -87,6 +87,46 @@ pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); padd
 .round { margin: 6px 0; padding-left: 8px; border-left: 2px solid var(--line); }
 .summary { margin-top: 8px; padding: 8px; background: var(--bg3); border-radius: 4px; }
 
+/* ---- canvas mode */
+.app.canvas-mode { grid-template-columns: 1fr; }
+.view-switch { display: flex; gap: 2px; margin-left: 18px; }
+.view-switch button { background: transparent; color: var(--muted); border-color: transparent; }
+.view-switch button.active { background: var(--bg3); color: var(--fg); border-color: var(--line); }
+.tab-ctx { margin-left: auto; display: flex; align-items: center; gap: 6px; padding-right: 8px; font-size: 12px; }
+.pools-grid { display: grid; grid-template-columns: 320px 1fr; gap: 0; height: 100%; overflow: auto; }
+.pools-grid .panel:last-of-type { grid-column: 1 / -1; }
+.pools-grid .actions { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+.canvas-wrap { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.canvas-toolbar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--bg2); position: relative; flex-wrap: wrap; }
+.canvas-toolbar .hint { font-size: 12px; }
+.canvas { flex: 1; overflow: auto; position: relative; background: var(--bg); background-image: radial-gradient(circle, #1a2130 1px, transparent 1px); background-size: 24px 24px; min-height: 0; user-select: none; }
+.canvas-inner { position: relative; }
+.edges { position: absolute; left: 0; top: 0; pointer-events: none; }
+.edges .edge-label { pointer-events: all; }
+.edges.labels { z-index: 5; }
+.node { position: absolute; background: var(--bg2); border: 2px solid #d6deeb; border-radius: 6px; display: flex; flex-direction: column; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+.node.agent.live { border-color: var(--ok); }
+.node-hdr { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--bg3); border-radius: 4px 4px 0 0; cursor: grab; flex-wrap: wrap; font-size: 13px; }
+.node-hdr:active { cursor: grabbing; }
+.node-body { flex: 1; min-height: 0; display: flex; }
+.node-body .xterm-host { flex: 1; }
+.node-body .empty.small { padding: 18px; font-size: 13px; text-align: left; }
+.port { position: absolute; right: -11px; top: 18px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); cursor: crosshair; box-shadow: 0 0 0 2px var(--accent); }
+.port:hover { transform: scale(1.2); }
+.resize { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--muted) 50%); border-radius: 0 0 4px 0; }
+.node.project { background: transparent; border: none; box-shadow: none; align-items: center; justify-content: center; cursor: grab; }
+.node.project .diamond { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%; transform: rotate(45deg); background: var(--bg2); border: 2px solid #d6deeb; box-shadow: 0 6px 24px rgba(0,0,0,.45); border-radius: 6px; }
+.node.project .diamond-content { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 60%; font-size: 13px; pointer-events: none; }
+.node.project .diamond-content small { font-size: 10px; }
+.project-actions { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+.node.project:hover .project-actions { opacity: 1; }
+.project-roles { position: absolute; top: -4px; left: 50%; transform: translate(-50%, -100%); display: flex; flex-direction: column; gap: 1px; font-size: 11px; white-space: nowrap; text-align: center; }
+.popover { position: absolute; z-index: 20; background: var(--bg3); border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 220px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.canvas-toolbar .popover { top: 100%; left: 10px; }
+.popover button { text-align: left; }
+.canvas-empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 520px; text-align: center; color: var(--muted); }
+.canvas-empty h3 { color: var(--fg); }
+
 .pill { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 11px; border: 1px solid var(--line); color: var(--muted); }
 .pill.ok { color: var(--ok); border-color: var(--ok); }
 .pill.bad { color: var(--bad); border-color: var(--bad); }

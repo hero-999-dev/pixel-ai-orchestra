@@ -10,11 +10,33 @@ bounded escalation to Composer; and keep Grok as a protected reasoning reserve
 that shares the Cursor quota pool with Composer. Every automatic decision is
 explainable in the UI.
 
+## Desktop app
+
+Orchestra is a native desktop application (Electron shell + local daemon). The main
+view is a **canvas**: CLI session boxes (Claude, Codex, Cursor, shell — each a live
+terminal running inside the connected project folder, no separate PowerShell needed),
+project **diamonds** created from a native folder picker, and **connectors** you drag
+from a CLI's ● port onto a project and label with its role (Reasoning, Coding, Testing,
+Review…). Layout and connections persist in the local SQLite store.
+
+```
+# this machine
+Orchestra.exe                      # or: npm run app      (npm run app:sim for simulated providers)
+
+# another computer, after cloning from GitHub (needs Node 22+ and git)
+npm run setup                      # install, approve native build scripts, download Electron, build UI
+npm run app                        # or double-click Orchestra.exe, which runs setup for you on first start
+```
+
+The Classic view (project sidebar + terminal grid) is still available from the header
+or `View` menu. `File > Add project folder…` (Ctrl+O) and `File > Add CLI session…` (Ctrl+N)
+work in both views.
+
 ## Documents
 
 | File | Purpose |
 |---|---|
-| **`Orchestra.exe`** | Double-click launcher: installs deps on first run, builds the UI, starts the daemon, opens the cockpit. `--simulate` for offline mode, `--handover` opens the handover page. |
+| **`Orchestra.exe`** | Double-click launcher for the desktop app: runs `npm run setup` on first start, then opens the Electron window. `--simulate` for offline mode, `--handover` opens the handover page. |
 | [`docs/handover.html`](docs/handover.html) | Self-contained visual handover (architecture, routing, quota, QA flow, API, config, extension guide, checklist for the next AI). |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Design spec: the 15 deliverables from the brief. |
 | [`log.md`](log.md) | Session log: every prompt and what was done (full prompts in `docs/prompts/`). |
@@ -33,9 +55,9 @@ npm run start:server         # http://localhost:7777 — real CLIs (claude / cod
 ORCHESTRA_SIMULATE=1 npm run start:server   # same UI with simulated providers
 ```
 
-Or simply run `Orchestra.exe` (Windows). Rebuild it with `npm run build:exe` after changing `tools/launcher/Orchestra.cs`; regenerate the logo with `npm run logo`.
+Rebuild `Orchestra.exe` with `npm run build:exe` after changing `tools/launcher/Orchestra.cs`; regenerate the logo with `npm run logo`.
 
-Dev loop: `npm run dev:server` + `npm run dev:web` (Vite on :5173 proxies to the daemon).
+Dev loop: `npm run dev:server` + `npm run dev:web` (Vite on :5173 proxies to the daemon); the Electron shell (`electron .`) reuses an already-running daemon on `ORCHESTRA_PORT`.
 
 Configuration lives in `orchestra.config.yaml` (providers, agents, quota pools,
 projects, workflows, QA policy, permissions, limits). Secrets are never stored:
@@ -60,8 +82,9 @@ messages, changed files and per-pool usage.
 
 ```
 Orchestra.exe    launcher (source: tools/launcher)
+apps/desktop     Electron shell: runs the daemon, native window, folder picker, menu
 apps/server      daemon: composition root, HTTP + WS API, demo
-apps/web         cockpit UI (React + xterm.js)
+apps/web         cockpit UI (React + xterm.js): Canvas view + Classic view
 packages/core    pure, deterministic: events, tasks, routing, quota, permissions,
                  QA/orchestra/ask/council engines — fully unit-tested with simulated adapters
 packages/runtime PTY sessions (node-pty / pipe fallback), CLI detection, git, test runner,
@@ -86,6 +109,6 @@ choices still respect exhausted pools and permission rules.
 
 Phases 1–5 of the brief are implemented as working vertical slices (terminals,
 adapters, tasks, bus, QA escalation, quota pools, routing explanations, council).
-Phase 6 (project relationship context, worktrees, conflict management, workflow
-editor) and an Electron wrapper are the next steps; the UI already runs in any
-browser against the local daemon, and `Orchestra.exe` covers the double-click case.
+The desktop shell (Electron) and the canvas workspace are in place. Phase 6
+(project relationship context, worktrees, conflict management, workflow editor)
+and installer packaging (electron-builder) are the next steps.

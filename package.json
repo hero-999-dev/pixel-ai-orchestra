@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "Local-first AI workspace OS: multi-CLI orchestration, routing, quota-aware scheduling",
   "type": "module",
+  "main": "apps/desktop/main.cjs",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -17,17 +18,22 @@
     "dev:web": "npm run dev -w apps/web",
     "build:web": "npm run build -w apps/web",
     "demo": "tsx apps/server/src/demo.ts",
+    "app": "npm run build:web && electron .",
+    "app:sim": "npm run build:web && electron . --simulate",
+    "setup": "npm install && npm approve-scripts esbuild node-pty electron && npm rebuild node-pty esbuild electron && node node_modules/electron/install.js && npm run build:web",
     "build:exe": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/launcher/build.ps1",
     "logo": "python tools/launcher/make-logo.py"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "electron": "^44.7.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
-    "node-pty@1.1.0": true
+    "node-pty@1.1.0": true,
+    "electron@44.7.0": true
   }
 }

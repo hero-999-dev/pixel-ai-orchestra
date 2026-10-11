@@ -86,9 +86,12 @@ Chosen stack:
   the system still works if the native module fails to build.
 - UI: Vite + React + `@xterm/xterm`.
 - Tests: Vitest. Providers are simulated via `SimulatedAdapter` scripts.
-- Desktop shell: the same web app can be wrapped by Electron with a few dozen
-  lines once PTY/UX stabilizes; deliberately deferred (non-goal for the first
-  vertical slice).
+- Desktop shell: Electron (`apps/desktop`). The shell spawns the daemon as a
+  child process using the **system** Node (so node-pty / `node:sqlite` need no
+  Electron-ABI rebuild), opens a native window on it, and exposes a native folder
+  picker + application menu through a preload bridge. The UI's main view is a
+  canvas (CLI boxes with embedded PTYs, project diamonds, role-labelled
+  connectors; layout persisted via `/api/layout`).
 
 ## 3. Repository structure
 

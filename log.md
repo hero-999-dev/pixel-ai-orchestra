@@ -61,3 +61,25 @@ Confirmed both were expected: the version check completed normally; the simulate
 | 5 | `test.md` | Test inventory, manual verification record, and change log of fixes made while testing. |
 | 6 | `README.md` | Updated with launcher, handover links, and document map. |
 | 7 | Verification | Rebuilt web (favicon), ran `npm test` (44 green) and the demo again; stopped the daemon instance the exe had started; committed. |
+
+Commit: `ee5bd88`.
+
+---
+
+## Session 4 — 2026-10-12 00:44 · Desktop app + canvas workspace
+
+### Prompt 4 (verbatim, with a hand-drawn sketch attached: Claude box "CLI Session Live, where you can write to here instead of opening windows powershell" → arrow "Reasoning" → diamond "Project A"; Mistral box → arrow "Testing" → Project A; "ChatGPT / Another CLI" box)
+> I want this to work like an application not a seperate stuff that is opening in browser, I will share in github in the future for my other computer, and app should be look like this, So I can move clis inside the app make them connect to project, choose project folder etc
+
+### What was done
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Desktop shell | `apps/desktop/main.cjs` + `preload.cjs` (Electron 44). Starts the daemon as a child of the system Node (so node-pty / node:sqlite need no Electron ABI rebuild), picks a free port, opens a native window, single-instance lock, menu (add project Ctrl+O, add CLI Ctrl+N, stop all, Canvas/Classic, help links), IPC `pick-folder` (native directory dialog), `app-info`, `open-path`. Kills the daemon tree on quit. Dev hook `ORCHESTRA_SCREENSHOT` captures the window for docs/tests. |
+| 2 | Canvas workspace | `apps/web/src/Canvas.tsx`: draggable/resizable CLI boxes with the live xterm inside, project diamonds, ● port drag → connect to a project → role picker (Reasoning/Coding/Testing/Review/Shell/custom), SVG connectors with arrowheads and clickable role labels (change/remove), Start/stop per box (session starts in the connected project folder), QA/folder/remove actions on diamonds, empty-state guidance, auto-placement, layout persisted via `GET/POST /api/layout` (new `kv` table). Canvas is the default view; Classic remains; bottom panel gains a "Quota & agents" tab. |
+| 3 | Backend | `kv` table + `getJson/setJson`; `/api/layout`; `/api/fs/exists`. |
+| 4 | Launcher | `Orchestra.exe` now starts the Electron app (runs `npm run setup` on first use). New scripts: `setup`, `app`, `app:sim`. |
+| 5 | Verification | Canvas tested in-browser with the sketch layout (Claude·Reasoning, Codex·Coding, Mistral·Testing, Shell → sample-backend): real PowerShell and real Claude Code TUI running inside their boxes in the project folder. Electron app launched via `electron .` and via `Orchestra.exe`; window title "Orchestra - AI Workspace OS"; self-captured screenshot of the native window; daemon stops with the app. 44 tests still green. |
+| 6 | Docs | README (desktop app + GitHub clone instructions), handover.html (run section, canvas section, status), this log, test.md. |
+
+Notes: a stray screen capture attempt grabbed the foreground window instead of the app; it was deleted immediately and replaced by Electron's own `capturePage`.
