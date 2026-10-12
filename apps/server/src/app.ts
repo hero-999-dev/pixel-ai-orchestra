@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   AgentRegistry,
@@ -148,6 +148,8 @@ export class App {
 
   async addProject(input: { name?: string; path: string; test?: string; build?: string; lint?: string; relatedProjects?: Project['relatedProjects'] }): Promise<Project> {
     const abs = path.resolve(input.path);
+    const st = await stat(abs).catch(() => null);
+    if (!st?.isDirectory()) throw new Error(`folder not found: ${abs}`);
     const name = input.name ?? path.basename(abs);
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const detected = await detectProjectCommands(abs);
@@ -170,6 +172,16 @@ export class App {
   removeProject(id: string) {
     this.projects = this.projects.filter((p) => p.id !== id);
     this.db.deleteProject(id);
+  }
+
+  setTestCommand(id: string, test: string): Project {
+    const command = test.trim();
+    if (!command) throw new Error('test command is empty');
+    const project = this.project(id);
+    const next = { ...project, commands: { ...project.commands, test: command } };
+    this.projects = this.projects.map((p) => (p.id === id ? next : p));
+    this.db.saveProject(this.config.id, next);
+    return next;
   }
 
   async startSession(input: { projectId: string; agentId: string; cols?: number; rows?: number }) {

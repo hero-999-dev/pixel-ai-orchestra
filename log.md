@@ -106,3 +106,23 @@ Notes: a stray screen capture attempt grabbed the foreground window instead of t
 | 8 | Docs | README download table, this log, `test.md`, `memory.md` Electron 44.7.0 note. |
 
 Packaging note: electron-builder `npmRebuild: false` because node-pty 1.1.0 is N-API (no VS C++ toolchain on this machine).
+
+---
+
+## Session 6 — 2026-10-12 02:17 → 02:40 · Canvas polish, still v0.1.0
+
+### Prompt 6
+> yeniden derlemeden önce uygulamayı daha kullanıcı dostu yap, gereken özelliği ekle, bug testten geçsin, tekrar 0.1.0 olarak paylaş
+
+### What was done
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Empty canvas | Buttons: Add project folder, Place installed CLIs (PATH only). |
+| 2 | Orchestra | Diamond uses a modal. A forced CLI runs non-QA stages only; QA stays Mistral-first. |
+| 3 | Start | More than one connected project asks which folder. |
+| 4 | Test command | Diamond with no detected command accepts one (`POST /api/projects/:id/commands`). |
+| 5 | Change folder | New folder is created first. A missing folder is rejected and the old project stays. |
+| 6 | Connect | Armed from the context menu; the next click on a diamond opens the role picker, with a hint. |
+| 7 | Credit | "vibe coded with fable 5.1, grok 4.6, grok 4.7" sits in the header, not on the task list. |
+| 8 | Tests | 45 / 45, `DEMO 1: PASS`. Browser: place CLIs, assign copy, orchestra modal. API: empty test command and missing folder leave the existing project. |

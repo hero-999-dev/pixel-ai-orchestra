@@ -73,7 +73,7 @@ export async function runOrchestra(deps: OrchestrationDeps, opts: OrchestraOptio
           hintFiles: changedSoFar,
           instructions: opts.request,
           noEscalate: opts.noEscalate,
-          override: opts.override,
+          // A forced CLI owns the non-QA stages only. QA stays on the policy tester (Mistral-first).
           guard,
           signal: opts.signal,
           thread: root.thread,

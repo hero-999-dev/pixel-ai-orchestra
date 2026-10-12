@@ -85,6 +85,7 @@ export function App() {
           <button className="danger" onClick={() => run(() => api('/stop-all', 'POST', { reason: 'ui kill switch' }), 'STOP ALL')}>
             STOP ALL AGENTS
           </button>
+          <span className="vibe-credit">vibe coded with fable 5.1, grok 4.6, grok 4.7</span>
         </div>
       </header>
 
@@ -167,7 +168,6 @@ export function App() {
           </div>
         </section>
       </main>
-      <div className="vibe-credit">vibe coded with fable 5.1, grok 4.6, grok 4.7</div>
     </div>
   );
 }

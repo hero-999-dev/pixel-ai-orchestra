@@ -72,6 +72,7 @@ async function route(app: App, method: string, url: URL, body: any): Promise<unk
 
   if (seg[0] === 'projects') {
     if (method === 'POST' && seg.length === 1) return app.addProject(body);
+    if (method === 'POST' && seg[1] && seg[2] === 'commands') return app.setTestCommand(seg[1], String(body?.test ?? ''));
     if (method === 'DELETE' && seg[1]) return (app.removeProject(seg[1]), { ok: true });
     if (method === 'GET' && seg[1] && seg[2] === 'changes') {
       const project = app.project(seg[1]);

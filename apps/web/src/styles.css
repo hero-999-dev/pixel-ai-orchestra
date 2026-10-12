@@ -145,7 +145,10 @@ body[data-flavor="test"] .port { background: var(--accent); box-shadow: 0 0 0 2p
 body[data-flavor="test"] button.primary { background: #4a3a10; border-color: #7a6020; }
 .flavor-tag { font-size: 11px; letter-spacing: 2px; padding: 1px 8px; border-radius: 3px; background: #4a3a10; color: #fde68a; border: 1px solid #7a6020; margin-left: 8px; }
 
-.vibe-credit { position: fixed; right: 14px; bottom: 8px; z-index: 30; font-size: 11px; letter-spacing: .2px; color: var(--muted); opacity: .72; pointer-events: none; }
+.vibe-credit { font-size: 11px; letter-spacing: .2px; color: var(--muted); opacity: .72; white-space: nowrap; margin-left: 4px; }
+.link-hint { margin-left: auto; color: var(--accent); font-size: 12px; }
+.node.project .test-cmd { pointer-events: auto; display: flex; gap: 4px; }
+.node.project .test-cmd input { width: 110px; font-size: 10px; padding: 1px 4px; }
 .canvas-empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 520px; text-align: center; color: var(--muted); }
 .canvas-empty h3 { color: var(--fg); }
 

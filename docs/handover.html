@@ -123,7 +123,7 @@ npm run start:server  # daemon only, UI at http://localhost:7777 (browser fallba
   <h2 id="canvas">2b. Canvas — right-click, assign, chat</h2>
   <div class="grid g3">
     <div class="card"><h4>Right-click anywhere</h4><p>Empty canvas: <b>+ Add CLI here</b>, <b>+ Add project folder here</b>, place an existing project, <b>Re-detect installed CLIs</b>. On a CLI box: Assign task, Start/Stop session, connect to a project, remove. On a diamond: Run QA, Run Orchestra, show tasks, open folder, remove.</p></div>
-    <div class="card"><h4>Assign task…</h4><p>Modal on a CLI: pick the project, pick Solo / Orchestra / Ask, write the request. Solo forces that agent for a headless run. Orchestra forces it through the workflow. Ask is one question, no edits. Results land in the TASKS panel with the routing explanation.</p></div>
+    <div class="card"><h4>Assign task…</h4><p>Modal on a CLI: pick the project, pick Solo / Orchestra / Ask, write the request. Solo forces that agent for a headless run. Orchestra forces that agent on the non-QA stages; QA stays Mistral-first. Ask is one question, no edits. Results land in the TASKS panel with the routing explanation.</p></div>
     <div class="card"><h4>Chat inside the box</h4><p>A live session is a real xterm plus an input bar at the bottom of the box. Type a line and press Enter (or Send) — it is written to that PTY. You never need a separate terminal window for ordinary CLI chat.</p></div>
   </div>
   <p>Keyboard: <span class="kbd">Ctrl+O</span> add project · <span class="kbd">Ctrl+N</span> add CLI · <span class="kbd">F5</span> re-detect CLIs · <span class="kbd">Ctrl+Shift+S</span> stop all.</p>

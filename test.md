@@ -29,8 +29,9 @@ no secret or real model is ever needed.
 | 2026-10-10 02:44 | all + demo (after git nested-project fix) | 44 / 44, `DEMO 1: PASS` |
 | 2026-10-10 12:3x | all + demo (handover session, favicon/launcher added) | 44 / 44, `DEMO 1: PASS` |
 | 2026-10-12 01:3x | Electron version check (release checklist) | latest npm **44.7.0** = installed 44.7.0 |
+| 2026-10-12 02:2x | all + demo (canvas polish) | **45 / 45**, `DEMO 1: PASS` |
 
-## Test inventory (44)
+## Test inventory (45)
 
 ### `packages/core/src/orchestration/qa.test.ts` — QA workflow (10)
 | Test | Proves |
@@ -58,11 +59,12 @@ no secret or real model is ever needed.
 | Composer loses automatic eligibility when the cursor pool enters the reserve region | 61/100 units → `reserved`, `reserveProtected`; Grok still eligible with justification |
 | Composer usage debits the pool Grok depends on | shared `usedUnits`, remaining 0.7 |
 
-### `packages/core/src/orchestration/modes.test.ts` — Orchestra / Ask / Council (8)
+### `packages/core/src/orchestration/modes.test.ts` — Orchestra / Ask / Council (9)
 | Test | Proves |
 |---|---|
 | plan → implement → QA → review with Claude lead, Codex coder, Mistral QA (demo 2) | 4 child tasks, QA received implementation's changed files only, reviewer received summarized history, Grok 0 |
 | QA failure twice → Composer inside orchestra; root still completes | |
+| a forced coder still leaves QA on the tester | non-QA stages are `coder`; QA stage agent is `tester`; one Mistral call; Grok 0 |
 | skipQa and forced agent overrides are honoured | |
 | Codex asks Claude one question; answer flows back over the bus | `coder->architect`, `architect->coder` messages; empty write scope |
 | asking Grok without justification is refused; with `second_opinion` it is allowed | |
@@ -148,6 +150,7 @@ DEMO 1: PASS
 
 ## Manual verification (v0.1.0 flavours + pages) — 2026-10-12
 
+- 2026-10-12 02:2x canvas polish: empty canvas **Place installed CLIs** put five installed boxes on the canvas; Assign dialog offers "QA stays Mistral-first"; diamond context menu opens **Orchestra workflow for sample-backend**. `POST /api/projects` with a missing folder returns 500 and leaves `sample-backend`. Empty test command returns 500 and leaves the project.
 - Electron latest on npm equals the pinned `44.7.0` in `package.json`.
 - Test installer exists: `release/test/Test-Orchestra-Setup-0.1.0.exe` (~110 MB). Unpacked extraResources include `docs/handover.html`, `ARCHITECTURE.md`, `README.md`, `log.md`, `test.md`, `memory.md`, prompts, and `examples/sample-repo`.
 - Help menu already opens “AI Orchestra Web (handover)” and the download page URL.

@@ -42,6 +42,19 @@ describe('Orchestra mode (demo 2)', () => {
     expect(h.adapters.grok.calls).toHaveLength(0);
   });
 
+  it('a forced coder still leaves QA on the tester', async () => {
+    const h = createHarness();
+    h.adapters.codex.setScript([ok('plan'), ok('impl', ['src/x.ts']), ok('review')]);
+    h.adapters.mistral.setScript([ok('tests', ['tests/x.test.ts'])]);
+    h.testRunner.setScript([true]);
+    const res = await runOrchestra(h.deps, { projectId: 'backend', request: 'feature', workflow: h.config.workflows.feature, override: { forceAgentId: 'coder' } });
+    expect(res.status).toBe('completed');
+    expect(res.stages.find((s) => s.stage === 'qa')!.agentId).toBe('tester');
+    expect(h.adapters.mistral.calls).toHaveLength(1);
+    expect(res.stages.filter((s) => s.stage !== 'qa').every((s) => s.agentId === 'coder')).toBe(true);
+    expect(h.adapters.grok.calls).toHaveLength(0);
+  });
+
   it('skipQa and forced agent overrides are honoured', async () => {
     const h = createHarness();
     h.adapters.codex.setScript([ok('did everything', ['src/x.ts'])]);
