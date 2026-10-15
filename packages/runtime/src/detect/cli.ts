@@ -44,9 +44,13 @@ export async function which(command: string): Promise<string | null> {
         .split(/\r?\n/)
         .map((l) => l.trim())
         .filter(Boolean);
-      // Prefer real executables over PowerShell shims when both exist.
-      const preferred = lines.find((l) => /\.(exe|cmd|bat)$/i.test(l)) ?? lines[0];
-      resolve(preferred ?? null);
+      // Keep PATH order like a shell would: an unrelated agent.exe later on PATH (e.g. ~/.grok/bin)
+      // must not win over the Cursor agent.cmd that comes first. Extensionless entries are POSIX shims.
+      const runnable = isWin ? lines.filter((l) => /\.(exe|cmd|bat|com|ps1)$/i.test(l)) : lines;
+      const first = runnable[0] ?? lines[0];
+      // A .exe sitting next to the chosen .cmd/.bat shim is the same tool without the shell hop.
+      const sibling = first && /\.(cmd|bat)$/i.test(first) ? lines.find((l) => l.toLowerCase() === first.replace(/\.(cmd|bat)$/i, '.exe').toLowerCase()) : undefined;
+      resolve(sibling ?? first ?? null);
     });
   });
   cache.set(command, result);
@@ -75,6 +79,10 @@ function quoteForCmd(a: string) {
 }
 
 export async function detectVersion(command: string, versionArgs = ['--version'], timeoutMs = 8000): Promise<string | undefined> {
+  // Windows PowerShell 5.1 has no --version; it prints a parse error ("At line:1 char:3") instead.
+  if (/^powershell(\.exe)?$/i.test(path.basename(command)) && versionArgs[0] === '--version') {
+    versionArgs = ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.ToString()'];
+  }
   const resolved = await resolveCommand(command, versionArgs);
   return new Promise((resolve) => {
     const child = spawn(resolved.command, resolved.args, { shell: resolved.shell, windowsHide: true });

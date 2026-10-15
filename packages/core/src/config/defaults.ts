@@ -21,6 +21,8 @@ export const DEFAULT_PROVIDERS: Record<string, ProviderDefinition> = {
     type: 'cli',
     command: 'codex',
     args: [],
+    // Without it the TUI first installs a background app-server daemon and quits with "Access is denied" when it can't.
+    interactiveArgs: ['--no-daemon'],
     capabilities: ['implementation', 'debugging', 'refactor', 'review', 'reasoning'],
     quotaPool: 'openai',
     cost: 0.7,
@@ -29,8 +31,10 @@ export const DEFAULT_PROVIDERS: Record<string, ProviderDefinition> = {
   },
   mistral: {
     id: 'mistral',
-    name: 'Mistral (API)',
+    name: 'Mistral (Vibe CLI / API)',
     type: 'api',
+    // Mistral Vibe CLI: used for interactive sessions, and for tasks when no MISTRAL_API_KEY is set.
+    command: 'vibe',
     capabilities: ['tests', 'qa', 'logs', 'edge_cases'],
     quotaPool: 'mistral',
     cost: 0.2,

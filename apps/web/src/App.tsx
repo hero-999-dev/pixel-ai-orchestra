@@ -15,6 +15,7 @@ export function App() {
   const [flash, setFlash] = useState<string>();
   const [view, setView] = useState<'canvas' | 'classic'>(() => (localStorage.getItem('orchestra.view') as any) || 'canvas');
   const [menuCmd, setMenuCmd] = useState<string | null>(null);
+  const bottom = useBottomPanel();
   const desktop = (window as any).orchestraDesktop;
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export function App() {
         </aside>
       )}
 
-      <main>
+      <main style={{ gridTemplateRows: `auto minmax(0, 1fr) ${bottom.height}px` }}>
         {view === 'canvas' ? (
           <>
             <div className="top">
@@ -114,7 +115,7 @@ export function App() {
               <Permissions state={s} run={run} />
             </div>
             <section className="terminals">
-              {sessions.length === 0 && <div className="empty">No terminals. Start Claude, Codex, Cursor or a shell above. Mistral is API-only and runs headless.</div>}
+              {sessions.length === 0 && <div className="empty">No terminals. Start Claude, Codex, Cursor, Mistral Vibe or a shell above.</div>}
               {sessions.map((sess) => (
                 <div className="term" key={sess.id}>
                   <div className="term-hdr">
@@ -136,6 +137,7 @@ export function App() {
         )}
 
         <section className="bottom">
+          <div className="bottom-resizer" title="Drag to resize · double-click to collapse/restore" onPointerDown={bottom.startDrag} onDoubleClick={bottom.toggle} />
           <nav className="tabs">
             {(view === 'canvas' ? (['tasks', 'pools', 'council', 'messages', 'events'] as const) : (['tasks', 'council', 'messages', 'events'] as const)).map((t) => (
               <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
@@ -170,6 +172,60 @@ export function App() {
       </main>
     </div>
   );
+}
+
+const BOTTOM_KEY = 'orchestra.bottomHeight';
+const BOTTOM_MIN = 34; // just the tab strip
+
+/** Height of the bottom panel in px: drag its top edge, double-click to collapse/restore; remembered per viewer. */
+function useBottomPanel() {
+  const maxHeight = () => Math.max(BOTTOM_MIN, window.innerHeight - 200);
+  const clamp = (h: number) => Math.round(Math.min(maxHeight(), Math.max(BOTTOM_MIN, h)));
+  const [height, setHeight] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem(BOTTOM_KEY));
+      if (v > 0) return clamp(v);
+    } catch {
+      /* storage unavailable */
+    }
+    return clamp(window.innerHeight * 0.35);
+  });
+  const [restore, setRestore] = useState(260);
+  useEffect(() => {
+    try {
+      localStorage.setItem(BOTTOM_KEY, String(height));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [height]);
+  useEffect(() => {
+    const onResize = () => setHeight((h) => clamp(h));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const startDrag = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = height;
+    document.body.classList.add('resizing-rows');
+    const move = (ev: PointerEvent) => setHeight(clamp(startH - (ev.clientY - startY)));
+    const up = () => {
+      document.body.classList.remove('resizing-rows');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const toggle = () => {
+    if (height > BOTTOM_MIN + 10) {
+      setRestore(height);
+      setHeight(BOTTOM_MIN);
+    } else setHeight(clamp(restore));
+  };
+  return { height, startDrag, toggle };
 }
 
 function agentLabel(s: any, id: string) {
@@ -266,7 +322,7 @@ function ActionBar({ state, project, run, onSession }: { state: any; project: an
   const [noEsc, setNoEsc] = useState(false);
   const [workflow, setWorkflow] = useState('feature');
   const [askTo, setAskTo] = useState('architect');
-  const terminalAgents = state.agents.filter((a: any) => a.provider.type !== 'api');
+  const terminalAgents = state.agents.filter((a: any) => !!a.provider.command);
   const councilWfs = Object.values(state.workflows).filter((w: any) => w.mode === 'council') as any[];
   const orchestraWfs = Object.values(state.workflows).filter((w: any) => w.mode === 'orchestra') as any[];
   return (

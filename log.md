@@ -126,3 +126,28 @@ Packaging note: electron-builder `npmRebuild: false` because node-pty 1.1.0 is N
 | 6 | Connect | Armed from the context menu; the next click on a diamond opens the role picker, with a hint. |
 | 7 | Credit | "vibe coded with fable 5.1, grok 4.6, grok 4.7" sits in the header, not on the task list. |
 | 8 | Tests | 45 / 45, `DEMO 1: PASS`. Browser: place CLIs, assign copy, orchestra modal. API: empty test command and missing folder leave the existing project. |
+
+---
+
+## Session 7 — 2026-10-15 · CLI sessions on this PC, canvas zoom, bottom panel
+
+### Prompt 7
+> test orchestrayı açtım … ekle cli session çalışmadı … mistral api key missing diyor halbuki mistral yüklü, aynı şekilde claude bağlanmadı, alttaki notlar ekrandan dışarı çıkıyor sağ taraftan, aynı şekilde codex de, ortadaki haritada yakınlaştırma uzaklaştırma yok, alttaki kısmı sürükleyerek azaltamıyorum — bunları düzelt, sebepleri bul. (Grok runs through the Cursor CLI.)
+
+### Causes and fixes
+
+| # | Symptom | Cause | Fix |
+|---|---|---|---|
+| 1 | Claude / Cursor / Grok session exits with code 1 | node-pty re-quotes array args for `cmd.exe`, so `"C:\Windows\System32\claude.cmd"` became `'\"…\"' is not recognized` | `SessionManager`: on Windows shell spawns pass node-pty one raw string `/d /s /c "<cmd> <args>"` |
+| 2 | Cursor / Grok box asks to "Approve in your browser" | `which()` preferred any `.exe` on PATH, so `agent` resolved to `~/.grok/bin/agent.exe` (a different, logged-out Grok CLI) instead of Cursor's `agent.cmd` | `which()` keeps PATH order; extensionless POSIX shims skipped; a `.exe` beside the chosen `.cmd` still wins |
+| 3 | Codex box: "Access is denied (os error 5)" | Codex TUI tries to install its app-server daemon under `~/.codex/packages` | Provider `interactiveArgs`, Codex default `['--no-daemon']`; config key `interactive_args` |
+| 4 | Mistral "API key missing" | Only `MISTRAL_API_KEY` was checked; Vibe CLI 2.25.7 is installed and logged in | Mistral provider `command: vibe`; health reports Vibe; headless tasks fall back to `vibe -p --output text --max-turns 1 --enabled-tools __none__`; Start opens an interactive `vibe` |
+| 5 | Bottom panel and Codex box run off the right edge | `1fr` tracks have `min-width: auto`, so wide content (task rows, xterm) stretched the grid; Codex drew 120 columns before the first resize | `minmax(0, …)` + `min-width: 0` across the layout; `.xterm-host` overflow hidden; Start sends the box's cols/rows |
+| 6 | No zoom on the map | — | − / % / + / Fit buttons, Ctrl+wheel zooms at the cursor (25–200 %, remembered); drag the background or middle-drag pans |
+| 7 | Bottom panel height fixed at 42 % | — | Drag handle on its top edge, double-click collapses/restores, height remembered |
+| 8 | Shell health showed "At line:1 char:3" | Windows PowerShell 5.1 has no `--version` | Version read from `$PSVersionTable` |
+| 9 | White scrollbars on the dark canvas | — | `color-scheme: dark` |
+
+Installed Test Orchestra updated in place: `resources/app/build/daemon/daemon.mjs` (esbuild, ESM, `node-pty` external, same createRequire banner) and `resources/app/apps/web/dist`. Electron: npm latest **44.7.2**, installed **44.7.0** — not upgraded (no version bump / re-package in this session).
+
+Still on the user: `codex login` (Codex says "Sign in with ChatGPT"; `codex login status` = not logged in). First Start in a new folder shows each CLI's own "trust this folder" prompt; Vibe offers its 2.26.1 update.

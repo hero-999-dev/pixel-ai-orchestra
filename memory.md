@@ -23,6 +23,10 @@ Read this before every change. Add to it whenever something non-obvious is learn
 - Daemon state in packaged mode lives in `ORCHESTRA_HOME` (= Electron `userData`): `orchestra.config.yaml`, `.orchestra/orchestra.sqlite`.
 - Nested projects: git porcelain paths are repo-root relative → `GitService` re-bases via `--show-prefix`; diffs use `--relative`.
 - `apps/web` must be rebuilt (`npm run build:web`) before `electron .`; `npm run app` does both.
+- Windows command resolution must follow PATH order like the shell. This PC has an unrelated `~/.grok/bin/agent.exe` (Grok CLI) after Cursor's `agent.cmd`; preferring `.exe` picked the wrong, logged-out tool.
+- node-pty + `cmd.exe`: pass args as one raw string (`/d /s /c "…"`). Array args get re-escaped and quoted paths break.
+- Codex TUI needs `--no-daemon` here (its app-server install under `~/.codex/packages` fails with Access denied).
+- Mistral works without an API key through Vibe CLI (`vibe -p … --output text`); interactive Start runs `vibe`.
 - The daemon binds `127.0.0.1` only. Never expose it.
 
 ## Product invariants (tests enforce; keep green)

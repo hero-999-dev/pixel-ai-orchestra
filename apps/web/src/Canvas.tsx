@@ -31,6 +31,24 @@ const ROLE_COLOR: Record<string, string> = { Reasoning: '#c4b5fd', Coding: '#60a
 const AGENT_SIZE = { w: 460, h: 320 };
 const PROJECT_SIZE = { w: 170, h: 170 };
 const uid = () => Math.random().toString(36).slice(2, 10);
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 2;
+const ZOOM_KEY = 'orchestra.canvasZoom';
+const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
+
+/** CLI-only providers and API providers that also ship a CLI (Mistral Vibe) get a terminal. */
+const hasTerminal = (agent: any) => !!agent?.provider?.command;
+
+/**
+ * Terminal size for a box before xterm has measured it. Sessions used to start at
+ * 120 columns, so a TUI such as Codex drew its first screen wider than the box.
+ * Cell size matches Terminal.tsx (12px Cascadia Mono ≈ 7.3 × 15 px).
+ */
+function termSizeFor(n: LayoutNode) {
+  const cols = Math.floor((n.w - 4 - 8) / 7.3);
+  const rows = Math.floor((n.h - 4 - 40 - 36 - 8) / 15);
+  return { cols: Math.max(20, cols), rows: Math.max(5, rows) };
+}
 
 interface Props {
   state: State;
@@ -57,8 +75,55 @@ export function Canvas(p: Props) {
   const [assign, setAssign] = useState<{ nodeId: string } | null>(null);
   const [startPick, setStartPick] = useState<{ nodeId: string } | null>(null);
   const [orchestraAsk, setOrchestraAsk] = useState<{ projectId: string; name: string } | null>(null);
+  const [zoom, setZoomState] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem(ZOOM_KEY));
+      if (v > 0) return clampZoom(v);
+    } catch {
+      /* storage unavailable */
+    }
+    return 1;
+  });
+  const [pan, setPan] = useState<{ sx: number; sy: number; left: number; top: number } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const saveTimer = useRef<number | undefined>(undefined);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+
+  // ---- zoom: keeps the point under `anchor` (viewport px inside the canvas) fixed
+  const setZoom = useCallback((next: number, anchor?: { x: number; y: number }) => {
+    const el = surface.current;
+    const prev = zoomRef.current;
+    const z = clampZoom(next);
+    if (z === prev) return;
+    const a = anchor ?? (el ? { x: el.clientWidth / 2, y: el.clientHeight / 2 } : { x: 0, y: 0 });
+    const lx = el ? (a.x + el.scrollLeft) / prev : 0;
+    const ly = el ? (a.y + el.scrollTop) / prev : 0;
+    zoomRef.current = z;
+    setZoomState(z);
+    try {
+      localStorage.setItem(ZOOM_KEY, String(z));
+    } catch {
+      /* storage unavailable */
+    }
+    if (el) requestAnimationFrame(() => {
+      el.scrollLeft = lx * z - a.x;
+      el.scrollTop = ly * z - a.y;
+    });
+  }, []);
+  useEffect(() => {
+    const el = surface.current;
+    if (!el) return;
+    // Ctrl+wheel (and touchpad pinch, which arrives as Ctrl+wheel) zooms; a plain wheel still scrolls.
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      setZoom(zoomRef.current * Math.exp(-e.deltaY * 0.0015), { x: e.clientX - r.left, y: e.clientY - r.top });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [setZoom]);
 
   // ---- load / persist
   useEffect(() => {
@@ -146,7 +211,7 @@ export function Canvas(p: Props) {
     update((l) => ({ ...l, nodes: [...l.nodes, { id: uid(), type: 'agent', agentId, ...pos, ...AGENT_SIZE }] }));
   }
   function placeInstalled() {
-    const installed = state.agents.filter((a) => a.provider.type !== 'api' && healthOf(a.id)?.installed === true);
+    const installed = state.agents.filter((a) => healthOf(a.id)?.installed === true && (a.provider.type !== 'api' || healthOf(a.id)?.authenticated));
     if (installed.length === 0) {
       p.flash('no CLIs found on PATH — install one, then Re-detect');
       return;
@@ -200,7 +265,7 @@ export function Canvas(p: Props) {
     const h = healthOf(node.agentId);
     if (h && h.installed === false) return p.flash(`${agentOf(node.agentId)?.displayName}: CLI "${agentOf(node.agentId)?.provider?.command}" is not installed on this computer`);
     try {
-      const s = await api('/sessions', 'POST', { projectId: chosen, agentId: node.agentId });
+      const s = await api('/sessions', 'POST', { projectId: chosen, agentId: node.agentId, ...termSizeFor(node) });
       update((l) => ({ ...l, nodes: l.nodes.map((n) => (n.id === node.id ? { ...n, sessionId: s.id } : n)) }));
       p.refresh();
     } catch (e) {
@@ -241,9 +306,34 @@ export function Canvas(p: Props) {
   // ---- pointer handling (drag / resize / link)
   const toLocal = (e: { clientX: number; clientY: number }) => {
     const r = surface.current!.getBoundingClientRect();
-    return { x: e.clientX - r.left + surface.current!.scrollLeft, y: e.clientY - r.top + surface.current!.scrollTop };
+    return { x: (e.clientX - r.left + surface.current!.scrollLeft) / zoom, y: (e.clientY - r.top + surface.current!.scrollTop) / zoom };
+  };
+  // Dragging the empty background (or any middle-button drag) pans the map.
+  const onSurfacePointerDown = (e: React.PointerEvent) => {
+    const t = e.target as HTMLElement;
+    const background = t === surface.current || t.classList.contains('canvas-inner') || t.classList.contains('canvas-scale') || t.tagName.toLowerCase() === 'svg';
+    if (!(e.button === 1 || (e.button === 0 && background))) return;
+    e.preventDefault();
+    setPan({ sx: e.clientX, sy: e.clientY, left: surface.current!.scrollLeft, top: surface.current!.scrollTop });
+  };
+  const fitAll = () => {
+    const el = surface.current;
+    if (!el || layout.nodes.length === 0) return setZoom(1);
+    const maxX = Math.max(...layout.nodes.map((n) => n.x + n.w)) + 40;
+    const maxY = Math.max(...layout.nodes.map((n) => n.y + n.h)) + 40;
+    const z = clampZoom(Math.min(el.clientWidth / maxX, el.clientHeight / maxY, 1));
+    setZoom(z);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.scrollLeft = 0;
+      el.scrollTop = 0;
+    }));
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (pan) {
+      surface.current!.scrollLeft = pan.left - (e.clientX - pan.sx);
+      surface.current!.scrollTop = pan.top - (e.clientY - pan.sy);
+      return;
+    }
     const pt = toLocal(e);
     if (drag) update((l) => ({ ...l, nodes: l.nodes.map((n) => (n.id === drag.id ? { ...n, x: Math.max(0, pt.x - drag.dx), y: Math.max(0, pt.y - drag.dy) } : n)) }));
     else if (resize) update((l) => ({ ...l, nodes: l.nodes.map((n) => (n.id === resize.id ? { ...n, w: Math.max(300, resize.w + pt.x - resize.sx), h: Math.max(200, resize.h + pt.y - resize.sy) } : n)) }));
@@ -265,6 +355,7 @@ export function Canvas(p: Props) {
     }
     setDrag(null);
     setResize(null);
+    setPan(null);
   };
   const onContextMenu = (e: React.MouseEvent, nodeId?: string) => {
     e.preventDefault();
@@ -344,12 +435,19 @@ export function Canvas(p: Props) {
             {projectsWithoutNode.map((pr) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}
           </select>
         )}
-        {linking ? <span className="link-hint">Click a project diamond to connect this CLI</span> : <span className="muted hint">Drag boxes to arrange · drag the ● port of a CLI onto a project diamond to connect it (choose its role) · click a label to change/remove · double-click a diamond to inspect</span>}
+        {linking ? <span className="link-hint">Click a project diamond to connect this CLI</span> : <span className="muted hint">Drag boxes to arrange · drag the ● port of a CLI onto a project diamond to connect it (choose its role) · click a label to change/remove · double-click a diamond to inspect · drag the background to pan · Ctrl+wheel to zoom</span>}
+        <div className="zoom" title="Zoom (Ctrl + mouse wheel)">
+          <button onClick={() => setZoom(zoom / 1.2)} disabled={zoom <= ZOOM_MIN} title="Zoom out">−</button>
+          <button className="zoom-pct" onClick={() => setZoom(1)} title="Reset to 100%">{Math.round(zoom * 100)}%</button>
+          <button onClick={() => setZoom(zoom * 1.2)} disabled={zoom >= ZOOM_MAX} title="Zoom in">+</button>
+          <button onClick={fitAll} title="Fit everything in view">Fit</button>
+        </div>
         {agentPick && <div className="popover"><AgentList state={state} healthOf={healthOf} onPick={(id) => addAgent(id)} /></div>}
       </div>
 
-      <div className="canvas" ref={surface} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onContextMenu={(e) => onContextMenu(e)} onClick={() => setCtx(null)}>
-        <div className="canvas-inner" style={{ width: size.w, height: size.h }}>
+      <div className={`canvas ${pan ? 'panning' : ''}`} ref={surface} onPointerDown={onSurfacePointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onContextMenu={(e) => onContextMenu(e)} onClick={() => setCtx(null)}>
+        <div className="canvas-scale" style={{ width: size.w * zoom, height: size.h * zoom }}>
+        <div className="canvas-inner" style={{ width: size.w, height: size.h, transform: zoom === 1 ? undefined : `scale(${zoom})` }}>
           <svg className="edges" width={size.w} height={size.h}>
             <defs>
               <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L12,6 L0,12 z" fill="#d6deeb" /></marker>
@@ -411,12 +509,11 @@ export function Canvas(p: Props) {
                 }
                 if (n.type === 'agent') {
                   const live = n.sessionId && state.sessions.some((s) => s.id === n.sessionId && s.status !== 'exited');
-                  const isApi = agentOf(n.agentId)?.provider?.type === 'api';
                   return (
                     <>
                       <div className="ctx-title">{agentOf(n.agentId)?.displayName ?? n.agentId}</div>
                       <button onClick={() => { setCtx(null); setAssign({ nodeId: n.id }); }}>Assign task…</button>
-                      {!isApi && (live ? <button onClick={() => { setCtx(null); void stopSession(n); }}>Stop session</button> : <button onClick={() => { setCtx(null); void startSession(n); }}>Start session</button>)}
+                      {hasTerminal(agentOf(n.agentId)) && (live ? <button onClick={() => { setCtx(null); void stopSession(n); }}>Stop session</button> : <button onClick={() => { setCtx(null); void startSession(n); }}>Start session</button>)}
                       <button onClick={() => { setCtx(null); setLinking({ from: n.id, x: ctx.x, y: ctx.y }); }}>Connect to project (then click a diamond)</button>
                       <button className="danger" onClick={() => { setCtx(null); removeNode(n.id); }}>Remove from canvas</button>
                     </>
@@ -436,7 +533,6 @@ export function Canvas(p: Props) {
               })()}
             </div>
           )}
-          {assign && (() => { const n = nodeById(assign.nodeId); if (!n) return null; return <AssignDialog node={n} agent={agentOf(n.agentId)} projects={state.projects} connected={connectedProjectIds(n.id)} onCancel={() => setAssign(null)} onSubmit={(v) => assignTask(n, v)} />; })()}
           {layout.nodes.length === 0 && loaded && (
             <div className="canvas-empty">
               <h3>Empty workspace</h3>
@@ -447,25 +543,29 @@ export function Canvas(p: Props) {
               </div>
             </div>
           )}
-          {startPick && (() => {
-            const n = nodeById(startPick.nodeId);
-            if (!n) return null;
-            const ids = connectedProjectIds(n.id);
-            return (
-              <div className="modal-backdrop" onClick={() => setStartPick(null)}>
-                <div className="modal" onClick={(e) => e.stopPropagation()}>
-                  <h4>Start {agentOf(n.agentId)?.displayName} in which project?</h4>
-                  <div className="line" style={{ flexWrap: 'wrap' }}>
-                    {ids.map((id) => <button key={id} className="primary" onClick={() => { setStartPick(null); void startSession(n, id); }}>{projectOf(id)?.name ?? id}</button>)}
-                  </div>
-                  <div className="line" style={{ justifyContent: 'flex-end' }}><button onClick={() => setStartPick(null)}>Cancel</button></div>
-                </div>
-              </div>
-            );
-          })()}
-          {orchestraAsk && <OrchestraDialog name={orchestraAsk.name} onCancel={() => setOrchestraAsk(null)} onSubmit={(request) => { const id = orchestraAsk.projectId; setOrchestraAsk(null); void api('/orchestra', 'POST', { projectId: id, request }).then(() => p.flash('orchestra started — QA stays Mistral-first')).catch((e) => p.flash(e.message)); }} />}
+        </div>
         </div>
       </div>
+
+      {/* Dialogs live outside the zoomed layer: a transformed ancestor would trap their position:fixed backdrop. */}
+      {assign && (() => { const n = nodeById(assign.nodeId); if (!n) return null; return <AssignDialog node={n} agent={agentOf(n.agentId)} projects={state.projects} connected={connectedProjectIds(n.id)} onCancel={() => setAssign(null)} onSubmit={(v) => assignTask(n, v)} />; })()}
+      {startPick && (() => {
+        const n = nodeById(startPick.nodeId);
+        if (!n) return null;
+        const ids = connectedProjectIds(n.id);
+        return (
+          <div className="modal-backdrop" onClick={() => setStartPick(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <h4>Start {agentOf(n.agentId)?.displayName} in which project?</h4>
+              <div className="line" style={{ flexWrap: 'wrap' }}>
+                {ids.map((id) => <button key={id} className="primary" onClick={() => { setStartPick(null); void startSession(n, id); }}>{projectOf(id)?.name ?? id}</button>)}
+              </div>
+              <div className="line" style={{ justifyContent: 'flex-end' }}><button onClick={() => setStartPick(null)}>Cancel</button></div>
+            </div>
+          </div>
+        );
+      })()}
+      {orchestraAsk && <OrchestraDialog name={orchestraAsk.name} onCancel={() => setOrchestraAsk(null)} onSubmit={(request) => { const id = orchestraAsk.projectId; setOrchestraAsk(null); void api('/orchestra', 'POST', { projectId: id, request }).then(() => p.flash('orchestra started — QA stays Mistral-first')).catch((e) => p.flash(e.message)); }} />}
     </div>
   );
 }
@@ -478,7 +578,7 @@ function AgentList({ state, healthOf, onPick }: { state: State; healthOf: (id?: 
         const missing = a.provider.type !== 'api' && h && h.installed === false;
         return (
           <button key={a.id} onClick={() => onPick(a.id)} title={missing ? `"${a.provider.command}" not found on PATH` : h?.version ?? ''}>
-            {a.displayName ?? a.id} <small className={missing ? 'bad' : 'muted'}>{a.provider.type === 'api' ? (h?.authenticated ? 'API key ok' : 'API (set key)') : missing ? 'missing on this computer' : h?.version ? `installed · ${h.version}` : a.provider.command}</small>
+            {a.displayName ?? a.id} <small className={missing ? 'bad' : 'muted'}>{a.provider.type === 'api' ? (h?.authenticated ? (h.version ? `CLI ok · ${h.version}` : 'API key ok') : 'API (set key)') : missing ? 'missing on this computer' : h?.version ? `installed · ${h.version}` : a.provider.command}</small>
           </button>
         );
       })}
@@ -519,6 +619,7 @@ function AssignDialog({ node, agent, projects, connected, onCancel, onSubmit }: 
 function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, onAssign, onRemove, onStart, onStop, onPort, onResize, send, resize, subscribe }: any) {
   const running = session && session.status !== 'exited';
   const isApi = agent?.provider?.type === 'api';
+  const terminal = hasTerminal(agent);
   const missing = !isApi && health && health.installed === false;
   const [line, setLine] = useState('');
   const sendLine = () => {
@@ -533,9 +634,9 @@ function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, 
         <span className="muted">{agent?.provider?.name}</span>
         {roles.map((r: any, i: number) => <span key={i} className="pill" style={{ color: ROLE_COLOR[r.role] ?? undefined, borderColor: ROLE_COLOR[r.role] ?? undefined }}>{r.role}{r.project ? ` → ${r.project}` : ''}</span>)}
         <span className="spacer" />
-        {missing ? <span className="pill bad" title={`"${agent?.provider?.command}" not found on PATH — install it or remove this box`}>missing on this computer</span> : running ? <span className="pill ok">live · pid {session.pid}</span> : <span className="pill muted">{isApi ? (health?.authenticated ? 'headless API' : 'API · key missing') : health?.version ? `installed · ${String(health.version).slice(0, 18)}` : 'idle'}</span>}
+        {missing ? <span className="pill bad" title={`"${agent?.provider?.command}" not found on PATH — install it or remove this box`}>missing on this computer</span> : running ? <span className="pill ok">live · pid {session.pid}</span> : <span className="pill muted">{isApi ? (health?.authenticated ? (health.version ? `ready · ${String(health.version).slice(0, 18)}` : 'headless API') : 'API · key missing') : health?.version ? `installed · ${String(health.version).slice(0, 18)}` : 'idle'}</span>}
         <button className="x" title="Assign a task to this CLI" onClick={onAssign}>task…</button>
-        {!isApi && (running ? <button className="x" onClick={onStop}>stop</button> : <button className="primary" onClick={onStart} disabled={missing}>Start</button>)}
+        {terminal && (running ? <button className="x" onClick={onStop}>stop</button> : <button className="primary" onClick={onStart} disabled={missing}>Start</button>)}
         <button className="x" title="remove from canvas" onClick={onRemove}>✕</button>
       </div>
       <div className="port" title="drag to a project to connect" onPointerDown={onPort} />
@@ -543,7 +644,7 @@ function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, 
         {running ? (
           <Terminal sessionId={session.id} onInput={(d: string) => send(session.id, d)} onResize={(c: number, r: number) => resize(session.id, c, r)} subscribe={(fn: any) => subscribe(session.id, fn)} />
         ) : isApi ? (
-          <div className="empty small">{agent?.displayName} runs headless through the orchestrator (QA tasks, Ask, assigned tasks). Connect it to a project with the <b>Testing</b> role; results appear in the task panel.</div>
+          <div className="empty small">{agent?.displayName} runs headless through the orchestrator (QA tasks, Ask, assigned tasks). Connect it to a project with the <b>Testing</b> role; results appear in the task panel.{terminal && <> Press <b>Start</b> for an interactive <code>{agent?.provider?.command}</code> session.</>}{health && !health.authenticated && <> {health.detail}.</>}</div>
         ) : missing ? (
           <div className="empty small">The command <code>{agent?.provider?.command}</code> was not found on this computer. Install it (and log in), then right-click the canvas → <b>Re-detect installed CLIs</b>.</div>
         ) : (

@@ -32,6 +32,7 @@ export function fromYaml(y: any): WorkspaceConfig {
       type: p.type ?? 'cli',
       command: p.command,
       args: p.args,
+      interactiveArgs: p.interactive_args ?? p.interactiveArgs,
       env: p.env,
       capabilities: p.capabilities ?? p.roles ?? [],
       quotaPool: p.quota_pool ?? p.quotaPool ?? id,

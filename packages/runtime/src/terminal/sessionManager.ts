@@ -111,9 +111,11 @@ export class SessionManager {
     try {
       if (pty) {
         const file = resolved.shell ? (process.platform === 'win32' ? 'cmd.exe' : '/bin/sh') : resolved.command;
-        const args = resolved.shell
+        // On Windows node-pty re-quotes array args, which turns `"C:\x\claude.cmd"` into `\"C:\x\claude.cmd\"`
+        // and cmd.exe then reports "is not recognized". A string is passed through verbatim; /s strips the outer quotes.
+        const args: string[] | string = resolved.shell
           ? process.platform === 'win32'
-            ? ['/c', resolved.command, ...resolved.args]
+            ? `/d /s /c "${[resolved.command, ...resolved.args].join(' ')}"`
             : ['-c', [resolved.command, ...resolved.args].join(' ')]
           : resolved.args;
         const p = pty.spawn(file, args, { name: 'xterm-256color', cols, rows, cwd: input.cwd, env, useConpty: true } as any);

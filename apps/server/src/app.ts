@@ -188,14 +188,13 @@ export class App {
     const project = this.project(input.projectId);
     const def = this.registry.agent(input.agentId);
     const provider = this.registry.provider(def.provider);
-    if (provider.type === 'api') throw new Error(`${provider.name} is API-only; it has no interactive terminal`);
-    if (!provider.command) throw new Error(`provider ${provider.id} has no command`);
+    if (!provider.command) throw new Error(provider.type === 'api' ? `${provider.name} is API-only; it has no interactive terminal` : `provider ${provider.id} has no command`);
     return this.sessions.start({
       projectId: project.id,
       agentId: input.agentId,
       providerId: provider.id,
       command: provider.command,
-      args: provider.args ?? [],
+      args: [...(provider.args ?? []), ...(provider.interactiveArgs ?? [])],
       cwd: project.path,
       env: { ...(project.env ?? {}), ...(provider.env ?? {}) },
       cols: input.cols,

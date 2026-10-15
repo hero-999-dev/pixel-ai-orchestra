@@ -164,3 +164,17 @@ DEMO 1: PASS
 - Live calls to `claude`, `codex`, `agent`, Mistral API (flag sets from `--help`; parsers from documented shapes).
 - Permission "ask" round-trip through the UI with a real agent (unit-tested at engine level and via events).
 - Concurrency/conflicts (Phase 6 — not implemented).
+
+### 2026-10-15 — real CLI sessions through the daemon (Session 7)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` / `npm test` / `npm run build:web` | clean / 45 / 45 / OK |
+| Dev daemon, `POST /api/sessions` per agent, scrollback after 9–24 s | Claude (`System32\claude.cmd` → 2.1.296): trust prompt · Codex 0.157.1 `--no-daemon`: no Access denied, sign-in screen · Cursor agent + Grok (`agent.cmd`): trust prompt · Vibe 2.25.7: update prompt, then TUI |
+| Provider health | all six resolve to the shell's PATH choice; shell = `5.1.26100.9549` |
+| Installed bundle under Electron-as-Node (`ELECTRON_RUN_AS_NODE=1`, scratch home, port 7795) | `terminals=pty`, Grok session reaches the trust prompt |
+| `ORCHESTRA_SCREENSHOT` on the installed app | canvas, zoom bar, bottom panel and dark scrollbars render |
+
+| When | Finding | Change |
+|---|---|---|
+| Cursor box asked for browser sign-in | `agent` resolved to `~/.grok/bin/agent.exe` | `which()` keeps PATH order |

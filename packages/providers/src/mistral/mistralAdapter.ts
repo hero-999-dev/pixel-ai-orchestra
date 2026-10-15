@@ -1,5 +1,6 @@
 import type { AgentAdapter, Capability, ContextBundle, HealthStatus, ParsedOutput, ProposedEdit, ProviderDefinition, TaskRequest, TaskResult } from '@orchestra/core';
-import { renderContext, type SecretResolver } from '@orchestra/runtime';
+import { detectVersion, exec, renderContext, which, type SecretResolver } from '@orchestra/runtime';
+import { classifyText, lastLines } from '../base/headlessCli.ts';
 
 export interface MistralOptions {
   baseUrl?: string;
@@ -36,20 +37,31 @@ export class MistralAdapter implements AgentAdapter {
     return this.def.capabilities;
   }
 
+  /** The Mistral Vibe CLI keeps its own login, so a missing MISTRAL_API_KEY is not "unauthenticated" when it is installed. */
+  private async vibePath(): Promise<string | null> {
+    return this.def.command ? which(this.def.command) : null;
+  }
+
   async healthCheck(): Promise<HealthStatus> {
     const key = await this.secrets.resolve(this.def.apiKeyName ?? 'MISTRAL_API_KEY');
-    return { installed: true, authenticated: !!key, detail: key ? 'API key available' : `set ${this.def.apiKeyName ?? 'MISTRAL_API_KEY'}` };
+    if (key) return { installed: true, authenticated: true, detail: 'API key available' };
+    const vibe = await this.vibePath();
+    if (vibe) return { installed: true, authenticated: true, version: await detectVersion(this.def.command!), detail: `Mistral Vibe CLI (${vibe})` };
+    return { installed: true, authenticated: false, detail: `set ${this.def.apiKeyName ?? 'MISTRAL_API_KEY'} or install the Mistral Vibe CLI` };
   }
 
   async sendTask(req: TaskRequest, ctx: ContextBundle, signal: AbortSignal): Promise<TaskResult> {
     const key = await this.secrets.resolve(this.def.apiKeyName ?? 'MISTRAL_API_KEY');
-    if (!key) return { status: 'failed', summary: 'Mistral API key missing', changedFiles: [], failure: { reason: 'authentication_failure', message: `missing ${this.def.apiKeyName ?? 'MISTRAL_API_KEY'}` } };
+    const scope = req.writeScope.length ? `Allowed write paths: ${req.writeScope.join(', ')}` : 'Do not propose edits; answer only.';
+    const user = [`# ${req.title}`, req.description, scope, renderContext(ctx)].join('\n\n');
+    if (!key) {
+      if (await this.vibePath()) return this.sendViaVibe(req, user, signal);
+      return { status: 'failed', summary: 'Mistral API key missing', changedFiles: [], failure: { reason: 'authentication_failure', message: `missing ${this.def.apiKeyName ?? 'MISTRAL_API_KEY'} and no Mistral Vibe CLI (${this.def.command ?? 'vibe'}) on PATH` } };
+    }
     const controller = new AbortController();
     signal.addEventListener('abort', () => controller.abort(), { once: true });
     const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs ?? 5 * 60 * 1000);
     this.running.set(req.taskId, controller);
-    const scope = req.writeScope.length ? `Allowed write paths: ${req.writeScope.join(', ')}` : 'Do not propose edits; answer only.';
-    const user = [`# ${req.title}`, req.description, scope, renderContext(ctx)].join('\n\n');
     try {
       const f = this.opts.fetchImpl ?? fetch;
       const res = await f(`${this.opts.baseUrl ?? 'https://api.mistral.ai'}/v1/chat/completions`, {
@@ -73,6 +85,40 @@ export class MistralAdapter implements AgentAdapter {
       return { status: 'failed', summary: aborted ? 'cancelled/timeout' : (err as Error).message, changedFiles: [], failure: { reason: aborted ? (signal.aborted ? 'user_cancelled' : 'timeout') : 'tool_failure', message: (err as Error).message } };
     } finally {
       clearTimeout(timer);
+      this.running.delete(req.taskId);
+    }
+  }
+
+  /**
+   * Headless Vibe run with every tool disabled, so the model still only proposes
+   * edits and the orchestrator applies them under permission control.
+   */
+  private async sendViaVibe(req: TaskRequest, user: string, signal: AbortSignal): Promise<TaskResult> {
+    const controller = new AbortController();
+    signal.addEventListener('abort', () => controller.abort(), { once: true });
+    this.running.set(req.taskId, controller);
+    try {
+      const r = await exec({
+        command: this.def.command!,
+        args: ['-p', '--output', 'text', '--max-turns', '1', '--enabled-tools', '__none__'],
+        cwd: req.projectPath,
+        env: this.def.env,
+        stdin: `${SYSTEM_PROMPT}\n\n${user}`,
+        timeoutMs: this.opts.timeoutMs ?? 5 * 60 * 1000,
+        signal: controller.signal,
+        maxOutputChars: 1_000_000,
+      });
+      const content = r.stdout.trim();
+      if (r.aborted) return { status: 'failed', summary: 'cancelled', changedFiles: [], failure: { reason: 'user_cancelled', message: 'cancelled' } };
+      if (r.timedOut) return { status: 'failed', summary: 'Mistral Vibe timed out', changedFiles: [], failure: { reason: 'timeout', message: 'Vibe CLI timed out' } };
+      const errText = `${r.stderr}\n${r.exitCode !== 0 ? content : ''}`;
+      const textFailure = classifyText(errText);
+      if (textFailure) return { status: 'failed', summary: `Mistral Vibe: ${lastLines(errText, 2)}`, changedFiles: [], failure: { reason: textFailure, message: lastLines(errText, 2) }, raw: content };
+      if (r.exitCode !== 0 || !content) return { status: 'failed', summary: `Mistral Vibe exit code ${r.exitCode}`, changedFiles: [], failure: { reason: 'process_crash', message: lastLines(errText || content, 2) }, raw: content };
+      const parsed = this.parseOutput(content);
+      if (parsed.failure) return { status: 'failed', summary: parsed.summary, changedFiles: [], failure: parsed.failure, raw: content };
+      return { status: 'completed', summary: parsed.summary, changedFiles: [], proposedEdits: parsed.proposedEdits, answer: parsed.answer, usageUnits: Math.max(1, Math.round(content.length / 4000)), raw: content };
+    } finally {
       this.running.delete(req.taskId);
     }
   }

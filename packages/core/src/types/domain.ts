@@ -111,6 +111,8 @@ export interface ProviderDefinition {
   type: ProviderType;
   command?: string;
   args?: string[];
+  /** Extra args for interactive terminal sessions only (not headless tasks). */
+  interactiveArgs?: string[];
   env?: Record<string, string>;
   capabilities: Capability[];
   quotaPool: string;
