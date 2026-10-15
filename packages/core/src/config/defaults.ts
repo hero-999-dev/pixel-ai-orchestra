@@ -41,6 +41,8 @@ export const DEFAULT_PROVIDERS: Record<string, ProviderDefinition> = {
     latency: 0.3,
     model: 'devstral-medium-latest',
     apiKeyName: 'MISTRAL_API_KEY',
+    // Orchestra's terminal is dark; a light Vibe theme (its own config) prints dark text on it
+    env: { VIBE_THEME: 'ansi-dark' },
   },
   composer: {
     id: 'composer',
