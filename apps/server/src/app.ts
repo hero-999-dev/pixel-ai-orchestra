@@ -12,7 +12,9 @@ import {
   runCouncil,
   runOrchestra,
   runQaWorkflow,
+  runRelay,
   uuidGen,
+  withBypass,
   type OrchestrationDeps,
   type PermissionPrompter,
   type Project,
@@ -83,6 +85,8 @@ export class App {
   private quiet = new Map<string, number>();
   readonly simulate: boolean;
   readonly autoQa: boolean;
+  /** CLIs start (interactive) and run (headless) with their own permission prompts off. Persisted. */
+  bypassPermissions: boolean;
 
   constructor(private readonly opts: AppOptions) {
     this.config = opts.config;
@@ -109,6 +113,7 @@ export class App {
       },
       mode: savedMode && ['queue', 'warn', 'off'].includes(savedMode) ? savedMode : 'queue',
     });
+    this.bypassPermissions = this.db.getJson<{ on?: boolean }>('bypassPermissions')?.on === true;
     const adapters = createAdapters(this.config, {
       secrets: this.secrets,
       simulate: this.simulate,
@@ -152,6 +157,7 @@ export class App {
       limits: this.config.limits,
       clock: { now: () => Date.now() },
       ids: uuidGen,
+      bypassPermissions: () => this.bypassPermissions,
     };
     if (opts.watchIntervalMs) this.watcher = setInterval(() => void this.pollChanges(), opts.watchIntervalMs);
   }
@@ -210,7 +216,7 @@ export class App {
       agentId: input.agentId,
       providerId: provider.id,
       command: provider.command,
-      args: [...(provider.args ?? []), ...(provider.interactiveArgs ?? [])],
+      args: this.bypassPermissions ? withBypass([...(provider.args ?? []), ...(provider.interactiveArgs ?? [])], provider, 'interactive') : [...(provider.args ?? []), ...(provider.interactiveArgs ?? [])],
       cwd: project.path,
       env: { ...(project.env ?? {}), ...(provider.env ?? {}) },
       cols: input.cols,
@@ -287,6 +293,7 @@ export class App {
       limits: this.config.limits,
       runs: [...this.runs.entries()].map(([id, r]) => ({ taskId: id, kind: r.kind, calls: r.guard.calls })),
       editGuard: this.editGuard.snapshot(),
+      bypassPermissions: this.bypassPermissions,
     };
   }
 
@@ -299,6 +306,15 @@ export class App {
     if (!['queue', 'warn', 'off'].includes(mode)) throw new Error(`edit guard mode must be queue, warn or off`);
     this.editGuard.setMode(mode);
     this.db.setJson('editGuard', { mode });
+  }
+
+  /** Applies to CLI sessions started from now on and to every headless task. */
+  setBypassPermissions(on: boolean) {
+    if (typeof on !== 'boolean') throw new Error('bypass permissions: "on" must be true or false');
+    this.bypassPermissions = on;
+    this.db.setJson('bypassPermissions', { on });
+    this.bus.emit('orchestra.log', { level: on ? 'warn' : 'info', message: on ? 'Bypass permissions ON: CLIs run without their own permission prompts (new sessions and all headless tasks)' : 'Bypass permissions off' });
+    return { on };
   }
 
   // ---- orchestration entry points -------------------------------------------------
@@ -345,6 +361,11 @@ export class App {
     if (!wf) throw new Error(`Unknown workflow ${input.workflow}`);
     const run = this.track('orchestra');
     try {
+      if (wf.mode === 'relay') {
+        return await this.exclusive(input.projectId, `Relay: ${input.request.slice(0, 40)}`, run, () =>
+          runRelay(this.deps, { projectId: input.projectId, request: input.request, builder: wf.builder ?? wf.lead, tester: wf.tester, observer: wf.observer, workflowId: wf.id, guard: run.guard, signal: run.controller.signal }),
+        );
+      }
       return await this.exclusive(input.projectId, `Orchestra: ${input.request.slice(0, 40)}`, run, () => runOrchestra(this.deps, { projectId: input.projectId, request: input.request, workflow: wf, override: input.force ? { forceAgentId: input.force } : undefined, skipQa: input.skipQa, noEscalate: input.noEscalate, guard: run.guard, signal: run.controller.signal }));
     } finally {
       run.done();

@@ -17,6 +17,7 @@ export interface State {
   limits: any;
   runs: any[];
   editGuard?: EditGuardState;
+  bypassPermissions?: boolean;
 }
 
 export type EditGuardMode = 'queue' | 'warn' | 'off';

@@ -110,6 +110,15 @@ export const DEFAULT_WORKFLOWS: Record<string, WorkflowDefinition> = {
       { name: 'final_review', agent: 'architect', kind: 'review' },
     ],
   },
+  // Claude builds and briefs, Mistral tests from the brief, Codex watches every step; Claude reports.
+  build_test_report: {
+    id: 'build_test_report',
+    mode: 'relay',
+    lead: 'architect',
+    builder: 'architect',
+    tester: 'tester',
+    observer: 'coder',
+  },
   architecture_review: {
     id: 'architecture_review',
     mode: 'council',

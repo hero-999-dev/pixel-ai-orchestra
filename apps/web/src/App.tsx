@@ -324,7 +324,7 @@ function ActionBar({ state, project, run, onSession }: { state: any; project: an
   const [askTo, setAskTo] = useState('architect');
   const terminalAgents = state.agents.filter((a: any) => !!a.provider.command);
   const councilWfs = Object.values(state.workflows).filter((w: any) => w.mode === 'council') as any[];
-  const orchestraWfs = Object.values(state.workflows).filter((w: any) => w.mode === 'orchestra') as any[];
+  const orchestraWfs = Object.values(state.workflows).filter((w: any) => w.mode === 'orchestra' || w.mode === 'relay') as any[];
   return (
     <div className="actions">
       <div className="line">

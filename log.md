@@ -174,3 +174,22 @@ Still on the user: `codex login` (Codex says "Sign in with ChatGPT"; `codex logi
 | UI | Toolbar "Edit guard" select; agent box: "working · N files" pill, amber border + "Queued — waits for X" bar with Send now / Cancel; diamond: "✎ <writer> · N waiting"; dismissible "Overlapping edits" banner |
 
 The user's own Shell box is never queued. Limit: busy = output in the last 6 s, so a CLI sitting on its own permission prompt counts as idle and the next writer may start.
+
+---
+
+## Session 9 — 2026-10-15 · Build → test → report relay + bypass permissions
+
+### Prompt 9
+> sey istiyorum biri ugrassin claude, sonra projeyi ve test görevini anlatsin mistral testleri yapsin sonrainda rapor sunsun claude bu sirada gpt tüm süreci gözlemlesin birde hepsi bypass permission ayariyla acilsin
+
+### What was built
+
+| Part | Behaviour |
+|---|---|
+| Workflow `build_test_report` (mode `relay`) | `runRelay` (`packages/core/src/orchestration/relay.ts`). 1 build: Claude (`architect`) implements, write scope `**`. 2 brief: Claude, read-only, explains the project, what changed, how to run the tests, the test task and the report it expects; sent as an `agent.message` Claude → Mistral. 3 test: `runQaWorkflow` with the brief as instructions, Mistral (`tester`) forced, `noEscalate` — the real test command decides pass/fail. 4 assessment: Codex (`coder`) final view. 5 report: Claude, read-only, gets the test report + observations; the final report is the root task's last note and an `agent.message` Claude → user |
+| Observer | Codex runs read-only after steps 1–3 in a background chain (kind review); `observer: ''` turns it off |
+| Status | completed only when QA passed and the report step completed; a failed build stops before the tester |
+| Config | workflows take `builder`, `tester`, `observer` (YAML too); the default relay merges with YAML workflows |
+| Bypass permissions | `packages/core/src/agents/bypass.ts`: `withBypass(args, def, mode)` strips conflicting flags and adds claude `--dangerously-skip-permissions`, codex `--dangerously-bypass-approvals-and-sandbox`, vibe `--auto-approve --trust`, agent `--force --trust`; providers can set `bypass_args`. Persisted (`bypassPermissions` in the db), off by default. Applies to every headless task and to CLI boxes started after it is turned on |
+| Mistral with bypass | `vibe -p --output text --max-turns 60 --auto-approve --trust`: Vibe edits and runs the tests itself, ends with a report + `SUMMARY:`; changed files from git before/after; 30 min timeout |
+| API / UI | `GET/POST /api/bypass`; toolbar "Bypass permissions" checkbox with a confirm warning; the Orchestra dialog has a workflow select (relay first, remembered) and lists who does which step |

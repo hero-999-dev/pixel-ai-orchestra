@@ -33,6 +33,7 @@ export function fromYaml(y: any): WorkspaceConfig {
       command: p.command,
       args: p.args,
       interactiveArgs: p.interactive_args ?? p.interactiveArgs,
+      bypassArgs: p.bypass_args ?? p.bypassArgs,
       env: p.env,
       capabilities: p.capabilities ?? p.roles ?? [],
       quotaPool: p.quota_pool ?? p.quotaPool ?? id,
@@ -78,7 +79,7 @@ export function fromYaml(y: any): WorkspaceConfig {
   }));
   const workflows: Record<string, any> = {};
   for (const [id, w] of Object.entries<any>(y.workflows ?? {})) {
-    workflows[id] = { id, mode: w.mode ?? 'orchestra', lead: w.lead, stages: w.stages?.map((s: any) => ({ name: s.name, agent: s.agent ?? 'auto', kind: s.kind ?? kindForStage(s.name) })), participants: w.participants, maxRounds: w.max_rounds ?? w.maxRounds, requireConsensus: w.require_consensus ?? w.requireConsensus };
+    workflows[id] = { id, mode: w.mode ?? 'orchestra', lead: w.lead, stages: w.stages?.map((s: any) => ({ name: s.name, agent: s.agent ?? 'auto', kind: s.kind ?? kindForStage(s.name) })), participants: w.participants, maxRounds: w.max_rounds ?? w.maxRounds, requireConsensus: w.require_consensus ?? w.requireConsensus, builder: w.builder, tester: w.tester, observer: w.observer };
   }
   const qp = y.qa_policy ?? y.qaPolicy;
   const qaPolicy = qp

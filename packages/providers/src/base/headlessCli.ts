@@ -1,4 +1,4 @@
-import type { AgentAdapter, Capability, ContextBundle, HealthStatus, ParsedOutput, ProviderDefinition, SessionOptions, TaskRequest, TaskResult, TerminalHandle, AgentFailureReason } from '@orchestra/core';
+import { withBypass, type AgentAdapter, type Capability, type ContextBundle, type HealthStatus, type ParsedOutput, type ProviderDefinition, type SessionOptions, type TaskRequest, type TaskResult, type TerminalHandle, type AgentFailureReason } from '@orchestra/core';
 import { detectVersion, exec, GitService, renderContext, which } from '@orchestra/runtime';
 
 export interface HeadlessCliOptions {
@@ -55,7 +55,8 @@ export class HeadlessCliAdapter implements AgentAdapter {
 
   protected headlessArgs(req: TaskRequest, prompt: string): { args: string[]; stdin?: string } {
     const h = this.def.headless ?? { promptVia: 'arg' as const };
-    const base = [...(this.def.args ?? []), ...(h.args ?? [])];
+    const own = [...(this.def.args ?? []), ...(h.args ?? [])];
+    const base = req.bypassPermissions ? withBypass(own, this.def, 'headless') : own;
     const model = req.model ?? this.def.model;
     if (model && !base.includes('--model')) base.push('--model', model);
     return h.promptVia === 'stdin' ? { args: base, stdin: prompt } : { args: [...base, prompt] };

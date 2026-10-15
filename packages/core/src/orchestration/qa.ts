@@ -25,7 +25,7 @@ export interface QaOptions {
 export interface QaReport {
   taskId: string;
   status: 'passed' | 'failed' | 'cancelled' | 'blocked';
-  attempts: { agentId: string; outcome: string; summary?: string; testSummary?: string }[];
+  attempts: { agentId: string; outcome: string; summary?: string; testSummary?: string; /** The agent's full reply (its own test report). */ answer?: string }[];
   escalation?: Escalation & { summary?: string };
   finalTest?: TestRunResult;
   changedTestFiles: string[];
@@ -88,7 +88,7 @@ export async function runQaWorkflow(deps: OrchestrationDeps, opts: QaOptions): P
       });
       const description = buildQaPrompt(task, ctx, i, maxAttempts);
       const outcome = await executeAttempt(deps, { task, agentId: tester, project, ctx, description, writeScope: testScope, guard, signal: opts.signal });
-      const attemptRec = { agentId: tester, outcome: outcome.result.status, summary: outcome.result.summary, testSummary: '' };
+      const attemptRec = { agentId: tester, outcome: outcome.result.status, summary: outcome.result.summary, testSummary: '', answer: outcome.result.answer };
       report.attempts.push(attemptRec);
       report.changedTestFiles.push(...outcome.appliedFiles, ...outcome.result.changedFiles);
 
@@ -162,7 +162,7 @@ export async function runQaWorkflow(deps: OrchestrationDeps, opts: QaOptions): P
     const srcScope = isReasoning || classification.failureClass !== 'infrastructure' ? [...testScope, ...(opts.hintFiles ?? []), 'src/**'] : testScope;
     const escOutcome = await executeAttempt(deps, { task, agentId: target, project, ctx: escCtx, description: escDescription, writeScope: srcScope, guard, signal: opts.signal });
     report.escalation.summary = escOutcome.result.summary;
-    report.attempts.push({ agentId: target, outcome: escOutcome.result.status, summary: escOutcome.result.summary, testSummary: '' });
+    report.attempts.push({ agentId: target, outcome: escOutcome.result.status, summary: escOutcome.result.summary, testSummary: '', answer: escOutcome.result.answer });
     report.changedTestFiles.push(...escOutcome.appliedFiles, ...escOutcome.result.changedFiles);
 
     lastTest = await runTests(deps, task, project, opts.signal);

@@ -70,6 +70,8 @@ async function route(app: App, method: string, url: URL, body: any): Promise<unk
   if (method === 'POST' && p === '/layout') return (app.db.setJson('layout', body), { ok: true });
   if (method === 'GET' && p === '/edit-guard') return app.editGuard.snapshot();
   if (method === 'POST' && p === '/edit-guard') return (app.setEditGuardMode(body?.mode), app.editGuard.snapshot());
+  if (method === 'GET' && p === '/bypass') return { on: app.bypassPermissions };
+  if (method === 'POST' && p === '/bypass') return app.setBypassPermissions(body?.on);
   if (method === 'GET' && p === '/fs/exists') return { exists: await pathExists(q.get('path') ?? '') };
 
   if (seg[0] === 'projects') {

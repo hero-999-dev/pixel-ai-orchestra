@@ -56,4 +56,6 @@ export interface OrchestrationDeps {
   limits: Limits;
   clock: Clock;
   ids: () => string;
+  /** Workspace setting: CLIs run with their own permission prompts switched off. */
+  bypassPermissions?: () => boolean;
 }

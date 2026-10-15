@@ -1,11 +1,14 @@
-import type { AgentAdapter, Capability, ContextBundle, HealthStatus, ParsedOutput, ProposedEdit, ProviderDefinition, TaskRequest, TaskResult } from '@orchestra/core';
-import { detectVersion, exec, renderContext, which, type SecretResolver } from '@orchestra/runtime';
+import { withBypass, type AgentAdapter, type Capability, type ContextBundle, type HealthStatus, type ParsedOutput, type ProposedEdit, type ProviderDefinition, type TaskRequest, type TaskResult } from '@orchestra/core';
+import { detectVersion, exec, GitService, renderContext, which, type SecretResolver } from '@orchestra/runtime';
 import { classifyText, lastLines } from '../base/headlessCli.ts';
 
 export interface MistralOptions {
   baseUrl?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
+  /** Agent mode (bypass permissions): assistant turns Vibe may take. */
+  maxAgentTurns?: number;
+  git?: GitService;
 }
 
 const SYSTEM_PROMPT = `You are a QA/test engineer working through an orchestrator. You cannot run commands or edit files directly.
@@ -14,6 +17,12 @@ Respond with ONE fenced JSON block and nothing else:
 {"summary": "<one line>", "edits": [{"path": "tests/example.test.ts", "action": "create|update|delete", "content": "<full file content>"}], "notes": ["<edge case considered>", "..."]}
 \`\`\`
 Rules: paths are relative to the project root; provide FULL file contents for create/update; prefer editing test files; keep edits minimal; never claim tests passed.`;
+
+const AGENT_PROMPT = `You are a QA/test engineer working inside the project folder through an orchestrator, with tools: you can read files, edit files and run commands.
+Do the test task below yourself: read the code, write or fix tests, run the test command and read its output.
+Change production code only for a clear one-line bug a test exposes, and say so.
+Finish with your test report (what you tested, the commands you ran and their results, failures and their cause, what you could not test), then one line starting with "SUMMARY:".
+The orchestrator re-runs the real test command afterwards, so report results exactly as you saw them.`;
 
 /**
  * Mistral via HTTP chat completions. API-only providers cannot touch the
@@ -51,6 +60,8 @@ export class MistralAdapter implements AgentAdapter {
   }
 
   async sendTask(req: TaskRequest, ctx: ContextBundle, signal: AbortSignal): Promise<TaskResult> {
+    // Bypass on: Vibe works in the folder with its tools and approves them itself.
+    if (req.bypassPermissions && (await this.vibePath())) return this.sendViaVibeAgent(req, ctx, signal);
     const key = await this.secrets.resolve(this.def.apiKeyName ?? 'MISTRAL_API_KEY');
     const scope = req.writeScope.length ? `Allowed write paths: ${req.writeScope.join(', ')}` : 'Do not propose edits; answer only.';
     const user = [`# ${req.title}`, req.description, scope, renderContext(ctx)].join('\n\n');
@@ -118,6 +129,46 @@ export class MistralAdapter implements AgentAdapter {
       const parsed = this.parseOutput(content);
       if (parsed.failure) return { status: 'failed', summary: parsed.summary, changedFiles: [], failure: parsed.failure, raw: content };
       return { status: 'completed', summary: parsed.summary, changedFiles: [], proposedEdits: parsed.proposedEdits, answer: parsed.answer, usageUnits: Math.max(1, Math.round(content.length / 4000)), raw: content };
+    } finally {
+      this.running.delete(req.taskId);
+    }
+  }
+
+  /**
+   * Headless Vibe with its tools on and every tool call auto-approved: it edits
+   * and runs tests itself. Changed files come from git, like the other CLIs.
+   */
+  private async sendViaVibeAgent(req: TaskRequest, ctx: ContextBundle, signal: AbortSignal): Promise<TaskResult> {
+    const controller = new AbortController();
+    signal.addEventListener('abort', () => controller.abort(), { once: true });
+    this.running.set(req.taskId, controller);
+    const git = this.opts.git ?? new GitService();
+    const isRepo = await git.isRepo(req.projectPath);
+    const before = isRepo ? new Set(await git.changedFiles(req.projectPath)) : new Set<string>();
+    const scope = req.writeScope.length ? `Keep your edits to these paths where you can: ${req.writeScope.join(', ')}.` : 'Do NOT modify any files; answer only.';
+    const prompt = [AGENT_PROMPT, `# ${req.title}`, req.description, scope, renderContext(ctx)].join('\n\n');
+    try {
+      const r = await exec({
+        command: this.def.command!,
+        args: withBypass(['-p', '--output', 'text', '--max-turns', String(this.opts.maxAgentTurns ?? 60)], this.def, 'headless'),
+        cwd: req.projectPath,
+        env: this.def.env,
+        stdin: prompt,
+        timeoutMs: this.opts.timeoutMs ?? 30 * 60 * 1000,
+        signal: controller.signal,
+        maxOutputChars: 1_000_000,
+      });
+      const content = r.stdout.trim();
+      const after = isRepo ? await git.changedFiles(req.projectPath) : [];
+      const changedFiles = after.filter((f) => !before.has(f));
+      if (r.aborted) return { status: 'failed', summary: 'cancelled', changedFiles, failure: { reason: 'user_cancelled', message: 'cancelled' } };
+      if (r.timedOut) return { status: 'failed', summary: 'Mistral Vibe timed out', changedFiles, failure: { reason: 'timeout', message: 'Vibe CLI timed out' }, raw: content };
+      const errText = `${r.stderr}\n${r.exitCode !== 0 ? content : ''}`;
+      const textFailure = classifyText(errText);
+      if (textFailure) return { status: 'failed', summary: `Mistral Vibe: ${lastLines(errText, 2)}`, changedFiles, failure: { reason: textFailure, message: lastLines(errText, 2) }, raw: content };
+      if (r.exitCode !== 0 || !content) return { status: 'failed', summary: `Mistral Vibe exit code ${r.exitCode}`, changedFiles, failure: { reason: 'process_crash', message: lastLines(errText || content, 2) }, raw: content };
+      const m = content.match(/SUMMARY:\s*(.+)$/m);
+      return { status: 'completed', summary: m?.[1]?.trim() || lastLines(content, 3), changedFiles, answer: content, usageUnits: Math.max(1, Math.round(content.length / 4000)), raw: content };
     } finally {
       this.running.delete(req.taskId);
     }

@@ -28,6 +28,7 @@ Read this before every change. Add to it whenever something non-obvious is learn
 - Codex TUI needs `--no-daemon` here (its app-server install under `~/.codex/packages` fails with Access denied).
 - Mistral works without an API key through Vibe CLI (`vibe -p … --output text`); interactive Start runs `vibe`.
 - Edit guard: a CLI's turn = Enter submitted → 6 s without terminal output. Queue mode holds the Enter (not the typing) of other CLIs in the same project; headless Solo/QA/Orchestra wait via `acquireTask`. A CLI waiting on its own permission prompt looks idle.
+- Relay `build_test_report`: Claude builds → Claude briefs Mistral → Mistral tests (no escalation) → Claude reports; Codex observes read-only. Bypass permissions (toolbar, `/api/bypass`) only reaches CLI boxes started after it is turned on.
 - The daemon binds `127.0.0.1` only. Never expose it.
 
 ## Product invariants (tests enforce; keep green)

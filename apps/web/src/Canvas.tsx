@@ -36,6 +36,8 @@ const ZOOM_MAX = 2;
 const ZOOM_KEY = 'orchestra.canvasZoom';
 const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
 const CONFLICTS_SEEN_KEY = 'orchestra.conflictsSeen';
+const WORKFLOW_KEY = 'orchestra.lastWorkflow';
+const BYPASS_WARNING = 'Bypass permissions: every CLI (Claude, Codex, Vibe, Cursor agent) runs without asking before it edits files or runs commands, anywhere on this computer. Applies to CLI boxes started from now on and to every headless task. Turn it on?';
 const GUARD_MODES: { value: EditGuardMode; label: string; title: string }[] = [
   { value: 'queue', label: 'Queue', title: 'One CLI writes to a project at a time; a prompt sent to another CLI of the same project waits until the first one goes quiet' },
   { value: 'warn', label: 'Warn only', title: 'CLIs write freely; a file changed while two of them were working is reported' },
@@ -458,6 +460,16 @@ export function Canvas(p: Props) {
       p.flash(`edit guard: ${(e as Error).message}`);
     }
   }
+  async function setBypass(on: boolean) {
+    if (on && !window.confirm(BYPASS_WARNING)) return;
+    try {
+      await api('/bypass', 'POST', { on });
+      p.refresh();
+      p.flash(on ? 'bypass permissions ON — restart running CLI boxes to apply it to them' : 'bypass permissions off');
+    } catch (e) {
+      p.flash(`bypass permissions: ${(e as Error).message}`);
+    }
+  }
   const guardAction = (sessionId: string, action: 'release' | 'cancel-queued') =>
     api(`/sessions/${sessionId}/${action}`, 'POST').then(p.refresh).catch((e) => p.flash(e.message));
 
@@ -478,6 +490,9 @@ export function Canvas(p: Props) {
           <select value={guard?.mode ?? 'queue'} onChange={(e) => void setGuardMode(e.target.value as EditGuardMode)}>
             {GUARD_MODES.map((m) => <option key={m.value} value={m.value} title={m.title}>{m.label}</option>)}
           </select>
+        </label>
+        <label className={`bypass-toggle ${state.bypassPermissions ? 'on' : ''}`} title="CLIs start and run without their own permission prompts (claude --dangerously-skip-permissions, codex --dangerously-bypass-approvals-and-sandbox, vibe --auto-approve, agent --force)">
+          <input type="checkbox" checked={!!state.bypassPermissions} onChange={(e) => void setBypass(e.target.checked)} /> Bypass permissions
         </label>
         <div className="zoom" title="Zoom (Ctrl + mouse wheel)">
           <button onClick={() => setZoom(zoom / 1.2)} disabled={zoom <= ZOOM_MIN} title="Zoom out">−</button>
@@ -621,7 +636,7 @@ export function Canvas(p: Props) {
           </div>
         );
       })()}
-      {orchestraAsk && <OrchestraDialog name={orchestraAsk.name} onCancel={() => setOrchestraAsk(null)} onSubmit={(request) => { const id = orchestraAsk.projectId; setOrchestraAsk(null); void api('/orchestra', 'POST', { projectId: id, request }).then(() => p.flash('orchestra started — QA stays Mistral-first')).catch((e) => p.flash(e.message)); }} />}
+      {orchestraAsk && <OrchestraDialog name={orchestraAsk.name} workflows={state.workflows} agents={state.agents} bypass={!!state.bypassPermissions} onCancel={() => setOrchestraAsk(null)} onSubmit={(request, workflow) => { const id = orchestraAsk.projectId; setOrchestraAsk(null); void api('/orchestra', 'POST', { projectId: id, request, workflow }).then(() => p.flash(state.workflows?.[workflow]?.mode === 'relay' ? 'relay started — progress and the final report in the TASKS panel' : 'orchestra started — QA stays Mistral-first')).catch((e) => p.flash(e.message)); }} />}
     </div>
   );
 }
@@ -726,17 +741,50 @@ function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, 
   );
 }
 
-function OrchestraDialog({ name, onCancel, onSubmit }: { name: string; onCancel: () => void; onSubmit: (request: string) => void }) {
+function OrchestraDialog({ name, workflows, agents, bypass, onCancel, onSubmit }: { name: string; workflows: Record<string, any>; agents: any[]; bypass: boolean; onCancel: () => void; onSubmit: (request: string, workflow: string) => void }) {
   const [request, setRequest] = useState('');
+  const choices = Object.values(workflows ?? {}).filter((w: any) => w.mode === 'orchestra' || w.mode === 'relay') as any[];
+  const [workflow, setWorkflow] = useState<string>(() => {
+    let saved = '';
+    try {
+      saved = localStorage.getItem(WORKFLOW_KEY) ?? '';
+    } catch {
+      /* storage unavailable */
+    }
+    return choices.some((w) => w.id === saved) ? saved : choices.find((w) => w.mode === 'relay')?.id ?? choices[0]?.id ?? 'feature';
+  });
+  const wf = choices.find((w) => w.id === workflow);
+  const who = (id?: string) => agents.find((a: any) => a.id === id)?.displayName ?? id ?? '—';
+  const pick = (id: string) => {
+    setWorkflow(id);
+    try {
+      localStorage.setItem(WORKFLOW_KEY, id);
+    } catch {
+      /* storage unavailable */
+    }
+  };
   return (
     <div className="modal-backdrop" onClick={onCancel}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h4>Orchestra workflow for {name}</h4>
+        <select value={workflow} onChange={(e) => pick(e.target.value)}>
+          {choices.map((w) => <option key={w.id} value={w.id}>{w.mode === 'relay' ? `Build → test → report (${w.id})` : `${w.id}: ${(w.stages ?? []).map((s: any) => s.name).join(' → ')}`}</option>)}
+        </select>
         <textarea rows={4} autoFocus placeholder="e.g. Add rate limiting on /api/login and cover it with tests" value={request} onChange={(e) => setRequest(e.target.value)} />
-        <div className="muted small">Plan, implementation and review follow the workflow. QA stays Mistral-first and is decided by the real test runner.</div>
+        {wf?.mode === 'relay' ? (
+          <ol className="muted small relay-steps">
+            <li><b>{who(wf.builder ?? wf.lead)}</b> builds it, then writes a brief for the tester: the project and the test task.</li>
+            <li><b>{who(wf.tester ?? 'tester')}</b> tests from that brief and writes a test report; the real test command decides pass/fail (no escalation).</li>
+            <li><b>{who(wf.builder ?? wf.lead)}</b> presents the final report.</li>
+            {wf.observer && <li><b>{who(wf.observer)}</b> watches every step read-only and gives a final assessment.</li>}
+            <li>{bypass ? <>Bypass permissions is <b>on</b>: the CLIs act without asking{wf.tester ? '; Vibe runs the tests itself' : ''}.</> : <>Bypass permissions is off: Claude/Codex keep their own prompts and Mistral proposes test edits only. Turn it on in the toolbar to let them act freely.</>}</li>
+          </ol>
+        ) : (
+          <div className="muted small">Plan, implementation and review follow the workflow. QA stays Mistral-first and is decided by the real test runner.</div>
+        )}
         <div className="line" style={{ justifyContent: 'flex-end' }}>
           <button onClick={onCancel}>Cancel</button>
-          <button className="primary" disabled={!request.trim()} onClick={() => onSubmit(request.trim())}>Run</button>
+          <button className="primary" disabled={!request.trim()} onClick={() => onSubmit(request.trim(), workflow)}>Run</button>
         </div>
       </div>
     </div>

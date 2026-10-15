@@ -38,7 +38,7 @@ export type TaskKind =
   | 'format'
   | 'shell';
 
-export type ExecutionMode = 'solo' | 'orchestra' | 'council' | 'ask';
+export type ExecutionMode = 'solo' | 'orchestra' | 'council' | 'ask' | 'relay';
 
 export type TaskStatus =
   | 'queued'
@@ -124,6 +124,17 @@ export interface ProviderDefinition {
   headless?: HeadlessSpec;
   model?: string;
   apiKeyName?: string;
+  /** Flags used when "bypass permissions" is on; known CLIs have built-in defaults. */
+  bypassArgs?: BypassArgs;
+}
+
+export interface BypassArgs {
+  /** Appended to interactive terminal sessions. */
+  interactive?: string[];
+  /** Appended to headless (print-mode) task runs. */
+  headless?: string[];
+  /** Flags removed first (with their value) because they conflict with the bypass. */
+  strip?: string[];
 }
 
 export interface AgentDefinition {
@@ -290,6 +301,8 @@ export interface TaskRequest {
   /** Paths the agent is allowed to modify; enforced by the runtime, not the model. */
   writeScope: string[];
   model?: string;
+  /** Run the CLI with its permission prompts switched off (workspace setting). */
+  bypassPermissions?: boolean;
 }
 
 export interface TaskResult {
@@ -395,6 +408,12 @@ export interface WorkflowDefinition {
   participants?: string[];
   maxRounds?: number;
   requireConsensus?: boolean;
+  /** Relay mode: builds, briefs the tester and presents the final report. */
+  builder?: string;
+  /** Relay mode: tests from the builder's brief (default: QA policy primary). */
+  tester?: string;
+  /** Relay mode: watches every step read-only. */
+  observer?: string;
 }
 
 export interface QaPolicy {

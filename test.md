@@ -191,3 +191,15 @@ DEMO 1: PASS
 | When | Finding | Change |
 |---|---|---|
 | First e2e run | "B has not run" check matched PowerShell's echo of the typed line | Check for output the echo cannot contain (`'B' + 'RAN'` → `BRAN`) |
+
+### 2026-10-15 — relay + bypass permissions (Session 9)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` / `npx vitest run` / `npm run build:web` | clean / 67 / 67 (7 new in `relay.test.ts`) / OK |
+| `--help` + a real "PONG" run per CLI with its bypass flag | claude `--dangerously-skip-permissions`, codex `exec --dangerously-bypass-approvals-and-sandbox`, vibe `-p --auto-approve --trust`: all answer |
+| Dev daemon (port 7797), bypass on, real CLIs, tiny git project (`node --test`), request "Add multiply(a, b) … TypeError …" | build Claude 197 s → brief Claude 156 s → test Mistral/Vibe agent mode 45 s (added edge-case + error-message tests itself, 5/5 pass, real test command agrees) → Codex observed each step + assessment (~10 s each) → final report Claude 153 s. Root completed in 578 s; report in the root task's notes |
+
+| When | Finding | Change |
+|---|---|---|
+| First real relay run | Root title = request cut at 80 chars; agents read it as `# Task:` and reported "your brief was cut off at …"; the brief step re-checked the build instead of only writing the brief | Title shortened at a word boundary with "…", prompts say the title is a label and the full request follows; brief prompt: build is done, only write the brief, start with "1. Project" |

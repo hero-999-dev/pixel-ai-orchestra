@@ -56,6 +56,7 @@ export async function executeAttempt(deps: OrchestrationDeps, opts: ExecuteOptio
         attempt: attempt.n,
         writeScope: opts.writeScope,
         model: resolved.def.model ?? resolved.provider.model,
+        bypassPermissions: deps.bypassPermissions?.() ?? false,
       },
       ctx,
       controller.signal,
