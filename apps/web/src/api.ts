@@ -16,6 +16,16 @@ export interface State {
   qaPolicy: any;
   limits: any;
   runs: any[];
+  editGuard?: EditGuardState;
+}
+
+export type EditGuardMode = 'queue' | 'warn' | 'off';
+export interface EditGuardState {
+  mode: EditGuardMode;
+  quietMs: number;
+  projects: Record<string, { active: { id: string; kind: string; label: string; since: number }[]; queue: { id: string; kind: string; label: string; since: number }[] }>;
+  sessions: Record<string, { busy: boolean; queued: boolean; queuedSince?: number; waitingFor: string[]; turnFiles: string[] }>;
+  conflicts: { projectId: string; path: string; writers: string[]; at: number }[];
 }
 
 export async function api<T = any>(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', body?: any): Promise<T> {

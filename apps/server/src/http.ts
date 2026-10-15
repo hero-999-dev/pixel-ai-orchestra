@@ -42,7 +42,7 @@ export function createHttpServer(app: App, staticDir?: string) {
     ws.on('message', (raw) => {
       try {
         const m = JSON.parse(raw.toString());
-        if (m.type === 'terminal.input') app.sessions.write(m.sessionId, m.data);
+        if (m.type === 'terminal.input') app.input(m.sessionId, m.data);
         if (m.type === 'terminal.resize') app.sessions.resize(m.sessionId, m.cols, m.rows);
       } catch {
         /* ignore */
@@ -68,6 +68,8 @@ async function route(app: App, method: string, url: URL, body: any): Promise<unk
   if (method === 'GET' && p === '/events') return app.db.recentEvents(Number(q.get('limit') ?? 300), q.get('types')?.split(',').filter(Boolean));
   if (method === 'GET' && p === '/layout') return app.db.getJson('layout') ?? { nodes: [], links: [] };
   if (method === 'POST' && p === '/layout') return (app.db.setJson('layout', body), { ok: true });
+  if (method === 'GET' && p === '/edit-guard') return app.editGuard.snapshot();
+  if (method === 'POST' && p === '/edit-guard') return (app.setEditGuardMode(body?.mode), app.editGuard.snapshot());
   if (method === 'GET' && p === '/fs/exists') return { exists: await pathExists(q.get('path') ?? '') };
 
   if (seg[0] === 'projects') {
@@ -84,7 +86,9 @@ async function route(app: App, method: string, url: URL, body: any): Promise<unk
     if (method === 'DELETE' && seg[1]) return (app.sessions.remove(seg[1]), { ok: true });
     if (method === 'GET' && seg[1] && seg[2] === 'scrollback') return { data: app.sessions.scrollback(seg[1]) };
     if (method === 'POST' && seg[1] && seg[2] === 'resize') return (app.sessions.resize(seg[1], body.cols, body.rows), { ok: true });
-    if (method === 'POST' && seg[1] && seg[2] === 'input') return (app.sessions.write(seg[1], body.data), { ok: true });
+    if (method === 'POST' && seg[1] && seg[2] === 'input') return (app.input(seg[1], body.data), { ok: true });
+    if (method === 'POST' && seg[1] && seg[2] === 'release') return { released: app.editGuard.release(seg[1]) };
+    if (method === 'POST' && seg[1] && seg[2] === 'cancel-queued') return { cancelled: app.editGuard.cancel(seg[1]) };
   }
   if (seg[0] === 'tasks') {
     if (method === 'GET' && seg.length === 1) return app.tasks.list(q.get('projectId') ? { projectId: q.get('projectId')! } : undefined);

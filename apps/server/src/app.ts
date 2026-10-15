@@ -20,7 +20,7 @@ import {
   type RoutingOverride,
   type WorkspaceConfig,
 } from '@orchestra/core';
-import { ContextBuilder, Database, FsEditApplier, GitService, SecretResolver, SessionManager, ShellTestRunner, detectClis, exec } from '@orchestra/runtime';
+import { ContextBuilder, Database, EditGuard, FsEditApplier, GitService, SecretResolver, SessionManager, ShellTestRunner, detectClis, exec, type EditGuardMode } from '@orchestra/runtime';
 import { createAdapters } from '@orchestra/providers';
 
 export interface AppOptions {
@@ -69,6 +69,8 @@ export class App {
   readonly router: TaskRouter;
   readonly permissions: PermissionEngine;
   readonly sessions: SessionManager;
+  /** Keeps CLIs / tasks sharing a project folder from writing at the same time. */
+  readonly editGuard: EditGuard;
   readonly git = new GitService();
   readonly secrets: SecretResolver;
   readonly prompter = new PendingPermissions();
@@ -93,6 +95,20 @@ export class App {
     this.registry = new AgentRegistry(this.config.providers, this.config.agents);
     this.permissions = new PermissionEngine(this.config.permissions);
     this.sessions = new SessionManager(this.bus, uuidGen, this.db);
+    const savedMode = this.db.getJson<{ mode?: EditGuardMode }>('editGuard')?.mode;
+    this.editGuard = new EditGuard({
+      bus: this.bus,
+      write: (id, data) => this.sessions.write(id, data),
+      projectPath: (id) => this.projects?.find((p) => p.id === id)?.path,
+      labelFor: (agentId) => {
+        try {
+          return this.registry.agent(agentId).displayName ?? agentId;
+        } catch {
+          return agentId;
+        }
+      },
+      mode: savedMode && ['queue', 'warn', 'off'].includes(savedMode) ? savedMode : 'queue',
+    });
     const adapters = createAdapters(this.config, {
       secrets: this.secrets,
       simulate: this.simulate,
@@ -270,7 +286,19 @@ export class App {
       qaPolicy: this.config.qaPolicy,
       limits: this.config.limits,
       runs: [...this.runs.entries()].map(([id, r]) => ({ taskId: id, kind: r.kind, calls: r.guard.calls })),
+      editGuard: this.editGuard.snapshot(),
     };
+  }
+
+  /** Terminal input from the UI goes through the edit guard (it may hold back an Enter). */
+  input(sessionId: string, data: string) {
+    this.editGuard.input(sessionId, String(data ?? ''));
+  }
+
+  setEditGuardMode(mode: EditGuardMode) {
+    if (!['queue', 'warn', 'off'].includes(mode)) throw new Error(`edit guard mode must be queue, warn or off`);
+    this.editGuard.setMode(mode);
+    this.db.setJson('editGuard', { mode });
   }
 
   // ---- orchestration entry points -------------------------------------------------
@@ -283,10 +311,20 @@ export class App {
     return { key, controller, guard, done: () => this.runs.delete(key) };
   }
 
+  /** Runs a headless task once no CLI session or other task is writing to the project. */
+  private async exclusive<T>(projectId: string, label: string, run: { controller: AbortController }, fn: () => Promise<T>): Promise<T> {
+    const release = await this.editGuard.acquireTask(projectId, label, run.controller.signal);
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  }
+
   async qa(input: { projectId: string; hintFiles?: string[]; force?: string; noEscalate?: boolean; instructions?: string; title?: string }) {
     const run = this.track('qa');
     try {
-      return await runQaWorkflow(this.deps, {
+      return await this.exclusive(input.projectId, input.title ?? 'QA', run, () => runQaWorkflow(this.deps, {
         projectId: input.projectId,
         hintFiles: input.hintFiles,
         instructions: input.instructions,
@@ -296,7 +334,7 @@ export class App {
         guard: run.guard,
         signal: run.controller.signal,
         mode: 'solo',
-      });
+      }));
     } finally {
       run.done();
     }
@@ -307,7 +345,7 @@ export class App {
     if (!wf) throw new Error(`Unknown workflow ${input.workflow}`);
     const run = this.track('orchestra');
     try {
-      return await runOrchestra(this.deps, { projectId: input.projectId, request: input.request, workflow: wf, override: input.force ? { forceAgentId: input.force } : undefined, skipQa: input.skipQa, noEscalate: input.noEscalate, guard: run.guard, signal: run.controller.signal });
+      return await this.exclusive(input.projectId, `Orchestra: ${input.request.slice(0, 40)}`, run, () => runOrchestra(this.deps, { projectId: input.projectId, request: input.request, workflow: wf, override: input.force ? { forceAgentId: input.force } : undefined, skipQa: input.skipQa, noEscalate: input.noEscalate, guard: run.guard, signal: run.controller.signal }));
     } finally {
       run.done();
     }
@@ -350,8 +388,12 @@ export class App {
       }
       this.tasks.assign(task.id, decision.selectedAgentId);
       const { executeAttempt } = await import('@orchestra/core');
-      const ctx = await this.deps.context.buildTaskContext(project, { instructions: input.request });
-      const out = await executeAttempt(this.deps, { task, agentId: decision.selectedAgentId, project, ctx, description: input.request, writeScope: ['**'], guard: run.guard, signal: run.controller.signal });
+      const agentId = decision.selectedAgentId;
+      // Context is read after the turn is granted so it sees what the previous writer left.
+      const out = await this.exclusive(project.id, `Solo: ${input.request.slice(0, 40)}`, run, async () => {
+        const ctx = await this.deps.context.buildTaskContext(project, { instructions: input.request });
+        return executeAttempt(this.deps, { task, agentId, project, ctx, description: input.request, writeScope: ['**'], guard: run.guard, signal: run.controller.signal });
+      });
       if (out.result.status === 'completed') this.tasks.complete(task.id, out.result.summary);
       else this.tasks.fail(task.id, out.result.summary);
       return { taskId: task.id, status: out.result.status, summary: out.result.summary, changedFiles: out.result.changedFiles, explanation: decision.summary };
@@ -422,6 +464,7 @@ export class App {
   close() {
     if (this.watcher) clearInterval(this.watcher);
     if (this.healthTimer) clearInterval(this.healthTimer);
+    this.editGuard.close();
     this.sessions.stopAll();
     this.db.close();
   }

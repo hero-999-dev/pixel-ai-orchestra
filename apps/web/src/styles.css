@@ -139,6 +139,16 @@ pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); padd
 .node.agent.missing { border-color: var(--bad); border-style: dashed; }
 .node-input { display: flex; gap: 4px; padding: 4px 6px; border-top: 1px solid var(--line); background: var(--bg3); }
 .node-input input { flex: 1; min-width: 0; }
+.node.agent.queued { border-color: var(--warn); }
+.guard-queued { display: flex; gap: 6px; align-items: center; padding: 4px 8px; border-top: 1px solid var(--warn); background: #2a2210; color: var(--warn); font-size: 12px; }
+.guard-queued span { flex: 1; min-width: 0; }
+.guard-mode { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); margin-left: auto; }
+.guard-mode + .zoom { margin-left: 0; }
+.guard-banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 10px; background: #2a1414; border-bottom: 1px solid var(--bad); color: var(--fg); font-size: 12px; }
+.guard-banner > b { color: var(--bad); }
+.guard-banner .guard-list { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.guard-banner code { color: var(--warn); overflow-wrap: anywhere; }
+.node.project .diamond-content .pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; display: flex; align-items: center; justify-content: center; }
 .modal { background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; width: 560px; max-width: 95vw; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 .modal h4 { margin: 0; }

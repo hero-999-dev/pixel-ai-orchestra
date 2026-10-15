@@ -151,3 +151,26 @@ Packaging note: electron-builder `npmRebuild: false` because node-pty 1.1.0 is N
 Installed Test Orchestra updated in place: `resources/app/build/daemon/daemon.mjs` (esbuild, ESM, `node-pty` external, same createRequire banner) and `resources/app/apps/web/dist`. Electron: npm latest **44.7.2**, installed **44.7.0** — not upgraded (no version bump / re-package in this session).
 
 Still on the user: `codex login` (Codex says "Sign in with ChatGPT"; `codex login status` = not logged in). First Start in a new folder shows each CLI's own "trust this folder" prompt; Vibe offers its 2.26.1 update.
+
+---
+
+## Session 8 — 2026-10-15 · Edit guard (simultaneous-edit protection)
+
+### Prompt 8
+> clilari bagladim 3üde ayni projede durumu kontrol et bir → (Claude, Codex, Vibe all running in Nebula, no concurrency protection) → eş zaman koruması olsun
+
+### What was built
+
+`EditGuard` (`packages/runtime/src/terminal/editGuard.ts`) sits between the UI and every agent terminal (WS `terminal.input`, `POST /sessions/:id/input`).
+
+| Part | Behaviour |
+|---|---|
+| Turn | Starts when a prompt is submitted (Enter, not inside a bracketed paste, not Alt+Enter); ends when the terminal has printed nothing for 6 s |
+| Queue mode (default) | Enter sent to a second CLI of the same project is held; the typed text still reaches the CLI. Delivered FIFO when the project is free. Typing while held is appended; Ctrl+C drops the hold |
+| Headless work | Solo, QA (incl. auto-QA) and Orchestra runs call `acquireTask` and wait for the project the same way; Solo builds its context after the turn is granted. Kill switch / Stop task abort a waiting run |
+| Overlap report | Recursive `fs.watch` on project folders with writers (ignores .git, node_modules, dist, build, …); a file changed while 2+ writers are busy → `edit.conflict` + log warning (once per file per minute); files listed per turn |
+| Modes | Queue / Warn only / Off; persisted in the db (`editGuard`); switching away from Queue releases everything waiting |
+| API | `GET/POST /api/edit-guard`, `POST /api/sessions/:id/release` (Send now), `POST /api/sessions/:id/cancel-queued`; `state().editGuard` snapshot |
+| UI | Toolbar "Edit guard" select; agent box: "working · N files" pill, amber border + "Queued — waits for X" bar with Send now / Cancel; diamond: "✎ <writer> · N waiting"; dismissible "Overlapping edits" banner |
+
+The user's own Shell box is never queued. Limit: busy = output in the last 6 s, so a CLI sitting on its own permission prompt counts as idle and the next writer may start.

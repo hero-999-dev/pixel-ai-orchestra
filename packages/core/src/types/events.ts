@@ -49,6 +49,14 @@ export type EventPayloads = {
   'git.diff.updated': { projectId: string; changedFiles: string[] };
   'git.conflict': { projectId: string; path: string; taskIds: string[] };
 
+  /** Edit guard: who may write to a project right now, who waits, and overlapping writes. */
+  'edit.turn': { projectId: string; active: string[] };
+  'edit.queued': { projectId: string; id: string; kind: 'session' | 'task'; label: string; waitingFor: string[] };
+  'edit.released': { projectId: string; id: string; kind: 'session' | 'task'; label: string; reason: 'turn' | 'manual' | 'mode' };
+  'edit.cancelled': { projectId: string; id: string; kind: 'session' | 'task'; label: string };
+  'edit.conflict': { projectId: string; path: string; writers: string[] };
+  'edit.mode': { mode: 'queue' | 'warn' | 'off' };
+
   'quota.updated': { pool: QuotaPoolStatus };
   'quota.low': { poolId: string };
   'quota.reserved': { poolId: string };

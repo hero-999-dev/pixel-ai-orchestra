@@ -178,3 +178,16 @@ DEMO 1: PASS
 | When | Finding | Change |
 |---|---|---|
 | Cursor box asked for browser sign-in | `agent` resolved to `~/.grok/bin/agent.exe` | `which()` keeps PATH order |
+
+### 2026-10-15 — edit guard (Session 8)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` / `npx vitest run` / `npm run build:web` | clean / 60 / 60 (15 new in `editGuard.test.ts`) / OK |
+| Dev daemon (port 7796), two real PowerShell writers in one project | A runs a 4 s loop → B's Enter held (`queued`, waits for writer_a), B's command not executed; ~6 s after A's last output B runs (`edit.released` reason `turn`) |
+| Send now | A held behind B → `POST /sessions/:id/release` → A's command runs at once |
+| Warn mode | both busy, `shared.txt` written → one `edit.conflict` naming both writers; file listed in the turn |
+
+| When | Finding | Change |
+|---|---|---|
+| First e2e run | "B has not run" check matched PowerShell's echo of the typed line | Check for output the echo cannot contain (`'B' + 'RAN'` → `BRAN`) |

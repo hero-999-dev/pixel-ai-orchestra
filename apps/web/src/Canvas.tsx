@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, type State } from './api.ts';
+import { api, type EditGuardMode, type State } from './api.ts';
 import { Terminal } from './Terminal.tsx';
 
 /** Visual workspace: CLI session boxes + project diamonds + role-labelled connectors. */
@@ -35,6 +35,12 @@ const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 2;
 const ZOOM_KEY = 'orchestra.canvasZoom';
 const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
+const CONFLICTS_SEEN_KEY = 'orchestra.conflictsSeen';
+const GUARD_MODES: { value: EditGuardMode; label: string; title: string }[] = [
+  { value: 'queue', label: 'Queue', title: 'One CLI writes to a project at a time; a prompt sent to another CLI of the same project waits until the first one goes quiet' },
+  { value: 'warn', label: 'Warn only', title: 'CLIs write freely; a file changed while two of them were working is reported' },
+  { value: 'off', label: 'Off', title: 'No edit protection' },
+];
 
 /** CLI-only providers and API providers that also ship a CLI (Mistral Vibe) get a terminal. */
 const hasTerminal = (agent: any) => !!agent?.provider?.command;
@@ -85,6 +91,13 @@ export function Canvas(p: Props) {
     return 1;
   });
   const [pan, setPan] = useState<{ sx: number; sy: number; left: number; top: number } | null>(null);
+  const [conflictsSeen, setConflictsSeen] = useState<number>(() => {
+    try {
+      return Number(localStorage.getItem(CONFLICTS_SEEN_KEY)) || 0;
+    } catch {
+      return 0;
+    }
+  });
   const surface = useRef<HTMLDivElement>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const zoomRef = useRef(zoom);
@@ -424,6 +437,30 @@ export function Canvas(p: Props) {
 
   const projectsWithoutNode = state.projects.filter((pr) => !layout.nodes.some((n) => n.projectId === pr.id));
 
+  // ---- edit guard (simultaneous-edit protection)
+  const guard = state.editGuard;
+  const newConflicts = (guard?.conflicts ?? []).filter((c) => c.at > conflictsSeen);
+  const dismissConflicts = () => {
+    const at = Math.max(conflictsSeen, ...newConflicts.map((c) => c.at));
+    setConflictsSeen(at);
+    try {
+      localStorage.setItem(CONFLICTS_SEEN_KEY, String(at));
+    } catch {
+      /* storage unavailable */
+    }
+  };
+  async function setGuardMode(mode: EditGuardMode) {
+    try {
+      await api('/edit-guard', 'POST', { mode });
+      p.refresh();
+      p.flash(`edit guard: ${GUARD_MODES.find((m) => m.value === mode)?.label}`);
+    } catch (e) {
+      p.flash(`edit guard: ${(e as Error).message}`);
+    }
+  }
+  const guardAction = (sessionId: string, action: 'release' | 'cancel-queued') =>
+    api(`/sessions/${sessionId}/${action}`, 'POST').then(p.refresh).catch((e) => p.flash(e.message));
+
   return (
     <div className="canvas-wrap">
       <div className="canvas-toolbar">
@@ -436,6 +473,12 @@ export function Canvas(p: Props) {
           </select>
         )}
         {linking ? <span className="link-hint">Click a project diamond to connect this CLI</span> : <span className="muted hint">Drag boxes to arrange · drag the ● port of a CLI onto a project diamond to connect it (choose its role) · click a label to change/remove · double-click a diamond to inspect · drag the background to pan · Ctrl+wheel to zoom</span>}
+        <label className="guard-mode" title={GUARD_MODES.find((m) => m.value === (guard?.mode ?? 'queue'))?.title}>
+          Edit guard
+          <select value={guard?.mode ?? 'queue'} onChange={(e) => void setGuardMode(e.target.value as EditGuardMode)}>
+            {GUARD_MODES.map((m) => <option key={m.value} value={m.value} title={m.title}>{m.label}</option>)}
+          </select>
+        </label>
         <div className="zoom" title="Zoom (Ctrl + mouse wheel)">
           <button onClick={() => setZoom(zoom / 1.2)} disabled={zoom <= ZOOM_MIN} title="Zoom out">−</button>
           <button className="zoom-pct" onClick={() => setZoom(1)} title="Reset to 100%">{Math.round(zoom * 100)}%</button>
@@ -445,6 +488,17 @@ export function Canvas(p: Props) {
         {agentPick && <div className="popover"><AgentList state={state} healthOf={healthOf} onPick={(id) => addAgent(id)} /></div>}
       </div>
 
+      {newConflicts.length > 0 && (
+        <div className="guard-banner">
+          <b>Overlapping edits</b>
+          <span className="guard-list">
+            {newConflicts.slice(-4).map((c, i) => <span key={i}><code>{c.path}</code> in {projectOf(c.projectId)?.name ?? c.projectId} — {c.writers.join(' + ')} were both working</span>)}
+            {newConflicts.length > 4 && <span className="muted">and {newConflicts.length - 4} more</span>}
+          </span>
+          <span className="muted small">Check these files before either CLI continues.</span>
+          <button onClick={dismissConflicts}>Dismiss</button>
+        </div>
+      )}
       <div className={`canvas ${pan ? 'panning' : ''}`} ref={surface} onPointerDown={onSurfacePointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onContextMenu={(e) => onContextMenu(e)} onClick={() => setCtx(null)}>
         <div className="canvas-scale" style={{ width: size.w * zoom, height: size.h * zoom }}>
         <div className="canvas-inner" style={{ width: size.w, height: size.h, transform: zoom === 1 ? undefined : `scale(${zoom})` }}>
@@ -472,10 +526,12 @@ export function Canvas(p: Props) {
                 onDrag={(e: React.PointerEvent) => startDrag(e, n)} onContext={(e: React.MouseEvent) => onContextMenu(e, n.id)} onAssign={() => setAssign({ nodeId: n.id })} onRemove={() => removeNode(n.id)} onStart={() => startSession(n)} onStop={() => stopSession(n)}
                 onPort={(e: React.PointerEvent) => { e.stopPropagation(); e.preventDefault(); const pt = toLocal(e); setLinking({ from: n.id, x: pt.x, y: pt.y }); }}
                 onResize={(e: React.PointerEvent) => { e.stopPropagation(); const pt = toLocal(e); setResize({ id: n.id, sx: pt.x, sy: pt.y, w: n.w, h: n.h }); }}
-                send={p.sendTerminal} resize={p.resizeTerminal} subscribe={p.onTerminalData} />
+                send={p.sendTerminal} resize={p.resizeTerminal} subscribe={p.onTerminalData}
+                guard={n.sessionId ? guard?.sessions?.[n.sessionId] : undefined} guardMode={guard?.mode}
+                onSendNow={() => n.sessionId && guardAction(n.sessionId, 'release')} onCancelQueued={() => n.sessionId && guardAction(n.sessionId, 'cancel-queued')} />
             ) : (
               <ProjectNode key={n.id} node={n} project={projectOf(n.projectId)} connected={layout.links.filter((l) => l.to === n.id).map((l) => ({ role: l.role, agent: agentOf(nodeById(l.from)?.agentId)?.displayName }))}
-                tasks={state.tasks.filter((t) => t.projectId === n.projectId)} onDrag={(e: React.PointerEvent) => startDrag(e, n)} onContext={(e: React.MouseEvent) => onContextMenu(e, n.id)} onRemove={() => removeNode(n.id)} onInspect={() => n.projectId && p.onInspectProject(n.projectId)}
+                tasks={state.tasks.filter((t) => t.projectId === n.projectId)} turn={n.projectId ? guard?.projects?.[n.projectId] : undefined} onDrag={(e: React.PointerEvent) => startDrag(e, n)} onContext={(e: React.MouseEvent) => onContextMenu(e, n.id)} onRemove={() => removeNode(n.id)} onInspect={() => n.projectId && p.onInspectProject(n.projectId)}
                 onQa={() => n.projectId && api('/qa', 'POST', { projectId: n.projectId, title: `QA: ${projectOf(n.projectId)?.name} changes` }).then(() => p.flash('QA started')).catch((e) => p.flash(e.message))}
                 onChangeFolder={() => void changeFolder(n)}
                 onSetTest={(test: string) => n.projectId && void setTestCommand(n.projectId, test)} />
@@ -616,7 +672,7 @@ function AssignDialog({ node, agent, projects, connected, onCancel, onSubmit }: 
   );
 }
 
-function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, onAssign, onRemove, onStart, onStop, onPort, onResize, send, resize, subscribe }: any) {
+function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, onAssign, onRemove, onStart, onStop, onPort, onResize, send, resize, subscribe, guard, guardMode, onSendNow, onCancelQueued }: any) {
   const running = session && session.status !== 'exited';
   const isApi = agent?.provider?.type === 'api';
   const terminal = hasTerminal(agent);
@@ -628,12 +684,13 @@ function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, 
     setLine('');
   };
   return (
-    <div className={`node agent ${running ? 'live' : ''} ${missing ? 'missing' : ''}`} style={{ left: n.x, top: n.y, width: n.w, height: n.h }} onPointerDown={onDrag} onContextMenu={onContext}>
+    <div className={`node agent ${running ? 'live' : ''} ${missing ? 'missing' : ''} ${running && guard?.queued ? 'queued' : ''}`} style={{ left: n.x, top: n.y, width: n.w, height: n.h }} onPointerDown={onDrag} onContextMenu={onContext}>
       <div className="node-hdr">
         <b>{agent?.displayName ?? n.agentId}</b>
         <span className="muted">{agent?.provider?.name}</span>
         {roles.map((r: any, i: number) => <span key={i} className="pill" style={{ color: ROLE_COLOR[r.role] ?? undefined, borderColor: ROLE_COLOR[r.role] ?? undefined }}>{r.role}{r.project ? ` → ${r.project}` : ''}</span>)}
         <span className="spacer" />
+        {running && guardMode !== 'off' && guard?.busy && <span className="pill run" title={guard.turnFiles?.length ? `changed this turn:\n${guard.turnFiles.join('\n')}` : 'working on a prompt — other CLIs of this project wait'}>working{guard.turnFiles?.length ? ` · ${guard.turnFiles.length} file${guard.turnFiles.length === 1 ? '' : 's'}` : ''}</span>}
         {missing ? <span className="pill bad" title={`"${agent?.provider?.command}" not found on PATH — install it or remove this box`}>missing on this computer</span> : running ? <span className="pill ok">live · pid {session.pid}</span> : <span className="pill muted">{isApi ? (health?.authenticated ? (health.version ? `ready · ${String(health.version).slice(0, 18)}` : 'headless API') : 'API · key missing') : health?.version ? `installed · ${String(health.version).slice(0, 18)}` : 'idle'}</span>}
         <button className="x" title="Assign a task to this CLI" onClick={onAssign}>task…</button>
         {terminal && (running ? <button className="x" onClick={onStop}>stop</button> : <button className="primary" onClick={onStart} disabled={missing}>Start</button>)}
@@ -651,6 +708,13 @@ function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, 
           <div className="empty small">CLI session — press <b>Start</b> to launch <code>{agent?.provider?.command}</code> inside the connected project folder, or right-click → <b>Assign task…</b> for a headless job.</div>
         )}
       </div>
+      {running && guard?.queued && (
+        <div className="guard-queued">
+          <span>Queued — waits for <b>{guard.waitingFor?.length ? guard.waitingFor.join(', ') : 'its turn'}</b>. Your Enter is held and is sent when the project is free.</span>
+          <button className="primary" onClick={onSendNow} title="Send it now even though another CLI is working">Send now</button>
+          <button onClick={onCancelQueued} title="Drop the held Enter; the typed text stays in the CLI">Cancel</button>
+        </div>
+      )}
       {running && (
         <div className="node-input">
           <input value={line} placeholder={`send a line to ${agent?.displayName ?? 'the CLI'} (Enter)`} onChange={(e) => setLine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') sendLine(); }} />
@@ -679,7 +743,7 @@ function OrchestraDialog({ name, onCancel, onSubmit }: { name: string; onCancel:
   );
 }
 
-function ProjectNode({ node: n, project, connected, tasks, onDrag, onContext, onRemove, onInspect, onQa, onChangeFolder, onSetTest }: any) {
+function ProjectNode({ node: n, project, connected, tasks, turn, onDrag, onContext, onRemove, onInspect, onQa, onChangeFolder, onSetTest }: any) {
   const active = tasks.filter((t: any) => ['queued', 'running', 'testing'].includes(t.status)).length;
   const last = tasks[tasks.length - 1];
   return (
@@ -692,6 +756,7 @@ function ProjectNode({ node: n, project, connected, tasks, onDrag, onContext, on
             <input name="test" placeholder="npm test" title="Set the test command" />
           </form>
         )}
+        {turn?.active?.length > 0 && <span className="pill warn" title={`writing now: ${turn.active.map((a: any) => a.label).join(', ')}${turn.queue?.length ? `\nwaiting: ${turn.queue.map((q: any) => q.label).join(', ')}` : ''}`}>✎ {turn.active.map((a: any) => a.label).join(', ')}{turn.queue?.length ? ` · ${turn.queue.length} waiting` : ''}</span>}
         {active > 0 ? <span className="pill run">{active} running</span> : last ? <span className={`pill ${last.status === 'completed' ? 'ok' : last.status === 'failed' ? 'bad' : 'muted'}`}>{last.status}</span> : null}
       </div>
       <div className="project-actions">

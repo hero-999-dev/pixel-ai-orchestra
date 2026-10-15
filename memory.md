@@ -27,6 +27,7 @@ Read this before every change. Add to it whenever something non-obvious is learn
 - node-pty + `cmd.exe`: pass args as one raw string (`/d /s /c "…"`). Array args get re-escaped and quoted paths break.
 - Codex TUI needs `--no-daemon` here (its app-server install under `~/.codex/packages` fails with Access denied).
 - Mistral works without an API key through Vibe CLI (`vibe -p … --output text`); interactive Start runs `vibe`.
+- Edit guard: a CLI's turn = Enter submitted → 6 s without terminal output. Queue mode holds the Enter (not the typing) of other CLIs in the same project; headless Solo/QA/Orchestra wait via `acquireTask`. A CLI waiting on its own permission prompt looks idle.
 - The daemon binds `127.0.0.1` only. Never expose it.
 
 ## Product invariants (tests enforce; keep green)

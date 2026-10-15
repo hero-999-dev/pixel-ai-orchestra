@@ -8,3 +8,4 @@ export * from './fs/editApplier.ts';
 export * from './persistence/db.ts';
 export * from './secrets/secrets.ts';
 export * from './config/loadConfig.ts';
+export * from './terminal/editGuard.ts';
