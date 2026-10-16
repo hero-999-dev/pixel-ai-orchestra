@@ -210,3 +210,18 @@ DEMO 1: PASS
 |---|---|
 | `npm run typecheck` / `npx vitest run` / `npm run build:web` | clean / 73 (6 new in `profiles.test.ts`) / OK |
 | Dev daemon (port 7798, `ORCHESTRA_SIMULATE=1`, fresh home), `scratchpad/profiles_e2e.mjs` | first profile = `sample-backend` (config project) + alpha; new profile "Shop plan" shows only beta, bypass off, own empty canvas; first canvas kept; mind map saved/loaded per profile; `mindmap/send` solo → link got the root task id, task completed; send to another profile's project refused; back on the first profile: bypass on, links and other-profile tasks hidden; active profile cannot be deleted; rename + delete work. (Two checks failed only because the script expected alpha alone — the default config adds `sample-backend`) |
+
+### 2026-10-16/17 — Test Orchestra QA fixes (Session 11)
+
+| Check | Result |
+|---|---|
+| Mistral Vibe's report | typecheck clean, web build OK, 75 / 75 (2 new in `app.test.ts`: stopping one of two concurrent Solo runs; council stopped mid-round leaves no summary task) |
+| Re-run 2026-10-17 (Session 12) | `npm run typecheck` / `npx vitest run` / `npm run build:web`: clean / 75 / OK |
+
+### 2026-10-17 — build scripts + Electron 44.8.0 (Session 12)
+
+| Check | Result |
+|---|---|
+| New `daemon.mjs` under the installed Electron 44.7.0 (`ELECTRON_RUN_AS_NODE=1`, scratch home, port 7796) | `/api/state` flavor test, `terminals=pty`, UI 200 |
+| `npm run dist:win:test` (Electron 44.8.0) | installer built; `win-unpacked` layout matches the old install (app/, docs/ with root `*.md`, examples/, app-update.yml) |
+| `ORCHESTRA_SCREENSHOT` on `win-unpacked` and on the installed copy after the silent upgrade | canvas, profile "Orchestra", daemon connected, `terminals: pty`; one "Test Orchestra 0.1.0" uninstall entry |

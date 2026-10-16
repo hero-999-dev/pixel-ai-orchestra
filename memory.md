@@ -3,7 +3,7 @@
 Read this before every change. Add to it whenever something non-obvious is learned.
 
 ## Release / update checklist (every version bump)
-1. **Check Electron:** `npm view electron version` vs `node_modules/electron/package.json`. Upgrade the devDependency, re-run `node node_modules/electron/install.js`, re-test PTY + sqlite (Electron's bundled Node must be ≥ 22.13 for `node:sqlite`). Record the Electron version in `log.md`. Last checked **2026-10-12**: latest npm = installed = **44.7.0**.
+1. **Check Electron:** `npm view electron version` vs `node_modules/electron/package.json`. Upgrade the devDependency, re-run `node node_modules/electron/install.js`, re-test PTY + sqlite (Electron's bundled Node must be ≥ 22.13 for `node:sqlite`). Record the Electron version in `log.md`. Last checked **2026-10-17**: latest npm = installed = **44.8.0** (bundled Node 24.22.0).
 2. Check `node-pty` has prebuilds for the new Electron ABI (`npx electron-rebuild -f -w node-pty` must succeed without a compiler).
 3. Bump `version` in `package.json` (both flavours read it). Tag `v<version>`.
 4. `npm test` (all green) → `npm run demo` (DEMO 1: PASS) → `npm run dist:win` and `npm run dist:win:test`.
@@ -16,6 +16,8 @@ Read this before every change. Add to it whenever something non-obvious is learn
 - The daemon learns the flavour from `ORCHESTRA_FLAVOR`; the UI reads it from `/api/state.workspace.flavor` and applies `body[data-flavor=test]` styling.
 
 ## Runtime facts
+- Installers come from `tools/build/dist.mjs` (+ `bundle-daemon.mjs`). `.gitignore` ignores `/build/` only — a bare `build/` once hid `tools/build/` and the scripts were lost. appIds `dev.hero999.orchestra` / `dev.hero999.orchestra.test` are fixed: NSIS derives the uninstall GUID from them, so changing one installs a second copy instead of upgrading.
+- A silent upgrade (`Setup.exe /S /currentuser /D=<dir>`) removes files it does not know from the install folder; back up `Test Orchestra/Test-Orchestra-md` first.
 - npm ≥ 11 blocks install scripts: `npm approve-scripts esbuild node-pty electron` then `npm rebuild …`; `npm run setup` does it.
 - Electron binary is downloaded by `node node_modules/electron/install.js` (postinstall is blocked by the gate above).
 - node-pty on Windows: kill through `taskkill /T /F` (node-pty's own kill forks a console-list helper that fails under some hosts).
