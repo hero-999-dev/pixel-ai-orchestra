@@ -1,7 +1,7 @@
 {
   "name": "orchestra",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first AI workspace OS: multi-CLI orchestration, routing, quota-aware scheduling",
   "type": "module",
   "main": "apps/desktop/main.cjs",

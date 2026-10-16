@@ -69,7 +69,7 @@
 <div class="sitebar">
   <a class="back" href="index.html">← Downloads</a>
   <span class="name">AI ORCHESTRA WEB</span>
-  <span class="right">v0.1.0 · self-contained handover</span>
+  <span class="right">v0.2.0 · self-contained handover</span>
 </div>
 <div class="wrap">
 <nav>
@@ -85,8 +85,8 @@
 </nav>
 <main>
   <h1>AI Orchestra Web</h1>
-  <p class="lead">The long-form documentation site for <b>AI Orchestra</b> — a local-first AI workspace OS. Several AI CLIs and APIs run side by side across projects, delegate work through one orchestrator, are routed by role/cost/quota, and QA always goes through the <b>real test runner</b>. This page is self-contained. Download the Windows app from the <a href="index.html">v0.1.0 GitHub page</a>. Companions: <code>README.md</code>, <code>docs/ARCHITECTURE.md</code>, <code>log.md</code>, <code>test.md</code>, <code>memory.md</code>.</p>
-  <p><span class="pill ok">44 tests passing</span> <span class="pill ok">typecheck clean</span> <span class="pill ok">demo 1 passes offline</span> <span class="pill ok">Windows installers 0.1.0</span> <span class="pill run">phases 1–5 implemented</span> <span class="pill warn">phase 6 pending</span></p>
+  <p class="lead">The long-form documentation site for <b>AI Orchestra</b> — a local-first AI workspace OS. Several AI CLIs and APIs run side by side across projects, delegate work through one orchestrator, are routed by role/cost/quota, and QA always goes through the <b>real test runner</b>. This page is self-contained. Download the Windows app from the <a href="index.html">v0.2.0 GitHub page</a>. Companions: <code>README.md</code>, <code>docs/ARCHITECTURE.md</code>, <code>log.md</code>, <code>test.md</code>, <code>memory.md</code>.</p>
+  <p><span class="pill ok">75 tests passing</span> <span class="pill ok">typecheck clean</span> <span class="pill ok">demo 1 passes offline</span> <span class="pill ok">Windows installers 0.2.0</span> <span class="pill run">phases 1–5 implemented</span> <span class="pill warn">phase 6 pending</span></p>
 
   <h2 id="what">1. What it is, in one picture</h2>
   <div class="layer"><div class="t">HUMAN DEVELOPER</div><div class="boxes"><span class="box">cockpit UI (browser) — projects · terminals · tasks · council · quota · routing log</span><span class="box">Orchestra.exe launcher</span></div></div>
@@ -103,7 +103,7 @@
 
   <h2 id="run">2. Run it</h2>
   <div class="grid g2">
-    <div class="card"><h4>Windows installer (v0.1.0)</h4><p>Download from the <a href="index.html">GitHub page</a>: <code>Orchestra-Setup-0.1.0.exe</code> (daily driver) or <code>Test-Orchestra-Setup-0.1.0.exe</code> (amber test flavour with this page bundled). No Node install required. The packaged app runs the bundled daemon with Electron as Node and stores state in <code>%APPDATA%\Orchestra</code> or <code>%APPDATA%\Test Orchestra</code>.</p></div>
+    <div class="card"><h4>Windows installer (v0.2.0)</h4><p>Download from the <a href="index.html">GitHub page</a>: <code>Orchestra-Setup-0.2.0.exe</code> (daily driver) or <code>Test-Orchestra-Setup-0.2.0.exe</code> (amber test flavour with this page bundled). No Node install required. The packaged app runs the bundled daemon with Electron as Node and stores state in <code>%APPDATA%\Orchestra</code> or <code>%APPDATA%\Test Orchestra</code>.</p></div>
     <div class="card"><h4>From source</h4><pre>npm run setup         # fresh clone: install + native scripts + Electron + UI build
 npm run app           # desktop app          npm run app:sim / npm run app:test
 npm run dist:win      # Orchestra installer    npm run dist:win:test
@@ -118,7 +118,7 @@ npm run start:server  # daemon only, UI at http://localhost:7777 (browser fallba
     <div class="card"><h4>Connectors</h4><p>Drag a CLI's ● port onto a diamond, pick a role (Reasoning, Coding, Testing, Review, Shell or custom). The role label sits on the arrow; click it to change or remove. A CLI's first connection decides which folder its terminal starts in.</p></div>
   </div>
   <p class="mut">Persistence: <code>GET/POST /api/layout</code> → SQLite <code>kv</code> table. Classic view (sidebar + terminal grid) remains under the header toggle / View menu.</p>
-  <div class="callout info"><b>Installed here:</b> <code>claude</code> 2.1.282, <code>codex</code> 0.150.1, Cursor <code>agent</code> 2026.08.25. <b>Not present:</b> Mistral CLI/API key (set <code>MISTRAL_API_KEY</code>). Node 24, npm 11, no pnpm, no cargo. node-pty prebuilt binary works (ConPTY). Electron <b>44.7.0</b> (checked 2026-10-12 — matches latest npm).</div>
+  <div class="callout info"><b>Installed here:</b> <code>claude</code> 2.1.282, <code>codex</code> 0.150.1, Cursor <code>agent</code> 2026.08.25. <b>Not present:</b> Mistral CLI/API key (set <code>MISTRAL_API_KEY</code>). Node 24, npm 11, no pnpm, no cargo. node-pty prebuilt binary works (ConPTY). Electron <b>44.8.0</b> (checked 2026-10-17 — matches latest npm).</div>
 
   <h2 id="canvas">2b. Canvas — right-click, assign, chat</h2>
   <div class="grid g3">
@@ -137,10 +137,10 @@ npm run start:server  # daemon only, UI at http://localhost:7777 (browser fallba
   </ul>
   <p class="mut">So a machine that only has Claude + a shell shows only those as startable. Uninstall Codex on that machine and the Codex box corrects itself — no manual registry edit.</p>
 
-  <h2 id="flavours">2d. Two flavours (v0.1.0)</h2>
+  <h2 id="flavours">2d. Two flavours (v0.2.0)</h2>
   <div class="grid g2">
     <div class="card"><h4>Orchestra</h4><p>Product name <code>Orchestra</code>, cyan accent, full-colour logo, AppData <code>%APPDATA%\Orchestra</code>, app id <code>dev.hero999.orchestra</code>. This is the normal daily-use app you will keep shipping.</p></div>
-    <div class="card"><h4>Test Orchestra</h4><p>One-time 0.1.0 development build. Product name <code>Test Orchestra</code>, amber accent, faded logo (<code>assets/orchestra-test.*</code>), AppData <code>%APPDATA%\Test Orchestra</code>, app id <code>dev.hero999.orchestra.test</code>. Bundles this page plus <code>README.md</code>, <code>log.md</code>, <code>test.md</code>, <code>memory.md</code>, <code>docs/ARCHITECTURE.md</code> under <code>resources/docs</code> (Help → Open bundled docs). Install it beside the normal app on another computer without a clash.</p></div>
+    <div class="card"><h4>Test Orchestra</h4><p>Development build. Product name <code>Test Orchestra</code>, amber accent, faded logo (<code>assets/orchestra-test.*</code>), AppData <code>%APPDATA%\Test Orchestra</code>, app id <code>dev.hero999.orchestra.test</code>. Bundles this page plus <code>README.md</code>, <code>log.md</code>, <code>test.md</code>, <code>memory.md</code>, <code>docs/ARCHITECTURE.md</code> under <code>resources/docs</code> (Help → Open bundled docs). Install it beside the normal app on another computer without a clash.</p></div>
   </div>
   <p>Build: <code>npm run dist:win</code> / <code>npm run dist:win:test</code>. Dev: <code>electron . --test-flavor</code>. <code>ORCHESTRA_FLAVOR</code> is how the daemon and UI know which skin to use.</p>
 
@@ -154,7 +154,7 @@ npm run start:server  # daemon only, UI at http://localhost:7777 (browser fallba
   <tr><td>6</td><td>project relationship graph context, worktrees, conflict management, workflow editor</td><td><span class="pill warn">pending — model &amp; schema exist</span></td></tr>
   <tr><td>—</td><td>Electron desktop shell + canvas workspace (CLI boxes, project diamonds, role connectors, native folder picker, right-click, assign, in-box chat)</td><td><span class="pill ok">done</span></td></tr>
   <tr><td>—</td><td>CLI detection loop (startup + 60s + F5); missing CLIs marked unavailable and skipped by the router</td><td><span class="pill ok">done</span></td></tr>
-  <tr><td>—</td><td>Windows installers (electron-builder NSIS) — Orchestra + Test Orchestra 0.1.0, no Node required</td><td><span class="pill ok">done</span></td></tr></table>
+  <tr><td>—</td><td>Windows installers (electron-builder NSIS) — Orchestra + Test Orchestra 0.2.0, no Node required</td><td><span class="pill ok">done</span></td></tr></table>
 
   <h2 id="arch">4. Architecture</h2>
   <p>Three packages with a strict dependency direction: <b>core</b> (pure TypeScript, no I/O, deterministic, fully unit-testable) ← <b>runtime</b> (Node side effects) ← <b>providers</b> (adapters). <code>apps/server</code> wires them; <code>apps/web</code> only talks to the daemon.</p>
@@ -292,7 +292,7 @@ Changed test files:
 ├─ packages/ {core, runtime, providers}
 ├─ examples/sample-repo/          tiny Node project used by the demo
 ├─ tools/build/                   bundle-daemon.mjs · dist.mjs (electron-builder)
-└─ release/{normal,test}/         Orchestra-Setup-0.1.0.exe · Test-Orchestra-Setup-0.1.0.exe</pre>
+└─ release/{normal,test}/         Orchestra-Setup-0.2.0.exe · Test-Orchestra-Setup-0.2.0.exe</pre>
 
   <h2 id="interfaces">14. Core interfaces</h2>
   <pre>interface AgentAdapter {
@@ -412,7 +412,7 @@ quota_pools:
       <li>Never commit secrets; never require paid model calls in tests (<code>SimulatedAdapter</code> + <code>createHarness()</code>).</li>
     </ol>
   </div>
-  <p class="mut" style="margin-top:40px">AI Orchestra Web · updated 2026-10-12 for v0.1.0. Self-contained; no network resources. <a href="index.html">← back to downloads</a></p>
+  <p class="mut" style="margin-top:40px">AI Orchestra Web · updated 2026-10-17 for v0.2.0. Self-contained; no network resources. <a href="index.html">← back to downloads</a></p>
 </main>
 </div>
 </body>

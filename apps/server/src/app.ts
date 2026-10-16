@@ -376,7 +376,7 @@ export class App {
         simulate: this.simulate,
         terminalBackend: this.sessions.backend,
         flavor: process.env.ORCHESTRA_FLAVOR === 'test' ? 'test' : 'normal',
-        version: process.env.ORCHESTRA_VERSION ?? '0.1.0',
+        version: process.env.ORCHESTRA_VERSION ?? '0.2.0',
         home: process.env.ORCHESTRA_HOME ?? process.cwd(),
       },
       providerHealth: this.providerHealth,

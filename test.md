@@ -225,3 +225,15 @@ DEMO 1: PASS
 | New `daemon.mjs` under the installed Electron 44.7.0 (`ELECTRON_RUN_AS_NODE=1`, scratch home, port 7796) | `/api/state` flavor test, `terminals=pty`, UI 200 |
 | `npm run dist:win:test` (Electron 44.8.0) | installer built; `win-unpacked` layout matches the old install (app/, docs/ with root `*.md`, examples/, app-update.yml) |
 | `ORCHESTRA_SCREENSHOT` on `win-unpacked` and on the installed copy after the silent upgrade | canvas, profile "Orchestra", daemon connected, `terminals: pty`; one "Test Orchestra 0.1.0" uninstall entry |
+
+### 2026-10-17 — v0.2.0 release (Session 13)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` / `npx vitest run` / `npm run demo` | clean / 75 / `DEMO 1: PASS` |
+| Each `win-unpacked` daemon under its own Electron, empty home (ports 7801 normal, 7802 test) | version 0.2.0, right flavour, `terminals=pty`; health refresh finds claude, codex, mistral (Vibe), composer, grok, shell; new project + shell box → PowerShell prompt in the project folder; UI 200 |
+| Installed Test Orchestra after the silent upgrade, `ORCHESTRA_SCREENSHOT` | header "v0.2.0", profile and projects kept, daemon connected; one "Test Orchestra 0.2.0" uninstall entry |
+
+| When | Finding | Change |
+|---|---|---|
+| Smoke cleanup | daemons started with `ELECTRON_RUN_AS_NODE` carry the home only in env, so a kill by command line matching the home path missed them and the installer refused to run (app still open) | kill by the `win-unpacked` exe path |

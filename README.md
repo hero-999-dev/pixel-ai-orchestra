@@ -20,12 +20,14 @@ to add a node or assign a task; type into the box input bar to talk to a live CL
 Installed CLIs are detected on launch and every 60s — uninstall one and the box
 marks itself `missing on this computer`.
 
-### Download v0.1.0 (Windows)
+### Download v0.2.0 (Windows)
 
 | Flavour | Installer | What it is |
 |---|---|---|
-| **Orchestra** | [`Orchestra-Setup-0.1.0.exe`](https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.1.0/Orchestra-Setup-0.1.0.exe) | Daily driver. Cyan theme. Data in `%APPDATA%\Orchestra`. |
-| **Test Orchestra** | [`Test-Orchestra-Setup-0.1.0.exe`](https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.1.0/Test-Orchestra-Setup-0.1.0.exe) | One-time 0.1.0 test build. Amber theme, faded logo, all current markdown bundled. Data in `%APPDATA%\Test Orchestra`. Safe to install beside the normal app. |
+| **Orchestra** | [`Orchestra-Setup-0.2.0.exe`](https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.2.0/Orchestra-Setup-0.2.0.exe) | Daily driver. Cyan theme. Data in `%APPDATA%\Orchestra`. |
+| **Test Orchestra** | [`Test-Orchestra-Setup-0.2.0.exe`](https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.2.0/Test-Orchestra-Setup-0.2.0.exe) | Test build. Amber theme, faded logo, all current markdown bundled. Data in `%APPDATA%\Test Orchestra`. Safe to install beside the normal app. |
+
+What's new in 0.2.0: profiles (a separate canvas per plan) with a mind map whose branches can be sent to agents, the build → test → report relay (Claude builds and briefs, Mistral tests, Codex observes), the edit guard that keeps CLIs in one project from writing at once, bypass permissions, and a Stop that ends only the task you stopped. Electron 44.8.0.
 
 GitHub download page: [`docs/index.html`](docs/index.html). Local copies after `npm run dist:win` / `npm run dist:win:test` live under `release/normal/` and `release/test/`.
 
@@ -36,7 +38,7 @@ From source: `npm run setup` then `npm run app` (or `npm run app:test` / `npm ru
 
 | File | Purpose |
 |---|---|
-| [`docs/index.html`](docs/index.html) | Public GitHub download page for v0.1.0 (both flavours). |
+| [`docs/index.html`](docs/index.html) | Public GitHub download page for v0.2.0 (both flavours). |
 | [`docs/handover.html`](docs/handover.html) | **AI Orchestra Web** — self-contained visual handover (architecture, routing, quota, QA, API, canvas, flavours, checklist). |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Design spec: the 15 deliverables from the brief. |
 | [`memory.md`](memory.md) | App-development memory: Electron check on every bump, flavours, runtime facts. |
@@ -112,5 +114,5 @@ choices still respect exhausted pools and permission rules.
 Phases 1–5 of the brief are implemented as working vertical slices (terminals,
 adapters, tasks, bus, QA escalation, quota pools, routing explanations, council).
 The desktop shell, canvas workspace, CLI detection loop, and Windows installers
-(Orchestra + Test Orchestra 0.1.0) are in place. Phase 6 (project relationship
+(Orchestra + Test Orchestra 0.2.0) are in place. Phase 6 (project relationship
 context, worktrees, conflict management, workflow editor) is the next product step.

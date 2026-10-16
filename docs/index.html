@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>AI Orchestra — download v0.1.0</title>
-<meta name="description" content="Local-first multi-agent development OS. Download Orchestra 0.1.0 for Windows — canvas of live AI CLIs, quota-aware routing, real test-runner QA." />
+<title>AI Orchestra — download v0.2.0</title>
+<meta name="description" content="Local-first multi-agent development OS. Download Orchestra 0.2.0 for Windows — canvas of live AI CLIs, quota-aware routing, real test-runner QA." />
 <link rel="icon" href="orchestra.png" />
 <style>
   :root {
@@ -114,20 +114,20 @@
 
     <div class="hero">
       <div>
-        <div class="kicker">LOCAL-FIRST · WINDOWS · v0.1.0</div>
+        <div class="kicker">LOCAL-FIRST · WINDOWS · v0.2.0</div>
         <h1>One desk for<br>every <em>AI CLI</em>.</h1>
         <p class="lead">Orchestra is a desktop workspace OS: live Claude / Codex / Cursor / shell sessions on a canvas, connected to project folders, routed by role, cost and quota. QA is decided by the real test runner — never by a model claiming “it passed”.</p>
         <div class="cta">
-          <a class="btn primary" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.1.0/Orchestra-Setup-0.1.0.exe">Download Orchestra 0.1.0</a>
+          <a class="btn primary" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.2.0/Orchestra-Setup-0.2.0.exe">Download Orchestra 0.2.0</a>
           <a class="btn ghost" href="handover.html">Open AI Orchestra Web →</a>
         </div>
-        <p class="ver">Windows NSIS installer · Electron 44.7.0 · no Node required on the target machine</p>
+        <p class="ver">Windows NSIS installer · Electron 44.8.0 · no Node required on the target machine</p>
       </div>
       <div class="stage" aria-hidden="true">
         <svg viewBox="0 0 640 400">
           <rect x="8" y="8" width="624" height="384" rx="14" fill="#0b0e14" stroke="#273149"/>
           <text x="28" y="36" fill="#7dd3fc" font-size="13" font-weight="700" letter-spacing="2">ORCHESTRA</text>
-          <text x="128" y="36" fill="#8b96ad" font-size="11">canvas · v0.1.0</text>
+          <text x="128" y="36" fill="#8b96ad" font-size="11">canvas · v0.2.0</text>
           <rect x="28" y="58" width="210" height="118" rx="8" fill="#111622" stroke="#34d399" stroke-width="2"/>
           <text x="42" y="82" fill="#e6edf7" font-size="13" font-weight="700">Claude</text>
           <text x="92" y="82" fill="#8b96ad" font-size="11">live · pid 4412</text>
@@ -156,7 +156,7 @@
     </div>
 
     <section id="download">
-      <h2>Install v0.1.0</h2>
+      <h2>Install v0.2.0</h2>
       <p class="sub">Two Windows flavours. They use different product names, icons, colours and AppData folders, so both can sit on the same machine.</p>
       <div class="grid g2">
         <article class="card normal">
@@ -168,25 +168,25 @@
             <span class="pill">Windows x64</span>
           </div>
           <div class="dl">
-            <a class="btn primary" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.1.0/Orchestra-Setup-0.1.0.exe">Orchestra-Setup-0.1.0.exe</a>
-            <a class="btn ghost" href="../release/normal/Orchestra-Setup-0.1.0.exe">open local build</a>
+            <a class="btn primary" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.2.0/Orchestra-Setup-0.2.0.exe">Orchestra-Setup-0.2.0.exe</a>
+            <a class="btn ghost" href="../release/normal/Orchestra-Setup-0.2.0.exe">open local build</a>
           </div>
         </article>
         <article class="card test">
           <h3>Test Orchestra</h3>
-          <p>One-time 0.1.0 development build. Amber theme, faded logo, title <b>Test Orchestra</b>, and every current markdown / handover file bundled under Help. Use this on the other computer while you keep shipping the normal app.</p>
+          <p>Development build. Amber theme, faded logo, title <b>Test Orchestra</b>, and every current markdown / handover file bundled under Help. Use this on the other computer while you keep shipping the normal app.</p>
           <div class="meta">
-            <span class="pill warn">test flavour · 0.1.0 only</span>
+            <span class="pill warn">test flavour</span>
             <span class="pill">bundled docs</span>
             <span class="pill">separate AppData</span>
           </div>
           <div class="dl">
-            <a class="btn amber" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.1.0/Test-Orchestra-Setup-0.1.0.exe">Test-Orchestra-Setup-0.1.0.exe</a>
-            <a class="btn ghost" href="../release/test/Test-Orchestra-Setup-0.1.0.exe">open local build</a>
+            <a class="btn amber" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.2.0/Test-Orchestra-Setup-0.2.0.exe">Test-Orchestra-Setup-0.2.0.exe</a>
+            <a class="btn ghost" href="../release/test/Test-Orchestra-Setup-0.2.0.exe">open local build</a>
           </div>
         </article>
       </div>
-      <p class="sub" style="margin-top:16px">If you cloned the repo, the same installers are already on disk at <code>release/normal/</code> and <code>release/test/</code>. After a GitHub upload, the buttons above point at the <code>v0.1.0</code> release assets.</p>
+      <p class="sub" style="margin-top:16px">If you cloned the repo, the same installers are already on disk at <code>release/normal/</code> and <code>release/test/</code>. After a GitHub upload, the buttons above point at the <code>v0.2.0</code> release assets.</p>
     </section>
 
     <section id="features">
@@ -199,6 +199,9 @@
         <div class="card"><h3>Detects what you installed</h3><p>On launch (and every 60s, or F5) Orchestra probes PATH. Missing CLIs show “missing on this computer” and cannot be started. Reinstall and they come back.</p></div>
         <div class="card"><h3>Role connectors</h3><p>Drag a CLI’s ● port onto a project diamond and tag it Reasoning, Coding, Testing, Review or Shell. Layout persists in local SQLite.</p></div>
         <div class="card"><h3>Explainable routing</h3><p>Mistral-first QA (2 attempts) against the real test runner, then Composer or Claude. Grok stays a protected reasoning reserve on the shared Cursor pool.</p></div>
+        <div class="card"><h3>Profiles + mind map <span class="pill ok">0.2.0</span></h3><p>Each profile is its own canvas. Plan in a mind map, then right-click a branch and send it to an agent or a workflow; its status shows on the branch.</p></div>
+        <div class="card"><h3>Build → test → report <span class="pill ok">0.2.0</span></h3><p>Claude builds and writes a brief, Mistral tests it, Codex watches read-only, and Claude reports back. Stop ends only the task you stopped.</p></div>
+        <div class="card"><h3>Edit guard <span class="pill ok">0.2.0</span></h3><p>CLIs working in the same project take turns: a second CLI's Enter waits until the first one goes quiet, or you warn only and see the clashing files.</p></div>
       </div>
     </section>
 
@@ -221,7 +224,7 @@
     </section>
 
     <footer>
-      <div>AI Orchestra v0.1.0 · Electron 44.7.0 · loopback daemon only</div>
+      <div>AI Orchestra v0.2.0 · Electron 44.8.0 · loopback daemon only</div>
       <div>
         <a href="handover.html">AI Orchestra Web</a> ·
         <a href="ARCHITECTURE.md">Architecture</a> ·

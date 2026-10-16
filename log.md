@@ -239,3 +239,18 @@ Mistral Vibe implemented the fixes; GPT reviewed the diffs over three rounds. We
 | 5 | Test installer | `npm run dist:win:test` → `release/test/Test-Orchestra-Setup-0.1.0.exe` (~110 MB). Installed silently over the existing copy (`/S /currentuser /D=…`): same uninstall entry, Electron 44.8.0, app opens with the user's profile. The upgrade deletes unknown files in the install folder — `Test-Orchestra-md` was backed up and restored |
 
 Version stays 0.1.0. Normal `Orchestra` (Program Files) not rebuilt or touched.
+
+## Session 13 — 2026-10-17 · v0.2.0 release
+
+### Prompt 13
+> sürümü yükselt paylaş
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Version | 0.1.0 → **0.2.0** in every `package.json` and the daemon's fallback; tag `v0.2.0` |
+| 2 | Electron | npm latest = installed = 44.8.0 |
+| 3 | Checks | typecheck clean, 75 / 75, `DEMO 1: PASS` |
+| 4 | Installers | `release/normal/Orchestra-Setup-0.2.0.exe`, `release/test/Test-Orchestra-Setup-0.2.0.exe` (~110 MB each) |
+| 5 | Docs | README "What's new in 0.2.0" + links; `docs/index.html` links, three 0.2.0 feature cards, Electron 44.8.0, Test flavour no longer "0.1.0 only"; `docs/handover.html` version, 75 tests, Electron date |
+| 6 | Release | GitHub release `v0.2.0` with both installers (like v0.1.0) |
+| 7 | This PC | Test Orchestra upgraded to 0.2.0 in place (`Test-Orchestra-md` restored after the upgrade). Normal Orchestra in Program Files left on 0.1.0 |
