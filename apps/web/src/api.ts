@@ -64,10 +64,21 @@ export function useOrchestra() {
   const wsRef = useRef<WebSocket | null>(null);
   const termListeners = useRef(new Map<string, Set<(d: string) => void>>());
   const refreshTimer = useRef<number | undefined>(undefined);
+  const refreshDeadline = useRef<number | undefined>(undefined);
 
-  const refresh = () => {
+  // Debounced /state fetch. A steady event stream can never postpone it past 400 ms
+  // (an unbounded debounce could starve the update indefinitely).
+  const flushRefresh = () => {
     window.clearTimeout(refreshTimer.current);
-    refreshTimer.current = window.setTimeout(() => api<State>('/state').then(setState).catch(() => {}), 150);
+    refreshTimer.current = undefined;
+    window.clearTimeout(refreshDeadline.current);
+    refreshDeadline.current = undefined;
+    api<State>('/state').then(setState).catch(() => {});
+  };
+  const refresh = () => {
+    if (refreshDeadline.current === undefined) refreshDeadline.current = window.setTimeout(flushRefresh, 400);
+    window.clearTimeout(refreshTimer.current);
+    refreshTimer.current = window.setTimeout(flushRefresh, 150);
   };
 
   useEffect(() => {
@@ -88,11 +99,12 @@ export function useOrchestra() {
           return;
         }
         setEvents((prev) => [...prev.slice(-1500), e]);
-        if (e.type !== 'task.updated' || true) refresh();
+        refresh();
       };
     };
     connect();
-    api<AnyEvent[]>('/events?limit=300').then((past) => setEvents(past.filter((e) => e.type !== 'terminal.data'))).catch(() => {});
+    // the events tab hides task.updated noise, so fetch more raw events to keep ~400 visible
+    api<AnyEvent[]>('/events?limit=1000').then((past) => setEvents(past.filter((e) => e.type !== 'terminal.data'))).catch(() => {});
     return () => {
       closed = true;
       wsRef.current?.close();

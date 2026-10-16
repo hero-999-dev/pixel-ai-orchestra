@@ -15,6 +15,8 @@ export interface AskAgentOptions {
   justification?: ReserveJustification[];
   guard?: BudgetGuard;
   signal?: AbortSignal;
+  /** Called with the task id as soon as it exists. */
+  onRoot?: (taskId: string) => void;
 }
 
 export interface AskAgentResult {
@@ -37,6 +39,7 @@ export async function askAgent(deps: OrchestrationDeps, opts: AskAgentOptions): 
     files: opts.files,
     description: opts.question,
   });
+  opts.onRoot?.(task.id);
   deps.bus.emit('agent.message', {
     from: opts.fromAgentId,
     to: opts.toAgentId,

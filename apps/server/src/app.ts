@@ -80,7 +80,7 @@ export class App {
   readonly deps: OrchestrationDeps;
   readonly config: WorkspaceConfig;
   projects: Project[];
-  private runs = new Map<string, { controller: AbortController; guard: BudgetGuard; kind: string }>();
+  private runs = new Map<string, { controller: AbortController; guard: BudgetGuard; kind: string; rootTaskId?: string }>();
   private watcher?: NodeJS.Timeout;
   private lastChanged = new Map<string, string>();
   private quiet = new Map<string, number>();
@@ -390,7 +390,7 @@ export class App {
       workflows: this.config.workflows,
       qaPolicy: this.config.qaPolicy,
       limits: this.config.limits,
-      runs: [...this.runs.entries()].map(([id, r]) => ({ taskId: id, kind: r.kind, calls: r.guard.calls })),
+      runs: [...this.runs.entries()].map(([, r]) => ({ taskId: r.rootTaskId, kind: r.kind, calls: r.guard.calls })),
       editGuard: this.editGuard.snapshot(),
       bypassPermissions: this.bypassPermissions,
       profiles: this.profilesState(),
@@ -425,7 +425,17 @@ export class App {
     const guard = new BudgetGuard(this.config.limits);
     const key = uuidGen();
     this.runs.set(key, { controller, guard, kind });
-    return { key, controller, guard, done: () => this.runs.delete(key) };
+    return {
+      key,
+      controller,
+      guard,
+      /** Ties the run to its root task so stopping one task cannot abort another task's run. */
+      onRoot: (taskId: string) => {
+        const r = this.runs.get(key);
+        if (r) r.rootTaskId = taskId;
+      },
+      done: () => this.runs.delete(key),
+    };
   }
 
   /** Runs a headless task once no CLI session or other task is writing to the project. */
@@ -451,6 +461,7 @@ export class App {
         guard: run.guard,
         signal: run.controller.signal,
         mode: 'solo',
+        onRoot: run.onRoot,
       }));
     } finally {
       run.done();
@@ -464,10 +475,10 @@ export class App {
     try {
       if (wf.mode === 'relay') {
         return await this.exclusive(input.projectId, `Relay: ${input.request.slice(0, 40)}`, run, () =>
-          runRelay(this.deps, { projectId: input.projectId, request: input.request, builder: wf.builder ?? wf.lead, tester: wf.tester, observer: wf.observer, workflowId: wf.id, guard: run.guard, signal: run.controller.signal, onRoot: input.onRoot }),
+          runRelay(this.deps, { projectId: input.projectId, request: input.request, builder: wf.builder ?? wf.lead, tester: wf.tester, observer: wf.observer, workflowId: wf.id, guard: run.guard, signal: run.controller.signal, onRoot: (id: string) => { run.onRoot(id); input.onRoot?.(id); } }),
         );
       }
-      return await this.exclusive(input.projectId, `Orchestra: ${input.request.slice(0, 40)}`, run, () => runOrchestra(this.deps, { projectId: input.projectId, request: input.request, workflow: wf, override: input.force ? { forceAgentId: input.force } : undefined, skipQa: input.skipQa, noEscalate: input.noEscalate, guard: run.guard, signal: run.controller.signal, onRoot: input.onRoot }));
+      return await this.exclusive(input.projectId, `Orchestra: ${input.request.slice(0, 40)}`, run, () => runOrchestra(this.deps, { projectId: input.projectId, request: input.request, workflow: wf, override: input.force ? { forceAgentId: input.force } : undefined, skipQa: input.skipQa, noEscalate: input.noEscalate, guard: run.guard, signal: run.controller.signal, onRoot: (id: string) => { run.onRoot(id); input.onRoot?.(id); } }));
     } finally {
       run.done();
     }
@@ -477,7 +488,7 @@ export class App {
     const wf = input.workflow ? this.config.workflows[input.workflow] : undefined;
     const run = this.track('council');
     try {
-      return await runCouncil(this.deps, { projectId: input.projectId, topic: input.topic, participants: input.participants ?? wf?.participants ?? ['architect', 'coder'], limits: { maxRounds: input.maxRounds ?? wf?.maxRounds, requireConsensus: wf?.requireConsensus }, guard: run.guard, signal: run.controller.signal });
+      return await runCouncil(this.deps, { projectId: input.projectId, topic: input.topic, participants: input.participants ?? wf?.participants ?? ['architect', 'coder'], limits: { maxRounds: input.maxRounds ?? wf?.maxRounds, requireConsensus: wf?.requireConsensus }, guard: run.guard, signal: run.controller.signal, onRoot: run.onRoot });
     } finally {
       run.done();
     }
@@ -488,7 +499,7 @@ export class App {
     try {
       const def = this.registry.agent(input.to);
       const justification = input.justification ?? (def.reserveAgent ? (['user_requested'] as ReserveJustification[]) : undefined);
-      return await askAgent(this.deps, { fromAgentId: input.from ?? 'user', toAgentId: input.to, projectId: input.projectId, question: input.question, justification, files: input.files, guard: run.guard, signal: run.controller.signal });
+      return await askAgent(this.deps, { fromAgentId: input.from ?? 'user', toAgentId: input.to, projectId: input.projectId, question: input.question, justification, files: input.files, guard: run.guard, signal: run.controller.signal, onRoot: run.onRoot });
     } finally {
       run.done();
     }
@@ -501,6 +512,7 @@ export class App {
       const project = this.project(input.projectId);
       const kind = input.kind ?? 'implement_feature';
       const task = this.tasks.create({ title: input.request.slice(0, 80), projectId: project.id, kind, mode: 'solo', description: input.request });
+      run.onRoot(task.id);
       input.onRoot?.(task.id);
       const override: RoutingOverride | undefined = input.force ? { forceAgentId: input.force } : undefined;
       const decision = this.router.route({ taskId: task.id, kind, override, justification: input.force ? ['user_requested'] : undefined });
@@ -545,8 +557,42 @@ export class App {
 
   stopTask(taskId: string) {
     const task = this.tasks.get(taskId);
-    const ids = new Set([taskId, ...this.tasks.list({ parentTaskId: taskId }).map((t) => t.id)]);
-    for (const r of this.runs.values()) r.controller.abort(); // runs are not keyed by task; abort conservatively
+    const all = this.tasks.list();
+    // the stopped subtree
+    const ids = new Set([taskId]);
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const t of all) {
+        if (t.parentTaskId && ids.has(t.parentTaskId) && !ids.has(t.id)) {
+          ids.add(t.id);
+          grew = true;
+        }
+      }
+    }
+    // ancestors: stopping a stage also stops the workflow that owns it
+    const byId = new Map(all.map((t) => [t.id, t] as const));
+    const owners = new Set<string>();
+    for (let p = byId.get(taskId)?.parentTaskId; p && !owners.has(p); p = byId.get(p)?.parentTaskId) owners.add(p);
+    const treeOf = (rootId: string) => {
+      const set = new Set<string>([rootId]);
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const t of all) {
+          if (t.parentTaskId && set.has(t.parentTaskId) && !set.has(t.id)) {
+            set.add(t.id);
+            grew = true;
+          }
+        }
+      }
+      return set;
+    };
+    const abortedRoots = new Set<string>();
+    for (const r of this.runs.values()) if (r.rootTaskId && (ids.has(r.rootTaskId) || owners.has(r.rootTaskId))) {
+      r.controller.abort();
+      abortedRoots.add(r.rootTaskId);
+    }
+    // the aborted run's own tree goes to cancelled too, so no sibling hangs 'running' forever
+    for (const rootId of abortedRoots) for (const id of treeOf(rootId)) ids.add(id);
     for (const id of ids) {
       const t = this.tasks.get(id);
       if (!['completed', 'failed', 'cancelled'].includes(t.status)) this.tasks.cancel(id);

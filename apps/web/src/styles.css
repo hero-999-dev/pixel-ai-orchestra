@@ -70,6 +70,8 @@ body.resizing-rows .xterm { pointer-events: none; }
 .bottom-body { flex: 1; overflow: auto; min-height: 0; min-width: 0; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); height: 100%; }
 .tasklist { overflow: auto; border-right: 1px solid var(--line); min-width: 0; }
+.tgroup { margin-left: 18px; border-left: 1px solid var(--line); padding-left: 8px; }
+.tgroup .trow { border-bottom: 1px dashed var(--line); }
 .trow { display: grid; grid-template-columns: 60px minmax(0, 1fr) minmax(0, 150px) auto auto auto auto; gap: 8px; align-items: center; padding: 5px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .trow.sel, .trow:hover { background: var(--bg3); }
 .tid { color: var(--muted); font-family: monospace; }

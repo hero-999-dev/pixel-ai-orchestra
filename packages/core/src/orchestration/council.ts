@@ -16,6 +16,8 @@ export interface CouncilOptions {
   guard?: BudgetGuard;
   /** Called after each round; return false to stop (user interrupt). */
   onRound?: (round: number, messages: CouncilMessage[]) => boolean | Promise<boolean>;
+  /** Called with the root task id as soon as it exists. */
+  onRoot?: (taskId: string) => void;
 }
 
 const CONSENSUS_MARKER = /\[(CONSENSUS|AGREE)\]/i;
@@ -47,6 +49,7 @@ export async function runCouncil(deps: OrchestrationDeps, opts: CouncilOptions):
     startedAt: deps.clock.now(),
   };
   const root = deps.tasks.create({ title: `Council: ${opts.topic.slice(0, 70)}`, projectId: project.id, kind: 'reasoning', mode: 'council', description: opts.topic, thread: `council:${council.id}` });
+  opts.onRoot?.(root.id);
   deps.tasks.transition(root.id, 'running');
   deps.bus.emit('council.started', { councilId: council.id, topic: opts.topic, participants: opts.participants });
 
@@ -115,19 +118,24 @@ export async function runCouncil(deps: OrchestrationDeps, opts: CouncilOptions):
 
   // Summary by the summarizer (best effort; falls back to a mechanical digest)
   try {
-    const summarizer = opts.summarizer ?? opts.participants[0];
-    const task = deps.tasks.create({ title: `Council summary: ${opts.topic.slice(0, 50)}`, projectId: project.id, kind: 'review', mode: 'council', parentTaskId: root.id, thread: root.thread });
-    const decision = deps.router.route({ taskId: task.id, kind: 'review', candidates: [summarizer], justification: deps.registry.agent(summarizer).reserveAgent ? ['user_requested'] : undefined });
-    deps.tasks.recordRouting(task.id, decision);
-    if (decision.selectedAgentId && transcript.length) {
-      deps.tasks.assign(task.id, summarizer);
-      const ctx = await deps.context.buildTaskContext(project, { instructions: 'Summarize the council. Do not edit files.' });
-      const outcome = await executeAttempt(deps, { task, agentId: summarizer, project, ctx, description: buildSummaryPrompt(opts.topic, transcript), writeScope: [], guard, signal: opts.signal });
-      council.summary = parseSummary(outcome.result.answer ?? outcome.result.summary) ?? mechanicalSummary(transcript);
-      deps.tasks.complete(task.id, council.summary.decision);
-    } else {
+    if (opts.signal?.aborted) {
+      // stopped by the user: create no further tasks and call no agents; digest only
       council.summary = mechanicalSummary(transcript);
-      deps.tasks.fail(task.id, 'summarizer unavailable; mechanical summary used');
+    } else {
+      const summarizer = opts.summarizer ?? opts.participants[0];
+      const task = deps.tasks.create({ title: `Council summary: ${opts.topic.slice(0, 50)}`, projectId: project.id, kind: 'review', mode: 'council', parentTaskId: root.id, thread: root.thread });
+      const decision = deps.router.route({ taskId: task.id, kind: 'review', candidates: [summarizer], justification: deps.registry.agent(summarizer).reserveAgent ? ['user_requested'] : undefined });
+      deps.tasks.recordRouting(task.id, decision);
+      if (decision.selectedAgentId && transcript.length) {
+        deps.tasks.assign(task.id, summarizer);
+        const ctx = await deps.context.buildTaskContext(project, { instructions: 'Summarize the council. Do not edit files.' });
+        const outcome = await executeAttempt(deps, { task, agentId: summarizer, project, ctx, description: buildSummaryPrompt(opts.topic, transcript), writeScope: [], guard, signal: opts.signal });
+        council.summary = parseSummary(outcome.result.answer ?? outcome.result.summary) ?? mechanicalSummary(transcript);
+        deps.tasks.complete(task.id, council.summary.decision);
+      } else {
+        council.summary = mechanicalSummary(transcript);
+        deps.tasks.fail(task.id, 'summarizer unavailable; mechanical summary used');
+      }
     }
   } catch {
     council.summary = mechanicalSummary(transcript);

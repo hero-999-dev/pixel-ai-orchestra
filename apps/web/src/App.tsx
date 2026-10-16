@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, useOrchestra, type AnyEvent } from './api.ts';
 import { Canvas } from './Canvas.tsx';
 import { MindMap } from './MindMap.tsx';
@@ -422,33 +422,65 @@ function Permissions({ state, run }: { state: any; run: (fn: () => Promise<any>,
 // ---------------------------------------------------------------- tasks
 
 function TaskList({ tasks, state, selected, onSelect, onCancel }: { tasks: any[]; state: any; selected?: string; onSelect: (id: string) => void; onCancel: (id: string) => void }) {
+  // group child tasks under their parent so a multi-stage run reads as one flow
+  const childrenOf = new Map<string, any[]>();
+  const roots: any[] = [];
+  for (const t of tasks) {
+    if (t.parentTaskId && tasks.some((p) => p.id === t.parentTaskId)) childrenOf.set(t.parentTaskId, [...(childrenOf.get(t.parentTaskId) ?? []), t]);
+    else roots.push(t); // roots, plus orphans whose parent is outside the current filter
+  }
   return (
     <div className="tasklist">
       {tasks.length === 0 && <div className="empty">No tasks yet.</div>}
-      {tasks.map((t) => (
-        <div key={t.id} className={`trow ${t.id === selected ? 'sel' : ''}`} onClick={() => onSelect(t.id)}>
-          <span className="tid">#{t.id.slice(0, 6)}</span>
-          <span className="ttl">
-            {t.parentTaskId ? '↳ ' : ''}
-            {t.title}
-          </span>
-          <span className="agent">{t.assignedAgentId ? agentLabel(state, t.assignedAgentId) : '—'}</span>
-          <span className={`pill ${STATUS_CLASS[t.status] ?? ''}`}>{t.status.toUpperCase()}</span>
-          {t.testStatus && <span className={`pill ${t.testStatus === 'passed' ? 'ok' : t.testStatus === 'failed' ? 'bad' : 'muted'}`}>tests {t.testStatus}</span>}
-          {t.escalations?.length > 0 && <span className="pill warn">escalated</span>}
-          {!['completed', 'failed', 'cancelled'].includes(t.status) && (
-            <button
-              className="x"
-              onClick={(e) => {
-                e.stopPropagation();
-                onCancel(t.id);
-              }}
-            >
-              stop
-            </button>
-          )}
-        </div>
-      ))}
+      {roots.map((t) => {
+        const kids = (childrenOf.get(t.id) ?? []).slice().sort((a, b) => a.createdAt - b.createdAt);
+        const done = kids.filter((k) => ['completed', 'failed', 'cancelled'].includes(k.status)).length;
+        return (
+          <div key={t.id}>
+            <TaskRow task={t} state={state} selected={selected} onSelect={onSelect} onCancel={onCancel}>
+              {kids.length > 0 && (
+                <span className="pill muted" title={`${done} of ${kids.length} steps finished`}>
+                  {done}/{kids.length} steps
+                </span>
+              )}
+            </TaskRow>
+            {kids.map((k) => (
+              <div className="tgroup" key={k.id}>
+                <TaskRow task={k} state={state} selected={selected} onSelect={onSelect} onCancel={onCancel} />
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TaskRow({ task, state, selected, onSelect, onCancel, children }: { task: any; state: any; selected?: string; onSelect: (id: string) => void; onCancel: (id: string) => void; children?: ReactNode }) {
+  const t = task;
+  return (
+    <div className={`trow ${t.id === selected ? 'sel' : ''}`} onClick={() => onSelect(t.id)}>
+      <span className="tid">#{t.id.slice(0, 6)}</span>
+      <span className="ttl">
+        {t.parentTaskId ? '↳ ' : ''}
+        {t.title}
+      </span>
+      <span className="agent">{t.assignedAgentId ? agentLabel(state, t.assignedAgentId) : '—'}</span>
+      <span className={`pill ${STATUS_CLASS[t.status] ?? ''}`}>{t.status.toUpperCase()}</span>
+      {t.testStatus && <span className={`pill ${t.testStatus === 'passed' ? 'ok' : t.testStatus === 'failed' ? 'bad' : 'muted'}`}>tests {t.testStatus}</span>}
+      {t.escalations?.length > 0 && <span className="pill warn">escalated</span>}
+      {children}
+      {!['completed', 'failed', 'cancelled'].includes(t.status) && (
+        <button
+          className="x"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCancel(t.id);
+          }}
+        >
+          stop
+        </button>
+      )}
     </div>
   );
 }

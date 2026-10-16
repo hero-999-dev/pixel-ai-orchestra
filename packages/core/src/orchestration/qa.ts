@@ -20,6 +20,8 @@ export interface QaOptions {
   signal?: AbortSignal;
   thread?: string;
   mode?: Task['mode'];
+  /** Called with the root task id as soon as it exists (lets the caller abort just this run). */
+  onRoot?: (taskId: string) => void;
 }
 
 export interface QaReport {
@@ -52,6 +54,7 @@ export async function runQaWorkflow(deps: OrchestrationDeps, opts: QaOptions): P
     thread: opts.thread,
     files: opts.hintFiles ?? [],
   });
+  opts.onRoot?.(task.id);
   const report: QaReport = { taskId: task.id, status: 'failed', attempts: [], changedTestFiles: [], lines: [] };
   const testScope = ['tests/**', 'test/**', '__tests__/**', 'spec/**', '**/*.test.*', '**/*.spec.*', '**/test_*.py', '**/*_test.*'];
 

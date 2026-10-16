@@ -165,6 +165,11 @@ export class TaskService {
 
   complete(id: string, summary: string) {
     const task = this.get(id);
+    if (task.status === 'cancelled') {
+      task.notes.push(`ignored (task cancelled): ${summary}`);
+      this.touch(task);
+      return;
+    }
     if (task.status !== 'completed') {
       if (task.status === 'queued') this.transition(id, 'running');
       this.transition(id, 'completed');
@@ -176,6 +181,12 @@ export class TaskService {
 
   fail(id: string, reason: string) {
     const task = this.get(id);
+    if (task.status === 'cancelled') {
+      // a stopped task stays stopped: a workflow aborted mid-flight must not resurrect it
+      task.notes.push(`ignored (task cancelled): ${reason}`);
+      this.touch(task);
+      return task;
+    }
     if (task.status !== 'failed') {
       if (task.status === 'queued') this.transition(id, 'running');
       this.transition(id, 'failed');

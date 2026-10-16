@@ -29,6 +29,10 @@ const TEST_PATH = /(^|\/)(tests?|__tests__|spec)(\/|$)|\.(test|spec)\.[cm]?[jt]s
  */
 export async function executeAttempt(deps: OrchestrationDeps, opts: ExecuteOptions): Promise<ExecuteOutcome> {
   const { task, agentId, project, ctx } = opts;
+  if (opts.signal?.aborted) {
+    // the run was stopped before this attempt started: no agent call, no new activity
+    return { result: { status: 'failed', summary: 'cancelled before start', changedFiles: [], failure: { reason: 'user_cancelled', message: 'run aborted before attempt started' } }, appliedFiles: [], rejectedFiles: [] };
+  }
   const resolved = deps.registry.resolve(agentId);
   const isReasoning = resolved.def.roles.some((r) => r === 'reasoning' || r === 'architecture' || r === 'reasoning_fallback');
   opts.guard?.checkBeforeCall({ agentId, poolId: resolved.quotaPool, isReasoning });
