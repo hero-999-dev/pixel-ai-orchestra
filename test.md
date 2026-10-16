@@ -237,3 +237,9 @@ DEMO 1: PASS
 | When | Finding | Change |
 |---|---|---|
 | Smoke cleanup | daemons started with `ELECTRON_RUN_AS_NODE` carry the home only in env, so a kill by command line matching the home path missed them and the installer refused to run (app still open) | kill by the `win-unpacked` exe path |
+
+### 2026-10-17 — normal Orchestra upgrade (Session 14)
+
+| Check | Result |
+|---|---|
+| Installed `C:\Program Files\Orchestra\Orchestra.exe`, `ORCHESTRA_SCREENSHOT` | header "v0.2.0", profile Default, daemon connected, `terminals=pty`, flavor=normal, home `%APPDATA%\Orchestra` |

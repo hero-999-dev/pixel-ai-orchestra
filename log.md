@@ -254,3 +254,14 @@ Version stays 0.1.0. Normal `Orchestra` (Program Files) not rebuilt or touched.
 | 5 | Docs | README "What's new in 0.2.0" + links; `docs/index.html` links, three 0.2.0 feature cards, Electron 44.8.0, Test flavour no longer "0.1.0 only"; `docs/handover.html` version, 75 tests, Electron date |
 | 6 | Release | GitHub release `v0.2.0` with both installers (like v0.1.0) |
 | 7 | This PC | Test Orchestra upgraded to 0.2.0 in place (`Test-Orchestra-md` restored after the upgrade). Normal Orchestra in Program Files left on 0.1.0 |
+
+## Session 14 — 2026-10-17 · normal Orchestra upgraded to 0.2.0
+
+### Prompt 14
+> orchestrayı güncelle
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Before | Program Files `Orchestra` 0.1.0 (installed `/allusers`, HKLM uninstall entry), not running; `%APPDATA%\Orchestra` (`.orchestra` sqlite + `orchestra.config.yaml`) backed up first |
+| 2 | Upgrade | `release/normal/Orchestra-Setup-0.2.0.exe /S /allusers /D=C:\Program Files\Orchestra`, elevated (UAC) — exit 0 |
+| 3 | After | `resources\app\package.json` 0.2.0 / flavour normal; one HKLM entry "Orchestra 0.2.0" (same GUID `22eda1c6-…`); `uninstallerIcon.ico` kept; user data untouched (no projects before or after) |
