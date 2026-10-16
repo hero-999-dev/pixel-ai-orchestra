@@ -16,6 +16,8 @@ export interface RelayOptions {
   workflowId?: string;
   signal?: AbortSignal;
   guard?: BudgetGuard;
+  /** Called with the root task id right after it is created. */
+  onRoot?: (taskId: string) => void;
 }
 
 export type RelayStepName = 'build' | 'brief' | 'test' | 'assessment' | 'report';
@@ -70,6 +72,7 @@ export async function runRelay(deps: OrchestrationDeps, opts: RelayOptions): Pro
     assignedAgentId: builder,
   });
   deps.tasks.transition(root.id, 'running');
+  opts.onRoot?.(root.id);
   const result: RelayResult = { rootTaskId: root.id, status: 'completed', steps: [], observations: [] };
   const history: string[] = [];
   let changed: string[] = [];

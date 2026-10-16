@@ -31,6 +31,11 @@ Read this before every change. Add to it whenever something non-obvious is learn
 - Relay `build_test_report`: Claude builds → Claude briefs Mistral → Mistral tests (no escalation) → Claude reports; Codex observes read-only. Bypass permissions (toolbar, `/api/bypass`) only reaches CLI boxes started after it is turned on.
 - The daemon binds `127.0.0.1` only. Never expose it.
 
+## Profiles (Session 10)
+- Profiles live in db kv `profiles`; per-profile keys `layout:<id>`, `mindmap:<id>`, `mindmapLinks:<id>`. The old global `layout` key is only read once, by the migration.
+- `state()` is filtered to the active profile — anything new in state that is per project must be filtered too.
+- Sessions of a non-active profile keep running; STOP ALL still stops everything.
+
 ## Product invariants (tests enforce; keep green)
 - Real test runner decides QA. Mistral first (2 attempts) → Composer (code/test/infra) or Claude (reasoning). Grok never auto for QA; needs a justification. Composer + Grok share the `cursor` pool, 40 % reserve. Every route has an explanation. Permissions/limits enforced in core, not by prompts. API agents write only through `EditApplier`.
 

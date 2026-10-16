@@ -68,6 +68,8 @@ interface Props {
   menuCommand?: string | null;
   onMenuHandled?: () => void;
   onInspectProject: (projectId: string) => void;
+  /** Each profile has its own canvas. */
+  profileId: string;
 }
 
 export function Canvas(p: Props) {
@@ -142,7 +144,7 @@ export function Canvas(p: Props) {
 
   // ---- load / persist
   useEffect(() => {
-    api<Layout>('/layout').then((l) => {
+    api<Layout>(`/layout?profile=${encodeURIComponent(p.profileId)}`).then((l) => {
       setLayout(l && Array.isArray(l.nodes) ? l : { nodes: [], links: [] });
       setLoaded(true);
     });
@@ -151,7 +153,7 @@ export function Canvas(p: Props) {
     setLayout((prev) => {
       const next = fn(prev);
       window.clearTimeout(saveTimer.current);
-      saveTimer.current = window.setTimeout(() => api('/layout', 'POST', next).catch(() => {}), 400);
+      saveTimer.current = window.setTimeout(() => api(`/layout?profile=${encodeURIComponent(p.profileId)}`, 'POST', next).catch(() => {}), 400);
       return next;
     });
   }, []);

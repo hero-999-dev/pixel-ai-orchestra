@@ -14,6 +14,8 @@ export interface OrchestraOptions {
   noEscalate?: boolean;
   signal?: AbortSignal;
   guard?: BudgetGuard;
+  /** Called with the root task id right after it is created. */
+  onRoot?: (taskId: string) => void;
 }
 
 export interface StageResult {
@@ -50,6 +52,7 @@ export async function runOrchestra(deps: OrchestrationDeps, opts: OrchestraOptio
     assignedAgentId: opts.workflow.lead,
   });
   deps.tasks.transition(root.id, 'running');
+  opts.onRoot?.(root.id);
   const result: OrchestraResult = { rootTaskId: root.id, status: 'completed', stages: [] };
   const history: string[] = [];
   let changedSoFar: string[] = [];

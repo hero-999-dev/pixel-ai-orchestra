@@ -24,6 +24,7 @@ import {
 } from '@orchestra/core';
 import { ContextBuilder, Database, EditGuard, FsEditApplier, GitService, SecretResolver, SessionManager, ShellTestRunner, detectClis, exec, type EditGuardMode } from '@orchestra/runtime';
 import { createAdapters } from '@orchestra/providers';
+import { ProfileStore, layoutKey, mindmapKey } from './profiles.ts';
 
 export interface AppOptions {
   config: WorkspaceConfig;
@@ -85,8 +86,10 @@ export class App {
   private quiet = new Map<string, number>();
   readonly simulate: boolean;
   readonly autoQa: boolean;
-  /** CLIs start (interactive) and run (headless) with their own permission prompts off. Persisted. */
+  /** CLIs start (interactive) and run (headless) with their own permission prompts off. Persisted per profile. */
   bypassPermissions: boolean;
+  /** Separate workspaces: each has its own projects, layout, mind map, edit-guard mode and bypass setting. */
+  readonly profiles: ProfileStore;
 
   constructor(private readonly opts: AppOptions) {
     this.config = opts.config;
@@ -140,6 +143,10 @@ export class App {
     for (const p of [...this.config.projects, ...persisted]) byId.set(p.id, p);
     this.projects = [...byId.values()];
     for (const p of this.projects) this.db.saveProject(this.config.id, p);
+    this.profiles = new ProfileStore(this.db, { name: this.projects[0]?.name ?? 'Default', projectIds: this.projects.map((p) => p.id), editGuard: this.editGuard.mode, bypassPermissions: this.bypassPermissions });
+    // projects that no profile shows (e.g. new ones from the config file) appear in the active profile
+    for (const p of this.projects) if (this.profiles.profilesOf(p.id).length === 0) this.profiles.addProject(p.id);
+    this.applyProfile();
 
     this.deps = {
       bus: this.bus,
@@ -187,13 +194,104 @@ export class App {
     };
     this.projects = [...this.projects.filter((p) => p.id !== id), project];
     this.db.saveProject(this.config.id, project);
+    this.profiles.addProject(id);
     this.bus.emit('project.opened', { projectId: id, path: abs });
     return project;
   }
 
+  /** Takes the project off the active profile; it is forgotten once no profile shows it. */
   removeProject(id: string) {
+    if (!this.profiles.removeProject(id)) return;
     this.projects = this.projects.filter((p) => p.id !== id);
     this.db.deleteProject(id);
+  }
+
+  // ---- profiles -------------------------------------------------------------------
+
+  private visibleProjectIds() {
+    return new Set(this.profiles.active.projectIds);
+  }
+
+  private applyProfile() {
+    const p = this.profiles.active;
+    this.editGuard.setMode(p.editGuard);
+    this.bypassPermissions = p.bypassPermissions;
+  }
+
+  profilesState() {
+    const live = this.sessions.list().filter((s) => s.status !== 'exited');
+    return {
+      active: this.profiles.active.id,
+      list: this.profiles.list().map((p) => ({ id: p.id, name: p.name, createdAt: p.createdAt, projects: p.projectIds.length, liveSessions: live.filter((s) => p.projectIds.includes(s.projectId)).length })),
+    };
+  }
+
+  createProfile(name: string) {
+    const p = this.profiles.create(name);
+    this.bus.emit('orchestra.log', { level: 'info', message: `profile "${p.name}" created` });
+    return p;
+  }
+
+  /** Switching keeps the other profile's CLI sessions and tasks running; they are only hidden. */
+  activateProfile(id: string) {
+    const p = this.profiles.activate(id);
+    this.applyProfile();
+    this.bus.emit('profile.changed' as any, { profileId: p.id, name: p.name } as any);
+    return this.profilesState();
+  }
+
+  renameProfile(id: string, name: string) {
+    const p = this.profiles.rename(id, name);
+    this.bus.emit('profile.changed' as any, { profileId: p.id, name: p.name } as any);
+    return this.profilesState();
+  }
+
+  /** Deletes a non-active profile; its projects that no other profile shows are forgotten and their CLI sessions stopped. */
+  deleteProfile(id: string) {
+    const name = this.profiles.get(id).name;
+    const { orphans } = this.profiles.remove(id);
+    for (const pid of orphans) {
+      for (const s of this.sessions.list()) if (s.projectId === pid && s.status !== 'exited') this.sessions.stop(s.id);
+      this.projects = this.projects.filter((p) => p.id !== pid);
+      this.db.deleteProject(pid);
+    }
+    this.bus.emit('profile.changed' as any, { profileId: id, deleted: true, name } as any);
+    return this.profilesState();
+  }
+
+  layout(profileId?: string) {
+    return this.db.getJson(layoutKey(this.profiles.get(profileId || this.profiles.active.id).id)) ?? { nodes: [], links: [] };
+  }
+  saveLayout(profileId: string | undefined, layout: unknown) {
+    this.db.setJson(layoutKey(this.profiles.get(profileId || this.profiles.active.id).id), layout);
+  }
+  mindmap(profileId?: string) {
+    return this.db.getJson(mindmapKey(this.profiles.get(profileId || this.profiles.active.id).id)) ?? { nodes: [] };
+  }
+  saveMindmap(profileId: string | undefined, map: unknown) {
+    this.db.setJson(mindmapKey(this.profiles.get(profileId || this.profiles.active.id).id), map);
+  }
+
+  /** "Send to agent" on a mind-map node: starts Solo or a workflow and links the root task to the node. */
+  sendMindmapNode(input: { profileId?: string; nodeId: string; projectId: string; request: string; mode: 'solo' | 'orchestra'; workflow?: string; force?: string }) {
+    const profile = this.profiles.get(input.profileId || this.profiles.active.id);
+    if (!input.nodeId) throw new Error('nodeId is required');
+    if (!String(input.request ?? '').trim()) throw new Error('the request is empty');
+    if (!profile.projectIds.includes(input.projectId)) throw new Error(`project ${input.projectId} is not in profile ${profile.name}`);
+    if (input.mode === 'orchestra' && !this.config.workflows[input.workflow ?? 'feature']) throw new Error(`Unknown workflow ${input.workflow}`);
+    this.profiles.setLink(profile.id, input.nodeId, { projectId: input.projectId, mode: input.mode, workflow: input.workflow, agentId: input.force, startedAt: Date.now() });
+    const onRoot = (taskId: string) => {
+      this.profiles.patchLink(profile.id, input.nodeId, { taskId });
+      this.bus.emit('orchestra.log', { level: 'info', message: `mind map: "${input.request.slice(0, 50)}" is task ${taskId.slice(0, 8)}` });
+    };
+    const job = input.mode === 'solo'
+      ? this.solo({ projectId: input.projectId, request: input.request, force: input.force || undefined, onRoot })
+      : this.orchestra({ projectId: input.projectId, request: input.request, workflow: input.workflow, force: input.force || undefined, onRoot });
+    job.catch((e) => {
+      this.profiles.patchLink(profile.id, input.nodeId, { error: (e as Error).message });
+      this.bus.emit('orchestra.log', { level: 'error', message: `mind map send failed: ${(e as Error).message}` });
+    });
+    return { started: true };
   }
 
   setTestCommand(id: string, test: string): Project {
@@ -270,6 +368,7 @@ export class App {
   }
 
   state() {
+    const visible = this.visibleProjectIds();
     return {
       workspace: {
         id: this.config.id,
@@ -281,11 +380,11 @@ export class App {
         home: process.env.ORCHESTRA_HOME ?? process.cwd(),
       },
       providerHealth: this.providerHealth,
-      projects: this.projects,
+      projects: this.projects.filter((p) => visible.has(p.id)),
       agents: this.registry.listAgents().map((a) => ({ ...a, available: this.registry.isAvailable(a.id), provider: this.registry.provider(a.provider) })),
       providers: this.registry.listProviders(),
-      sessions: this.sessions.list(),
-      tasks: this.tasks.list(),
+      sessions: this.sessions.list().filter((s) => visible.has(s.projectId)),
+      tasks: this.tasks.list().filter((t) => visible.has(t.projectId)),
       quota: this.quota.all(),
       pendingPermissions: this.prompter.list(),
       workflows: this.config.workflows,
@@ -294,6 +393,8 @@ export class App {
       runs: [...this.runs.entries()].map(([id, r]) => ({ taskId: id, kind: r.kind, calls: r.guard.calls })),
       editGuard: this.editGuard.snapshot(),
       bypassPermissions: this.bypassPermissions,
+      profiles: this.profilesState(),
+      mindmapLinks: this.profiles.links(),
     };
   }
 
@@ -305,14 +406,14 @@ export class App {
   setEditGuardMode(mode: EditGuardMode) {
     if (!['queue', 'warn', 'off'].includes(mode)) throw new Error(`edit guard mode must be queue, warn or off`);
     this.editGuard.setMode(mode);
-    this.db.setJson('editGuard', { mode });
+    this.profiles.setSettings({ editGuard: mode });
   }
 
   /** Applies to CLI sessions started from now on and to every headless task. */
   setBypassPermissions(on: boolean) {
     if (typeof on !== 'boolean') throw new Error('bypass permissions: "on" must be true or false');
     this.bypassPermissions = on;
-    this.db.setJson('bypassPermissions', { on });
+    this.profiles.setSettings({ bypassPermissions: on });
     this.bus.emit('orchestra.log', { level: on ? 'warn' : 'info', message: on ? 'Bypass permissions ON: CLIs run without their own permission prompts (new sessions and all headless tasks)' : 'Bypass permissions off' });
     return { on };
   }
@@ -356,17 +457,17 @@ export class App {
     }
   }
 
-  async orchestra(input: { projectId: string; request: string; workflow?: string; force?: string; skipQa?: boolean; noEscalate?: boolean }) {
+  async orchestra(input: { projectId: string; request: string; workflow?: string; force?: string; skipQa?: boolean; noEscalate?: boolean; onRoot?: (taskId: string) => void }) {
     const wf = this.config.workflows[input.workflow ?? 'feature'];
     if (!wf) throw new Error(`Unknown workflow ${input.workflow}`);
     const run = this.track('orchestra');
     try {
       if (wf.mode === 'relay') {
         return await this.exclusive(input.projectId, `Relay: ${input.request.slice(0, 40)}`, run, () =>
-          runRelay(this.deps, { projectId: input.projectId, request: input.request, builder: wf.builder ?? wf.lead, tester: wf.tester, observer: wf.observer, workflowId: wf.id, guard: run.guard, signal: run.controller.signal }),
+          runRelay(this.deps, { projectId: input.projectId, request: input.request, builder: wf.builder ?? wf.lead, tester: wf.tester, observer: wf.observer, workflowId: wf.id, guard: run.guard, signal: run.controller.signal, onRoot: input.onRoot }),
         );
       }
-      return await this.exclusive(input.projectId, `Orchestra: ${input.request.slice(0, 40)}`, run, () => runOrchestra(this.deps, { projectId: input.projectId, request: input.request, workflow: wf, override: input.force ? { forceAgentId: input.force } : undefined, skipQa: input.skipQa, noEscalate: input.noEscalate, guard: run.guard, signal: run.controller.signal }));
+      return await this.exclusive(input.projectId, `Orchestra: ${input.request.slice(0, 40)}`, run, () => runOrchestra(this.deps, { projectId: input.projectId, request: input.request, workflow: wf, override: input.force ? { forceAgentId: input.force } : undefined, skipQa: input.skipQa, noEscalate: input.noEscalate, guard: run.guard, signal: run.controller.signal, onRoot: input.onRoot }));
     } finally {
       run.done();
     }
@@ -394,12 +495,13 @@ export class App {
   }
 
   /** Solo mode: one agent, one task, routed (or forced), no QA chain. */
-  async solo(input: { projectId: string; request: string; kind?: any; force?: string }) {
+  async solo(input: { projectId: string; request: string; kind?: any; force?: string; onRoot?: (taskId: string) => void }) {
     const run = this.track('solo');
     try {
       const project = this.project(input.projectId);
       const kind = input.kind ?? 'implement_feature';
       const task = this.tasks.create({ title: input.request.slice(0, 80), projectId: project.id, kind, mode: 'solo', description: input.request });
+      input.onRoot?.(task.id);
       const override: RoutingOverride | undefined = input.force ? { forceAgentId: input.force } : undefined;
       const decision = this.router.route({ taskId: task.id, kind, override, justification: input.force ? ['user_requested'] : undefined });
       this.tasks.recordRouting(task.id, decision);

@@ -183,3 +183,30 @@ body[data-flavor="test"] button.primary { background: #4a3a10; border-color: #7a
 .muted { color: var(--muted); }
 .ok { color: var(--ok); }
 .bad { color: var(--bad); }
+
+/* ---- profiles */
+.profile-menu { position: relative; margin-left: 14px; }
+.profile-btn { background: transparent; border-color: var(--line); white-space: nowrap; }
+.profile-shade { position: fixed; inset: 0; z-index: 19; }
+.profile-pop { top: calc(100% + 4px); left: 0; min-width: 300px; }
+.profile-row { display: flex; gap: 4px; align-items: center; }
+.profile-row .profile-pick { flex: 1; min-width: 0; background: transparent; border-color: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-row.sel .profile-pick { color: var(--accent); }
+.profile-row .icon { padding: 2px 7px; }
+
+/* ---- mind map */
+.mm-node { position: absolute; transform: translate(-50%, -50%); background: var(--bg2); border: 2px solid #d6deeb; border-radius: 18px; padding: 6px 14px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: grab; box-shadow: 0 4px 16px rgba(0,0,0,.4); max-width: 260px; text-align: center; z-index: 2; }
+.mm-node.d0 { font-size: 16px; font-weight: 700; padding: 12px 22px; border-radius: 24px; border-color: var(--accent); background: var(--bg3); max-width: 320px; }
+.mm-node.d1 { font-size: 14px; font-weight: 600; }
+.mm-node.d2, .mm-node.d3 { font-size: 12px; padding: 4px 11px; background: var(--bg); }
+.mm-node.sel { box-shadow: 0 0 0 3px var(--accent), 0 4px 16px rgba(0,0,0,.4); }
+.mm-node.st-working { border-style: dashed; }
+.mm-node.st-done { opacity: .85; }
+.mm-node.st-done .mm-text { text-decoration: line-through; text-decoration-color: var(--ok); }
+.mm-node.st-failed { border-color: var(--bad) !important; }
+.mm-text { overflow-wrap: anywhere; }
+.mm-edit { min-width: 160px; font: inherit; text-align: center; }
+.mm-meta { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.mm-meta button.pill { background: transparent; cursor: pointer; padding: 0 7px; }
+.mm-warn { display: flex; gap: 8px; align-items: center; color: var(--warn); font-size: 12px; }
+.canvas-empty.mm-goal { z-index: 3; width: 520px; }

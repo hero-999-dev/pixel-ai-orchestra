@@ -193,3 +193,21 @@ The user's own Shell box is never queued. Limit: busy = output in the last 6 s, 
 | Bypass permissions | `packages/core/src/agents/bypass.ts`: `withBypass(args, def, mode)` strips conflicting flags and adds claude `--dangerously-skip-permissions`, codex `--dangerously-bypass-approvals-and-sandbox`, vibe `--auto-approve --trust`, agent `--force --trust`; providers can set `bypass_args`. Persisted (`bypassPermissions` in the db), off by default. Applies to every headless task and to CLI boxes started after it is turned on |
 | Mistral with bypass | `vibe -p --output text --max-turns 60 --auto-approve --trust`: Vibe edits and runs the tests itself, ends with a report + `SUMMARY:`; changed files from git before/after; 30 min timeout |
 | API / UI | `GET/POST /api/bypass`; toolbar "Bypass permissions" checkbox with a confirm warning; the Orchestra dialog has a workflow select (relay first, remembered) and lists who does which step |
+
+## Session 10 — 2026-10-16 · Profiles + mind map
+
+### Prompt 10
+
+> simdi nebulayi sectik yaptik o bir profil olsun ve ben yeni bir profil acip orada mesela devam etmek istiyorum baska bir plan ile mind map ile
+
+Choices: a profile is a separate canvas (own projects, CLI boxes, layout, bypass, edit guard), switched from a header menu; the mind map is plan → tasks (goal in the middle, right-click a branch → Send to agent, status on the branch); the new profile uses another project folder.
+
+### What was built
+
+| Part | Behaviour |
+|---|---|
+| `apps/server/src/profiles.ts` | `ProfileStore` over db kv key `profiles` = {active, list}. First start turns the existing workspace into the first profile (named after the first project) and copies the old `layout` to `layout:<id>`. create (unique name, slug id), activate, rename, remove (not the active one; returns projects no profile shows), addProject / removeProject, settings per profile, mind-map links under `mindmapLinks:<id>` |
+| App | `state()` shows only the active profile's projects, sessions and tasks, plus `profiles` and `mindmapLinks`. Switching keeps the other profile's sessions running (hidden). Adding a project adds it to the active profile; removing takes it off the profile and forgets it only when no profile shows it. Bypass and edit-guard mode are stored per profile and applied on switch |
+| Mind map send | `POST /mindmap/send` {profileId, nodeId, projectId, request, mode solo/orchestra, workflow?, force?}: checks the project is in the profile, links the node, starts Solo or the workflow; `onRoot` (new option on `runOrchestra` / `runRelay`) writes the root task id into the link; a failure writes `error` |
+| HTTP | `/layout?profile=`, `/mindmap?profile=` (GET/POST), `/profiles` GET/POST, `/profiles/:id/activate`, `/profiles/:id/rename`, `DELETE /profiles/:id` |
+| UI | Header profile menu: switch, rename, delete (non-active, confirm), "+ New profile…" (name + optional project folder via Browse) → opens the Mind map view. New view "Mind map" (`MindMap.tsx`): goal input when empty, branches with colours per main branch, Tab child / Enter sibling / F2 or double-click edit / Delete, drag moves a branch with its sub-branches, background drag pans, Ctrl+wheel zoom, Auto layout (radial, wedges by leaf count), notes. Right-click → Send to agent: project, Build → test → report / other workflow / Solo (auto-route or a chosen agent), request prefilled from branch + note + sub-points + its place in the plan. Status pill (waiting / working / done / failed / stopped) opens the task; parents show done/total of sent branches below. Canvas layout is per profile |

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, useOrchestra, type AnyEvent } from './api.ts';
 import { Canvas } from './Canvas.tsx';
+import { MindMap } from './MindMap.tsx';
 import { Terminal } from './Terminal.tsx';
 
 const STATUS_CLASS: Record<string, string> = { completed: 'ok', failed: 'bad', cancelled: 'muted', running: 'run', testing: 'run', queued: 'muted', blocked: 'warn', waiting: 'warn', review: 'warn' };
@@ -13,13 +14,16 @@ export function App() {
   const [taskId, setTaskId] = useState<string>();
   const [tab, setTab] = useState<'tasks' | 'council' | 'events' | 'messages' | 'pools'>('tasks');
   const [flash, setFlash] = useState<string>();
-  const [view, setView] = useState<'canvas' | 'classic'>(() => (localStorage.getItem('orchestra.view') as any) || 'canvas');
+  const [view, setView] = useState<'canvas' | 'mindmap' | 'classic'>(() => (localStorage.getItem('orchestra.view') as any) || 'canvas');
   const [menuCmd, setMenuCmd] = useState<string | null>(null);
   const bottom = useBottomPanel();
   const desktop = (window as any).orchestraDesktop;
 
   useEffect(() => {
-    if (s && !projectId && s.projects[0]) setProjectId(s.projects[0].id);
+    if (!s) return;
+    // after a profile switch the selected project may belong to the other profile
+    if (projectId && !s.projects.some((x) => x.id === projectId)) setProjectId(s.projects[0]?.id);
+    else if (!projectId && s.projects[0]) setProjectId(s.projects[0].id);
   }, [s, projectId]);
   useEffect(() => localStorage.setItem('orchestra.view', view), [view]);
   useEffect(() => {
@@ -32,6 +36,7 @@ export function App() {
     const off = desktop.onMenu((cmd: string) => {
       if (cmd === 'view-canvas') setView('canvas');
       else if (cmd === 'view-classic') setView('classic');
+      else if (cmd === 'view-mindmap') setView('mindmap');
       else if (cmd === 'stop-all') void api('/stop-all', 'POST', { reason: 'menu' }).then(o.refresh);
       else if (cmd === 'refresh-health') void api('/health/refresh', 'POST').then(() => { o.refresh(); showFlash('installed CLIs re-detected'); });
       else setMenuCmd(cmd);
@@ -49,6 +54,7 @@ export function App() {
   };
 
   const project = s?.projects.find((p) => p.id === projectId);
+  const profileId = s?.profiles?.active ?? 'default';
   const sessions = useMemo(() => (s?.sessions ?? []).filter((x) => x.projectId === projectId && x.status !== 'exited'), [s, projectId]);
   const tasks = useMemo(() => (s?.tasks ?? []).filter((t) => !projectId || t.projectId === projectId).slice().reverse(), [s, projectId]);
   const task = s?.tasks.find((t) => t.id === taskId);
@@ -67,15 +73,17 @@ export function App() {
   if (!s) return <div className="boot">Connecting to Orchestra daemon… {o.connected ? '' : '(start it with `npm run start:server`)'}</div>;
 
   return (
-    <div className={`app ${view === 'canvas' ? 'canvas-mode' : ''}`}>
+    <div className={`app ${view !== 'classic' ? 'canvas-mode' : ''}`}>
       <header>
         <div className="brand">
           <img src={s.workspace.flavor === 'test' ? '/orchestra-test.png' : '/orchestra.png'} alt="" width="22" height="22" style={{ verticalAlign: 'middle', marginRight: 8 }} />
           {s.workspace.flavor === 'test' ? 'TEST ORCHESTRA' : 'ORCHESTRA'} <span className="sub">AI Workspace OS · v{s.workspace.version}</span>
           {s.workspace.flavor === 'test' && <span className="flavor-tag">TEST BUILD</span>}
         </div>
+        <ProfileMenu state={s} refresh={o.refresh} flash={showFlash} onCreated={() => { setTaskId(undefined); setView('mindmap'); }} onSwitched={() => setTaskId(undefined)} />
         <nav className="view-switch">
           <button className={view === 'canvas' ? 'active' : ''} onClick={() => setView('canvas')}>Canvas</button>
+          <button className={view === 'mindmap' ? 'active' : ''} onClick={() => setView('mindmap')}>Mind map</button>
           <button className={view === 'classic' ? 'active' : ''} onClick={() => setView('classic')}>Classic</button>
         </nav>
         <div className="hdr-right">
@@ -99,13 +107,17 @@ export function App() {
       )}
 
       <main style={{ gridTemplateRows: `auto minmax(0, 1fr) ${bottom.height}px` }}>
-        {view === 'canvas' ? (
+        {view !== 'classic' ? (
           <>
             <div className="top">
               {flash && <div className="flash">{flash}</div>}
               <Permissions state={s} run={run} />
             </div>
-            <Canvas state={s} sendTerminal={o.sendTerminal} resizeTerminal={o.resizeTerminal} onTerminalData={o.onTerminalData} refresh={o.refresh} flash={showFlash} menuCommand={menuCmd} onMenuHandled={() => setMenuCmd(null)} onInspectProject={(id) => { setProjectId(id); setTab('tasks'); }} />
+            {view === 'mindmap' ? (
+              <MindMap key={profileId} profileId={profileId} state={s} refresh={o.refresh} flash={showFlash} onOpenTask={(t) => { setProjectId(t.projectId); setTaskId(t.id); setTab('tasks'); if (bottom.height < 120) bottom.toggle(); }} />
+            ) : (
+            <Canvas key={profileId} profileId={profileId} state={s} sendTerminal={o.sendTerminal} resizeTerminal={o.resizeTerminal} onTerminalData={o.onTerminalData} refresh={o.refresh} flash={showFlash} menuCommand={menuCmd} onMenuHandled={() => setMenuCmd(null)} onInspectProject={(id) => { setProjectId(id); setTab('tasks'); }} />
+            )}
           </>
         ) : project ? (
           <>
@@ -139,12 +151,12 @@ export function App() {
         <section className="bottom">
           <div className="bottom-resizer" title="Drag to resize · double-click to collapse/restore" onPointerDown={bottom.startDrag} onDoubleClick={bottom.toggle} />
           <nav className="tabs">
-            {(view === 'canvas' ? (['tasks', 'pools', 'council', 'messages', 'events'] as const) : (['tasks', 'council', 'messages', 'events'] as const)).map((t) => (
+            {(view !== 'classic' ? (['tasks', 'pools', 'council', 'messages', 'events'] as const) : (['tasks', 'council', 'messages', 'events'] as const)).map((t) => (
               <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
                 {t === 'pools' ? 'QUOTA & AGENTS' : t.toUpperCase()}
               </button>
             ))}
-            {view === 'canvas' && (
+            {view !== 'classic' && (
               <span className="tab-ctx muted">
                 tasks for: <select value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value || undefined)}><option value="">all projects</option>{s.projects.map((pr) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}</select>
               </span>
@@ -625,6 +637,133 @@ function Events({ events }: { events: AnyEvent[] }) {
           <span className="muted">{new Date(e.ts).toLocaleTimeString()}</span> <b>{e.type}</b> <span className="muted">{JSON.stringify(e.payload, (k, v) => (['stdout', 'stderr', 'task', 'candidates', 'pool'].includes(k) ? undefined : v)).slice(0, 220)}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Profiles: separate workspaces (projects, canvas, mind map, settings). Sessions of the other profiles keep running. */
+function ProfileMenu({ state, refresh, flash, onCreated, onSwitched }: { state: any; refresh: () => void; flash: (m: string) => void; onCreated: () => void; onSwitched: () => void }) {
+  const profiles = state.profiles as { active: string; list: { id: string; name: string; projects: number; liveSessions: number }[] } | undefined;
+  const [open, setOpen] = useState(false);
+  const [dialog, setDialog] = useState<{ kind: 'new' } | { kind: 'rename'; id: string; name: string } | null>(null);
+  if (!profiles) return null;
+  const active = profiles.list.find((x) => x.id === profiles.active);
+  const go = async (fn: () => Promise<any>, ok?: string) => {
+    try {
+      await fn();
+      refresh();
+      if (ok) flash(ok);
+      return true;
+    } catch (e) {
+      flash((e as Error).message);
+      return false;
+    }
+  };
+  const switchTo = (id: string, name: string) => {
+    setOpen(false);
+    if (id === profiles.active) return;
+    void go(() => api(`/profiles/${encodeURIComponent(id)}/activate`, 'POST'), `profile: ${name}`).then((ok) => ok && onSwitched());
+  };
+  const remove = (id: string, name: string, live: number) => {
+    setOpen(false);
+    if (!window.confirm(`Delete profile "${name}"? Its canvas and mind map are removed; projects no other profile shows are forgotten${live ? ` and their ${live} running session(s) stopped` : ''}. Project folders on disk are not touched.`)) return;
+    void go(() => api(`/profiles/${encodeURIComponent(id)}`, 'DELETE'), `profile ${name} deleted`);
+  };
+  return (
+    <div className="profile-menu">
+      <button className="profile-btn" onClick={() => setOpen(!open)} title="Profiles: each one has its own projects, canvas, mind map and settings">
+        <span className="muted">profile</span> <b>{active?.name ?? profiles.active}</b> ▾
+      </button>
+      {open && (
+        <>
+          <div className="profile-shade" onClick={() => setOpen(false)} />
+          <div className="popover profile-pop">
+            {profiles.list.map((pr) => (
+              <div key={pr.id} className={`profile-row ${pr.id === profiles.active ? 'sel' : ''}`}>
+                <button className="profile-pick" onClick={() => switchTo(pr.id, pr.name)}>
+                  {pr.id === profiles.active ? '● ' : '○ '}{pr.name}
+                  <span className="muted small"> · {pr.projects} project{pr.projects === 1 ? '' : 's'}{pr.liveSessions ? ` · ${pr.liveSessions} live` : ''}</span>
+                </button>
+                <button className="icon" title="Rename" onClick={() => { setOpen(false); setDialog({ kind: 'rename', id: pr.id, name: pr.name }); }}>✎</button>
+                {pr.id !== profiles.active && <button className="icon danger" title="Delete profile" onClick={() => remove(pr.id, pr.name, pr.liveSessions)}>✕</button>}
+              </div>
+            ))}
+            <button className="primary" style={{ marginTop: 6, width: '100%' }} onClick={() => { setOpen(false); setDialog({ kind: 'new' }); }}>+ New profile…</button>
+          </div>
+        </>
+      )}
+      {dialog?.kind === 'new' && <NewProfileDialog onCancel={() => setDialog(null)} onDone={(msg) => { setDialog(null); refresh(); flash(msg); onCreated(); }} onError={flash} />}
+      {dialog?.kind === 'rename' && (
+        <RenameDialog name={dialog.name} onCancel={() => setDialog(null)} onSave={(name) => void go(() => api(`/profiles/${encodeURIComponent(dialog.id)}/rename`, 'POST', { name }), `renamed to ${name}`).then((ok) => ok && setDialog(null))} />
+      )}
+    </div>
+  );
+}
+
+function NewProfileDialog({ onCancel, onDone, onError }: { onCancel: () => void; onDone: (msg: string) => void; onError: (m: string) => void }) {
+  const [name, setName] = useState('');
+  const [path, setPath] = useState('');
+  const [busy, setBusy] = useState(false);
+  const desktop = (window as any).orchestraDesktop;
+  async function pick() {
+    const p = await desktop?.pickFolder?.();
+    if (p) setPath(p);
+  }
+  async function create() {
+    setBusy(true);
+    try {
+      const pr = await api('/profiles', 'POST', { name: name.trim() });
+      await api(`/profiles/${encodeURIComponent(pr.id)}/activate`, 'POST');
+      let extra = '';
+      if (path.trim()) {
+        try {
+          const proj = await api('/projects', 'POST', { path: path.trim() });
+          extra = ` with project ${proj.name}`;
+        } catch (e) {
+          extra = ` — project not added: ${(e as Error).message}`;
+        }
+      }
+      onDone(`profile ${pr.name} created${extra}`);
+    } catch (e) {
+      setBusy(false);
+      onError((e as Error).message);
+    }
+  }
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h4>New profile</h4>
+        <div className="muted small">A separate workspace: its own projects, canvas, mind map and settings (bypass, edit guard). The current profile keeps everything, and its sessions keep running.</div>
+        <label className="col">Name
+          <input autoFocus value={name} placeholder="e.g. Shop plan" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) void create(); }} />
+        </label>
+        <label className="col">Project folder (optional, can be added later)
+          <div className="line" style={{ gap: 6 }}>
+            <input style={{ flex: 1 }} value={path} placeholder="C:\path\to\project" onChange={(e) => setPath(e.target.value)} />
+            {desktop?.pickFolder && <button onClick={() => void pick()}>Browse…</button>}
+          </div>
+        </label>
+        <div className="line" style={{ justifyContent: 'flex-end' }}>
+          <button onClick={onCancel}>Cancel</button>
+          <button className="primary" disabled={busy || !name.trim()} onClick={() => void create()}>Create and open</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RenameDialog({ name, onCancel, onSave }: { name: string; onCancel: () => void; onSave: (name: string) => void }) {
+  const [v, setV] = useState(name);
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h4>Rename profile</h4>
+        <input autoFocus value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && v.trim()) onSave(v.trim()); }} />
+        <div className="line" style={{ justifyContent: 'flex-end' }}>
+          <button onClick={onCancel}>Cancel</button>
+          <button className="primary" disabled={!v.trim()} onClick={() => onSave(v.trim())}>Save</button>
+        </div>
+      </div>
     </div>
   );
 }

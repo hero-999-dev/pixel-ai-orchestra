@@ -203,3 +203,10 @@ DEMO 1: PASS
 | When | Finding | Change |
 |---|---|---|
 | First real relay run | Root title = request cut at 80 chars; agents read it as `# Task:` and reported "your brief was cut off at …"; the brief step re-checked the build instead of only writing the brief | Title shortened at a word boundary with "…", prompts say the title is a label and the full request follows; brief prompt: build is done, only write the brief, start with "1. Project" |
+
+### 2026-10-16 — profiles + mind map (Session 10)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` / `npx vitest run` / `npm run build:web` | clean / 73 (6 new in `profiles.test.ts`) / OK |
+| Dev daemon (port 7798, `ORCHESTRA_SIMULATE=1`, fresh home), `scratchpad/profiles_e2e.mjs` | first profile = `sample-backend` (config project) + alpha; new profile "Shop plan" shows only beta, bypass off, own empty canvas; first canvas kept; mind map saved/loaded per profile; `mindmap/send` solo → link got the root task id, task completed; send to another profile's project refused; back on the first profile: bypass on, links and other-profile tasks hidden; active profile cannot be deleted; rename + delete work. (Two checks failed only because the script expected alpha alone — the default config adds `sample-backend`) |

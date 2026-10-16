@@ -18,6 +18,26 @@ export interface State {
   runs: any[];
   editGuard?: EditGuardState;
   bypassPermissions?: boolean;
+  profiles?: { active: string; list: ProfileInfo[] };
+  mindmapLinks?: Record<string, MindmapLink>;
+}
+
+export interface ProfileInfo {
+  id: string;
+  name: string;
+  createdAt: number;
+  projects: number;
+  liveSessions: number;
+}
+/** A mind-map branch that was sent to an agent: which task carries it. */
+export interface MindmapLink {
+  projectId: string;
+  mode: 'solo' | 'orchestra';
+  workflow?: string;
+  agentId?: string;
+  startedAt: number;
+  taskId?: string;
+  error?: string;
 }
 
 export type EditGuardMode = 'queue' | 'warn' | 'off';

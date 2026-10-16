@@ -66,8 +66,18 @@ async function route(app: App, method: string, url: URL, body: any): Promise<unk
   if (method === 'GET' && p === '/health') return app.providerHealth;
   if (method === 'POST' && p === '/health/refresh') return app.refreshHealth();
   if (method === 'GET' && p === '/events') return app.db.recentEvents(Number(q.get('limit') ?? 300), q.get('types')?.split(',').filter(Boolean));
-  if (method === 'GET' && p === '/layout') return app.db.getJson('layout') ?? { nodes: [], links: [] };
-  if (method === 'POST' && p === '/layout') return (app.db.setJson('layout', body), { ok: true });
+  if (method === 'GET' && p === '/layout') return app.layout(q.get('profile') ?? undefined);
+  if (method === 'POST' && p === '/layout') return (app.saveLayout(q.get('profile') ?? undefined, body), { ok: true });
+  if (method === 'GET' && p === '/mindmap') return app.mindmap(q.get('profile') ?? undefined);
+  if (method === 'POST' && p === '/mindmap') return (app.saveMindmap(q.get('profile') ?? undefined, body), { ok: true });
+  if (method === 'POST' && p === '/mindmap/send') return app.sendMindmapNode(body);
+  if (seg[0] === 'profiles') {
+    if (method === 'GET' && seg.length === 1) return app.profilesState();
+    if (method === 'POST' && seg.length === 1) return app.createProfile(body?.name);
+    if (method === 'POST' && seg[1] && seg[2] === 'activate') return app.activateProfile(seg[1]);
+    if (method === 'POST' && seg[1] && seg[2] === 'rename') return app.renameProfile(seg[1], body?.name);
+    if (method === 'DELETE' && seg[1]) return app.deleteProfile(seg[1]);
+  }
   if (method === 'GET' && p === '/edit-guard') return app.editGuard.snapshot();
   if (method === 'POST' && p === '/edit-guard') return (app.setEditGuardMode(body?.mode), app.editGuard.snapshot());
   if (method === 'GET' && p === '/bypass') return { on: app.bypassPermissions };
