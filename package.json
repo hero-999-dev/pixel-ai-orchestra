@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "electron": "^44.7.0",
+    "electron": "^44.8.0",
     "electron-builder": "^26.15.3",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
@@ -39,7 +39,7 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "node-pty@1.1.0": true,
-    "electron@44.7.0": true
+    "electron@44.8.0": true
   },
   "dependencies": {
     "node-pty": "^1.1.0"
