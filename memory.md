@@ -32,6 +32,9 @@ Read this before every change. Add to it whenever something non-obvious is learn
 - Edit guard: a CLI's turn = Enter submitted → 6 s without terminal output. Queue mode holds the Enter (not the typing) of other CLIs in the same project; headless Solo/QA/Orchestra wait via `acquireTask`. A CLI waiting on its own permission prompt looks idle.
 - Relay `build_test_report`: Claude builds → Claude briefs Mistral → Mistral tests (no escalation) → Claude reports; Codex observes read-only. Bypass permissions (toolbar, `/api/bypass`) only reaches CLI boxes started after it is turned on.
 - The daemon binds `127.0.0.1` only. Never expose it.
+- The daemon owns every CLI box: one stray rejection used to exit it and close them all (2026-10-20, `spawn UNKNOWN` in the change poll). Keep spawn calls in `exec`'s try/catch, keep background loops in try/catch; the desktop restarts a dead daemon on the same port, but the PTYs are gone.
+- Reopening a CLI box: `POST /api/sessions {projectId, agentId, resume}` with the CLI's own conversation id (`withResume`). Conversation ids: Claude `~/.claude/projects/<cwd with - for separators>/<id>.jsonl`, Codex `~/.codex/sessions/YYYY/MM/DD/rollout-*-<id>.jsonl` (cwd in `session_meta`), Vibe `~/.vibe/logs/session/unified/<id>/meta.json` (`working_directory`).
+- Launch the installed app from Explorer (`explorer.exe "<exe>"`), not from an agent's shell: the CLI boxes inherit the env, and Claude's `CLAUDECODE` / `CLAUDE_CODE_CHILD_SESSION` turn off transcript saving in the Claude box.
 
 ## Profiles (Session 10)
 - Profiles live in db kv `profiles`; per-profile keys `layout:<id>`, `mindmap:<id>`, `mindmapLinks:<id>`. The old global `layout` key is only read once, by the migration.

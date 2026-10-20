@@ -14,4 +14,9 @@ contextBridge.exposeInMainWorld('orchestraDesktop', {
     ipcRenderer.on('daemon-exit', handler);
     return () => ipcRenderer.removeListener('daemon-exit', handler);
   },
+  onDaemonRestarted: (fn) => {
+    const handler = () => fn();
+    ipcRenderer.on('daemon-restarted', handler);
+    return () => ipcRenderer.removeListener('daemon-restarted', handler);
+  },
 });

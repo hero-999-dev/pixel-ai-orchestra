@@ -41,5 +41,8 @@ const shutdown = () => {
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 1500).unref();
 };
+// The daemon owns every CLI box: exiting on one stray error closes all of them. Log and keep running.
+process.on('uncaughtException', (err) => console.error('[orchestra] uncaught exception (daemon kept running):', err));
+process.on('unhandledRejection', (err) => console.error('[orchestra] unhandled rejection (daemon kept running):', err));
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

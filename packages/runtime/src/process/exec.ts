@@ -40,13 +40,20 @@ export async function exec(opts: ExecOptions): Promise<ExecResult> {
   } else {
     resolved = await resolveCommand(opts.command, opts.args ?? []);
   }
-  const child: ChildProcess = spawn(resolved.command, resolved.args, {
-    cwd: opts.cwd,
-    env: { ...process.env, ...(opts.env ?? {}) },
-    shell: resolved.shell,
-    windowsHide: true,
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  let child: ChildProcess;
+  try {
+    child = spawn(resolved.command, resolved.args, {
+      cwd: opts.cwd,
+      env: { ...process.env, ...(opts.env ?? {}) },
+      shell: resolved.shell,
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+  } catch (err) {
+    // Windows can throw synchronously (spawn UNKNOWN, errno -4094); report it like an 'error' event.
+    const message = err instanceof Error ? err.message : String(err);
+    return { stdout: '', stderr: `[spawn error] ${message}`, exitCode: null, signal: null, timedOut: false, aborted: false, durationMs: Date.now() - started };
+  }
 
   let stdout = '';
   let stderr = '';

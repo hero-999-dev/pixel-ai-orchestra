@@ -15,6 +15,7 @@ import {
   runRelay,
   uuidGen,
   withBypass,
+  withResume,
   type OrchestrationDeps,
   type PermissionPrompter,
   type Project,
@@ -84,6 +85,7 @@ export class App {
   private watcher?: NodeJS.Timeout;
   private lastChanged = new Map<string, string>();
   private quiet = new Map<string, number>();
+  private polling = false;
   readonly simulate: boolean;
   readonly autoQa: boolean;
   /** CLIs start (interactive) and run (headless) with their own permission prompts off. Persisted per profile. */
@@ -304,17 +306,20 @@ export class App {
     return next;
   }
 
-  async startSession(input: { projectId: string; agentId: string; cols?: number; rows?: number }) {
+  /** `resume`: the CLI's own conversation id, reopened with that CLI's resume flags. */
+  async startSession(input: { projectId: string; agentId: string; cols?: number; rows?: number; resume?: string }) {
     const project = this.project(input.projectId);
     const def = this.registry.agent(input.agentId);
     const provider = this.registry.provider(def.provider);
     if (!provider.command) throw new Error(provider.type === 'api' ? `${provider.name} is API-only; it has no interactive terminal` : `provider ${provider.id} has no command`);
+    const base = [...(provider.args ?? []), ...(provider.interactiveArgs ?? [])];
+    const args = this.bypassPermissions ? withBypass(base, provider, 'interactive') : base;
     return this.sessions.start({
       projectId: project.id,
       agentId: input.agentId,
       providerId: provider.id,
       command: provider.command,
-      args: this.bypassPermissions ? withBypass([...(provider.args ?? []), ...(provider.interactiveArgs ?? [])], provider, 'interactive') : [...(provider.args ?? []), ...(provider.interactiveArgs ?? [])],
+      args: input.resume ? withResume(args, provider, input.resume) : args,
       cwd: project.path,
       env: { ...(project.env ?? {}), ...(provider.env ?? {}) },
       cols: input.cols,
@@ -603,29 +608,44 @@ export class App {
 
   // ---- change detection -----------------------------------------------------------
 
+  // A failed git call (Windows can refuse a spawn with UNKNOWN) must not take the daemon and every CLI box down.
   private async pollChanges() {
-    for (const p of this.projects) {
-      if (!(await this.git.isRepo(p.path))) continue;
-      const changed = await this.git.changedFiles(p.path);
-      const key = changed.sort().join('\n');
-      const prev = this.lastChanged.get(p.id);
-      if (prev === undefined) {
-        this.lastChanged.set(p.id, key);
-        continue;
-      }
-      if (key !== prev) {
-        this.lastChanged.set(p.id, key);
-        this.quiet.set(p.id, Date.now());
-        this.bus.emit('git.diff.updated', { projectId: p.id, changedFiles: changed });
-        this.db.saveGitSnapshot(p.id, await this.git.headCommit(p.path), changed);
-      } else if (this.autoQa && changed.length && this.quiet.has(p.id) && Date.now() - this.quiet.get(p.id)! > 20_000) {
-        this.quiet.delete(p.id);
-        const hasAgentSession = this.sessions.list().some((s) => s.projectId === p.id && s.status === 'running' && s.agentId !== 'shell');
-        const busy = this.tasks.list({ projectId: p.id }).some((t) => ['queued', 'running', 'testing'].includes(t.status));
-        if (hasAgentSession && !busy) {
-          this.bus.emit('orchestra.log', { level: 'info', message: `auto-QA triggered for ${p.name} (${changed.length} changed files)` });
-          void this.qa({ projectId: p.id, hintFiles: changed, title: `Auto QA: ${p.name}` });
+    if (this.polling) return;
+    this.polling = true;
+    try {
+      for (const p of this.projects) {
+        try {
+          await this.pollProject(p);
+        } catch (err) {
+          console.error(`[orchestra] change poll failed for ${p.name}:`, err);
         }
+      }
+    } finally {
+      this.polling = false;
+    }
+  }
+
+  private async pollProject(p: Project) {
+    if (!(await this.git.isRepo(p.path))) return;
+    const changed = await this.git.changedFiles(p.path);
+    const key = changed.sort().join('\n');
+    const prev = this.lastChanged.get(p.id);
+    if (prev === undefined) {
+      this.lastChanged.set(p.id, key);
+      return;
+    }
+    if (key !== prev) {
+      this.lastChanged.set(p.id, key);
+      this.quiet.set(p.id, Date.now());
+      this.bus.emit('git.diff.updated', { projectId: p.id, changedFiles: changed });
+      this.db.saveGitSnapshot(p.id, await this.git.headCommit(p.path), changed);
+    } else if (this.autoQa && changed.length && this.quiet.has(p.id) && Date.now() - this.quiet.get(p.id)! > 20_000) {
+      this.quiet.delete(p.id);
+      const hasAgentSession = this.sessions.list().some((s) => s.projectId === p.id && s.status === 'running' && s.agentId !== 'shell');
+      const busy = this.tasks.list({ projectId: p.id }).some((t) => ['queued', 'running', 'testing'].includes(t.status));
+      if (hasAgentSession && !busy) {
+        this.bus.emit('orchestra.log', { level: 'info', message: `auto-QA triggered for ${p.name} (${changed.length} changed files)` });
+        void this.qa({ projectId: p.id, hintFiles: changed, title: `Auto QA: ${p.name}` });
       }
     }
   }

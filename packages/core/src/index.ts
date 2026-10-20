@@ -9,6 +9,7 @@ export * from './permissions/engine.ts';
 export * from './agents/adapter.ts';
 export * from './agents/registry.ts';
 export * from './agents/bypass.ts';
+export * from './agents/resume.ts';
 export * from './routing/router.ts';
 export * from './orchestration/deps.ts';
 export * from './orchestration/limits.ts';

@@ -243,3 +243,14 @@ DEMO 1: PASS
 | Check | Result |
 |---|---|
 | Installed `C:\Program Files\Orchestra\Orchestra.exe`, `ORCHESTRA_SCREENSHOT` | header "v0.2.0", profile Default, daemon connected, `terminals=pty`, flavor=normal, home `%APPDATA%\Orchestra` |
+
+### 2026-10-20 — daemon crash fix + resume (Session 15)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` / `npx vitest run` | clean / 78 (new: `withResume` per CLI + id validation, `exec` with a spawn that throws) |
+| Installed Test Orchestra, `POST /api/sessions` with `resume` for 4 boxes | processes run `vibe … --resume <id>`, `claude … --resume <id>`, `codex resume <id> --no-daemon --dangerously-bypass-approvals-and-sandbox`; each screen shows the old conversation |
+
+| When | Finding | Change |
+|---|---|---|
+| First reopen | the app was started from a Claude Code shell, so `CLAUDECODE` / `CLAUDE_CODE_CHILD_SESSION` reached the Claude box ("Transcript saving is off") | relaunched through `explorer.exe` and resumed again; start the app from Explorer, not from an agent shell |

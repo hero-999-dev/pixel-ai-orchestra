@@ -265,3 +265,20 @@ Version stays 0.1.0. Normal `Orchestra` (Program Files) not rebuilt or touched.
 | 1 | Before | Program Files `Orchestra` 0.1.0 (installed `/allusers`, HKLM uninstall entry), not running; `%APPDATA%\Orchestra` (`.orchestra` sqlite + `orchestra.config.yaml`) backed up first |
 | 2 | Upgrade | `release/normal/Orchestra-Setup-0.2.0.exe /S /allusers /D=C:\Program Files\Orchestra`, elevated (UAC) — exit 0 |
 | 3 | After | `resources\app\package.json` 0.2.0 / flavour normal; one HKLM entry "Orchestra 0.2.0" (same GUID `22eda1c6-…`); `uninstallerIcon.ico` kept; user data untouched (no projects before or after) |
+
+## Session 15 — 2026-10-20 · daemon crash, CLI boxes resumed
+
+### Prompt 15
+> test orchestradaki clilara noldu donmuslar → oturumlari kaldigi yerden acmani istiyorum hepsini tekrardan → yap bakalim dediklerini de
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Cause | At 17:22 the change poll's `git rev-parse` hit `spawn UNKNOWN` (errno -4094, Windows; the machine had ~2 GB free memory). `spawn` threw synchronously inside `exec`, `pollChanges` ran as `void`, the rejection was unhandled and Node exited the daemon — every PTY (Claude, Codex, 2× Mistral on Nebula) died with it. The window stayed open, so the boxes looked frozen |
+| 2 | `exec` | a spawn that throws now returns a failed result (`[spawn error] …`, exitCode null) like the `error` event |
+| 3 | Change poll | `pollChanges` → per-project `pollProject` inside try/catch, no overlapping polls |
+| 4 | Daemon | `uncaughtException` / `unhandledRejection` are logged; the daemon keeps running |
+| 5 | Desktop | an unexpected daemon exit restarts it on the same port after 1 s (max 5 in 2 min); the UI's WebSocket reconnects; the flash says the CLI boxes were closed |
+| 6 | Resume | `POST /api/sessions` takes `resume: <the CLI's own conversation id>` → `withResume` (`packages/core/src/agents/resume.ts`): claude `--resume <id>`, codex `resume <id> …` (subcommand first), vibe `--resume <id>`, agent `--resume <id>`; ids limited to `[A-Za-z0-9._-]` because they reach the cmd.exe line |
+| 7 | Reopened | the four conversations (Vibe `11111111`, `33333333`; Claude `44444444`; Codex `55555555`) found by cwd + start time in `~/.vibe/logs/session/unified/*/meta.json`, `~/.claude/projects/<cwd>/`, `~/.codex/sessions/…/rollout-*.jsonl`; all four show "Resumed" with their history |
+
+Test install rebuilt (`dist:win:test`, still 0.2.0, Electron 44.8.0 — npm has 44.9.2, left for the next version bump) and upgraded in place; `Test-Orchestra-md` and the `.orchestra` state were backed up first. Normal Orchestra not touched. Nothing pushed.

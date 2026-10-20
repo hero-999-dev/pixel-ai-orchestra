@@ -88,3 +88,12 @@ describe('config', () => {
     expect(classifyShellCommand('git push -f')).toBe('git_force_push');
   });
 });
+
+describe('exec', () => {
+  it('turns a spawn that throws into a failed result instead of a rejection', async () => {
+    // A NUL byte makes spawn throw synchronously, like Windows' spawn UNKNOWN did in the change poll.
+    const r = await exec({ command: process.execPath, args: ['bad\u0000arg'], cwd: process.cwd() });
+    expect(r.exitCode).toBeNull();
+    expect(r.stderr).toMatch(/\[spawn error\]/);
+  });
+});

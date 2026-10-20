@@ -24,6 +24,8 @@ const home = app.getPath('userData');
 
 let daemon = null;
 let win = null;
+let quitting = false;
+let restarts = []; // times of automatic restarts, to give up on a crash loop
 let port = Number(process.env.ORCHESTRA_PORT || 0);
 
 function freePort() {
@@ -82,7 +84,8 @@ async function startDaemon() {
   if (await isUp(url + 'api/state')) return url; // already running (e.g. dev:server)
   const spec = daemonSpec();
   const log = fs.createWriteStream(path.join(home, 'daemon.log'), { flags: 'a' });
-  daemon = spawn(spec.cmd, spec.args, { cwd: spec.cwd, env: spec.env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  const child = spawn(spec.cmd, spec.args, { cwd: spec.cwd, env: spec.env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  daemon = child;
   daemon.stdout.on('data', (d) => {
     log.write(d);
     process.stdout.write(`[daemon] ${d}`);
@@ -91,9 +94,22 @@ async function startDaemon() {
     log.write(d);
     process.stderr.write(`[daemon] ${d}`);
   });
-  daemon.on('exit', (code) => {
+  child.on('exit', (code) => {
+    if (daemon !== child) return; // stopped on purpose
     daemon = null;
-    if (win && !win.isDestroyed()) win.webContents.send('daemon-exit', code);
+    log.write(`[desktop] daemon exited with code ${code}\n`);
+    const now = Date.now();
+    restarts = restarts.filter((t) => now - t < 120_000);
+    const restart = !quitting && restarts.length < 5;
+    if (win && !win.isDestroyed()) win.webContents.send('daemon-exit', { code, restarting: restart });
+    if (!restart) return;
+    restarts.push(now);
+    // Same port: the UI's WebSocket reconnects on its own. The CLI boxes died with the old daemon.
+    setTimeout(() => {
+      startDaemon()
+        .then(() => win && !win.isDestroyed() && win.webContents.send('daemon-restarted'))
+        .catch((err) => log.write(`[desktop] daemon restart failed: ${err && err.message ? err.message : err}\n`));
+    }, 1000);
   });
   for (let i = 0; i < 120; i++) {
     await new Promise((r) => setTimeout(r, 500));
@@ -209,5 +225,8 @@ app.whenReady().then(async () => {
   }
 });
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', stopDaemon);
+app.on('before-quit', () => {
+  quitting = true;
+  stopDaemon();
+});
 process.on('exit', stopDaemon);

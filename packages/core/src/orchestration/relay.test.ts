@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { withBypass } from '../agents/bypass.ts';
+import { canResume, withResume } from '../agents/resume.ts';
 import { createHarness, ok } from '../testing/harness.ts';
 import { runRelay } from './relay.ts';
 
@@ -96,5 +97,20 @@ describe('withBypass', () => {
     expect(withBypass(['--model', 'composer-2.5', '-p', '--trust', '--force'], { command: 'agent' }, 'headless')).toEqual(['--model', 'composer-2.5', '-p', '--trust', '--force']);
     expect(withBypass(['-NoLogo'], { command: 'powershell.exe' }, 'interactive')).toEqual(['-NoLogo']);
     expect(withBypass(['--x'], { command: 'mycli', bypassArgs: { interactive: ['--yolo'], strip: ['--x'] } }, 'interactive')).toEqual(['--yolo']);
+  });
+});
+
+describe('withResume', () => {
+  const id = '44444444-0000-4000-8000-000000000000';
+  it('puts each CLI resume flag where that CLI expects it', () => {
+    expect(withResume(['--dangerously-skip-permissions'], { command: 'claude' }, id)).toEqual(['--dangerously-skip-permissions', '--resume', id]);
+    expect(withResume(['--no-daemon', '--dangerously-bypass-approvals-and-sandbox'], { command: 'C:/tools/codex.cmd' }, id)).toEqual(['resume', id, '--no-daemon', '--dangerously-bypass-approvals-and-sandbox']);
+    expect(withResume(['--auto-approve', '--trust'], { command: 'vibe' }, id)).toEqual(['--auto-approve', '--trust', '--resume', id]);
+    expect(withResume([], { command: 'agent' }, id)).toEqual(['--resume', id]);
+  });
+  it('refuses unknown CLIs and ids that could reach the cmd.exe line', () => {
+    expect(canResume({ command: 'powershell.exe' })).toBe(false);
+    expect(() => withResume([], { command: 'powershell.exe' }, id)).toThrow(/no known way/);
+    expect(() => withResume([], { command: 'claude' }, 'x" & calc & "')).toThrow(/invalid conversation id/);
   });
 });

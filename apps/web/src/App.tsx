@@ -41,10 +41,15 @@ export function App() {
       else if (cmd === 'refresh-health') void api('/health/refresh', 'POST').then(() => { o.refresh(); showFlash('installed CLIs re-detected'); });
       else setMenuCmd(cmd);
     });
-    const off2 = desktop.onDaemonExit?.((code: number) => setFlash(`daemon exited (${code}) — restart the app`));
+    const off2 = desktop.onDaemonExit?.((e: { code: number; restarting: boolean } | number) => {
+      const { code, restarting } = typeof e === 'number' ? { code: e, restarting: false } : e;
+      setFlash(restarting ? `daemon stopped (${code}) — restarting it; the CLI boxes were closed, start them again` : `daemon stopped (${code}) — restart the app; see Help → Open daemon log`);
+    });
+    const off3 = desktop.onDaemonRestarted?.(() => setFlash('daemon restarted — the CLI boxes were closed, start them again'));
     return () => {
       off?.();
       off2?.();
+      off3?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
