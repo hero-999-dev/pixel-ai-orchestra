@@ -1,6 +1,7 @@
 export * from './process/exec.ts';
 export * from './detect/cli.ts';
 export * from './terminal/sessionManager.ts';
+export * from './terminal/conversations.ts';
 export * from './git/gitService.ts';
 export * from './testing/testRunner.ts';
 export * from './context/contextBuilder.ts';

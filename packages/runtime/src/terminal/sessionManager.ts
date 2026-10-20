@@ -102,7 +102,11 @@ export class SessionManager {
       info.status = 'exited';
       info.exitCode = exitCode;
       info.endedAt = Date.now();
-      this.store?.saveSession(info);
+      try {
+        this.store?.saveSession(info);
+      } catch {
+        // on shutdown the boxes exit after the database closed; losing that last status is fine
+      }
       this.bus.emit('terminal.exit', { sessionId: id, exitCode });
       this.bus.emit('agent.stopped', { agentId: input.agentId, sessionId: id, exitCode });
     };

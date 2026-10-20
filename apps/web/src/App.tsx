@@ -45,7 +45,7 @@ export function App() {
       const { code, restarting } = typeof e === 'number' ? { code: e, restarting: false } : e;
       setFlash(restarting ? `daemon stopped (${code}) — restarting it; the CLI boxes were closed, start them again` : `daemon stopped (${code}) — restart the app; see Help → Open daemon log`);
     });
-    const off3 = desktop.onDaemonRestarted?.(() => setFlash('daemon restarted — the CLI boxes were closed, start them again'));
+    const off3 = desktop.onDaemonRestarted?.(() => setFlash('daemon restarted — the CLI boxes were closed; press Resume on a box, or right-click the canvas → Resume all closed CLI boxes'));
     return () => {
       off?.();
       off2?.();

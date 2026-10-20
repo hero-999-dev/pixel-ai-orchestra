@@ -75,6 +75,7 @@ export type EventPayloads = {
   'terminal.started': { session: SessionInfo };
   'terminal.data': { sessionId: string; data: string };
   'terminal.exit': { sessionId: string; exitCode: number | null };
+  'terminal.conversation': { sessionId: string; conversationId: string };
 
   'orchestra.log': { level: 'info' | 'warn' | 'error'; message: string; taskId?: string };
   'kill.all': { reason: string };

@@ -23,7 +23,7 @@ if (process.env.ORCHESTRA_HOME) {
   // In a packaged install the repo's sample project does not exist; drop projects whose folder is missing.
   config.projects = config.projects.filter((p) => existsSync(p.path));
 }
-const app = new App({ config, secretSources, simulate, dbFile: path.join(home, '.orchestra', 'orchestra.sqlite'), watchIntervalMs: 5000, autoQa: process.env.ORCHESTRA_AUTO_QA === '1' });
+const app = new App({ config, secretSources, simulate, dbFile: path.join(home, '.orchestra', 'orchestra.sqlite'), watchIntervalMs: 5000, conversationScanMs: 4000, autoQa: process.env.ORCHESTRA_AUTO_QA === '1' });
 const webDist = process.env.ORCHESTRA_WEB_DIST ?? path.resolve(here, '../../web/dist');
 const server = createHttpServer(app, existsSync(webDist) ? webDist : undefined);
 

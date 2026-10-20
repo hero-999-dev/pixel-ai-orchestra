@@ -14,6 +14,8 @@ export interface LayoutNode {
   w: number;
   h: number;
   sessionId?: string;
+  /** The CLI conversation this box last had open; Resume reopens it. */
+  conversationId?: string;
 }
 export interface LayoutLink {
   id: string;
@@ -83,7 +85,7 @@ export function Canvas(p: Props) {
   const [agentPick, setAgentPick] = useState(false);
   const [ctx, setCtx] = useState<{ x: number; y: number; nodeId?: string; sub?: 'agents' } | null>(null);
   const [assign, setAssign] = useState<{ nodeId: string } | null>(null);
-  const [startPick, setStartPick] = useState<{ nodeId: string } | null>(null);
+  const [startPick, setStartPick] = useState<{ nodeId: string; resume?: boolean } | null>(null);
   const [orchestraAsk, setOrchestraAsk] = useState<{ projectId: string; name: string } | null>(null);
   const [zoom, setZoomState] = useState<number>(() => {
     try {
@@ -161,14 +163,31 @@ export function Canvas(p: Props) {
   // ---- keep nodes in sync with projects/sessions that disappeared
   useEffect(() => {
     if (!loaded) return;
-    update((l) => ({
-      nodes: l.nodes
+    update((l) => {
+      const live = state.sessions.filter((s) => s.status !== 'exited');
+      let nodes = l.nodes
         .filter((n) => n.type !== 'project' || state.projects.some((pr) => pr.id === n.projectId))
-        .map((n) => (n.sessionId && !state.sessions.some((s) => s.id === n.sessionId && s.status !== 'exited') ? { ...n, sessionId: undefined } : n)),
-      links: l.links,
-    }));
+        .map((n) => (n.sessionId && !live.some((s) => s.id === n.sessionId) ? { ...n, sessionId: undefined } : n));
+      // A running session no box shows (started from Classic or the API, or the box lost it on a reload) goes to an
+      // idle box of the same CLI, preferring the box that remembers that conversation.
+      const shown = new Set(nodes.map((n) => n.sessionId).filter(Boolean));
+      for (const byConversation of [true, false]) {
+        nodes = nodes.map((n) => {
+          if (n.type !== 'agent' || n.sessionId) return n;
+          const s = live.find((x) => !shown.has(x.id) && x.agentId === n.agentId && (!byConversation || (!!n.conversationId && x.conversationId === n.conversationId)));
+          if (!s) return n;
+          shown.add(s.id);
+          return { ...n, sessionId: s.id };
+        });
+      }
+      nodes = nodes.map((n) => {
+        const s = n.sessionId ? live.find((x) => x.id === n.sessionId) : undefined;
+        return s?.conversationId && s.conversationId !== n.conversationId ? { ...n, conversationId: s.conversationId } : n;
+      });
+      return { nodes, links: l.links };
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.projects.length, state.sessions.map((s) => s.id + s.status).join(), loaded]);
+  }, [state.projects.length, state.sessions.map((s) => s.id + s.status + (s.conversationId ?? '')).join(), loaded]);
 
   // ---- menu commands from the Electron shell
   useEffect(() => {
@@ -271,23 +290,32 @@ export function Canvas(p: Props) {
   }
 
   // ---- sessions
-  async function startSession(node: LayoutNode, projectId?: string) {
+  /** `resume`: reopen the box's last conversation (or the folder's latest one this CLI saved) instead of a new one. */
+  async function startSession(node: LayoutNode, projectId?: string, resume = false) {
     const targets = connectedProjectIds(node.id);
     const chosen = projectId ?? (targets.length === 1 ? targets[0] : targets.length === 0 ? state.projects[0]?.id : undefined);
     if (targets.length > 1 && !projectId) {
-      setStartPick({ nodeId: node.id });
+      setStartPick({ nodeId: node.id, resume });
       return;
     }
     if (!chosen) return p.flash('connect this CLI to a project first (drag from its port to a project)');
     const h = healthOf(node.agentId);
     if (h && h.installed === false) return p.flash(`${agentOf(node.agentId)?.displayName}: CLI "${agentOf(node.agentId)?.provider?.command}" is not installed on this computer`);
     try {
-      const s = await api('/sessions', 'POST', { projectId: chosen, agentId: node.agentId, ...termSizeFor(node) });
-      update((l) => ({ ...l, nodes: l.nodes.map((n) => (n.id === node.id ? { ...n, sessionId: s.id } : n)) }));
+      const s = await api('/sessions', 'POST', { projectId: chosen, agentId: node.agentId, ...termSizeFor(node), ...(resume ? { resume: node.conversationId ?? 'latest' } : {}) });
+      update((l) => ({ ...l, nodes: l.nodes.map((n) => (n.id === node.id ? { ...n, sessionId: s.id, conversationId: s.conversationId } : n)) }));
       p.refresh();
     } catch (e) {
-      p.flash(`start failed: ${(e as Error).message}`);
+      p.flash(`${resume ? 'resume' : 'start'} failed: ${(e as Error).message}`);
     }
+  }
+  const canResumeNode = (n: LayoutNode) => n.type === 'agent' && !!agentOf(n.agentId)?.resumable && !(n.sessionId && state.sessions.some((s) => s.id === n.sessionId && s.status !== 'exited'));
+  /** After a crash: reopen every closed box that remembers its conversation. */
+  async function resumeAll() {
+    const closed = layout.nodes.filter((n) => canResumeNode(n) && n.conversationId);
+    if (!closed.length) return p.flash('no closed CLI box remembers a conversation');
+    for (const n of closed) await startSession(n, undefined, true);
+    p.flash(`resumed ${closed.length} CLI box${closed.length === 1 ? '' : 'es'}`);
   }
   async function changeFolder(node: LayoutNode) {
     const desk = (window as any).orchestraDesktop;
@@ -540,7 +568,7 @@ export function Canvas(p: Props) {
           {layout.nodes.map((n) =>
             n.type === 'agent' ? (
               <AgentNode key={n.id} node={n} agent={agentOf(n.agentId)} health={healthOf(n.agentId)} session={state.sessions.find((s) => s.id === n.sessionId)} roles={linksFrom(n.id).map((l) => ({ role: l.role, project: projectOf(nodeById(l.to)?.projectId)?.name }))}
-                onDrag={(e: React.PointerEvent) => startDrag(e, n)} onContext={(e: React.MouseEvent) => onContextMenu(e, n.id)} onAssign={() => setAssign({ nodeId: n.id })} onRemove={() => removeNode(n.id)} onStart={() => startSession(n)} onStop={() => stopSession(n)}
+                onDrag={(e: React.PointerEvent) => startDrag(e, n)} onContext={(e: React.MouseEvent) => onContextMenu(e, n.id)} onAssign={() => setAssign({ nodeId: n.id })} onRemove={() => removeNode(n.id)} onStart={() => startSession(n)} onResume={() => startSession(n, undefined, true)} onStop={() => stopSession(n)}
                 onPort={(e: React.PointerEvent) => { e.stopPropagation(); e.preventDefault(); const pt = toLocal(e); setLinking({ from: n.id, x: pt.x, y: pt.y }); }}
                 onResize={(e: React.PointerEvent) => { e.stopPropagation(); const pt = toLocal(e); setResize({ id: n.id, sx: pt.x, sy: pt.y, w: n.w, h: n.h }); }}
                 send={p.sendTerminal} resize={p.resizeTerminal} subscribe={p.onTerminalData}
@@ -576,6 +604,7 @@ export function Canvas(p: Props) {
                       <button onClick={() => setCtx({ ...ctx, sub: 'agents' })}>+ Add CLI here ▸</button>
                       <button onClick={() => { setCtx(null); void addProject(ctx); }}>+ Add project folder here…</button>
                       {projectsWithoutNode.map((pr) => <button key={pr.id} onClick={() => { setCtx(null); placeProject(pr.id, ctx); }}>Place project “{pr.name}” here</button>)}
+                      {layout.nodes.some((x) => canResumeNode(x) && x.conversationId) && <button onClick={() => { setCtx(null); void resumeAll(); }}>Resume all closed CLI boxes</button>}
                       <button onClick={() => { setCtx(null); void api('/health/refresh', 'POST').then(p.refresh); }}>Re-detect installed CLIs</button>
                     </>
                   );
@@ -586,7 +615,7 @@ export function Canvas(p: Props) {
                     <>
                       <div className="ctx-title">{agentOf(n.agentId)?.displayName ?? n.agentId}</div>
                       <button onClick={() => { setCtx(null); setAssign({ nodeId: n.id }); }}>Assign task…</button>
-                      {hasTerminal(agentOf(n.agentId)) && (live ? <button onClick={() => { setCtx(null); void stopSession(n); }}>Stop session</button> : <button onClick={() => { setCtx(null); void startSession(n); }}>Start session</button>)}
+                      {hasTerminal(agentOf(n.agentId)) && (live ? <button onClick={() => { setCtx(null); void stopSession(n); }}>Stop session</button> : <><button onClick={() => { setCtx(null); void startSession(n); }}>Start new session</button>{canResumeNode(n) && <button onClick={() => { setCtx(null); void startSession(n, undefined, true); }}>Resume last conversation</button>}</>)}
                       <button onClick={() => { setCtx(null); setLinking({ from: n.id, x: ctx.x, y: ctx.y }); }}>Connect to project (then click a diamond)</button>
                       <button className="danger" onClick={() => { setCtx(null); removeNode(n.id); }}>Remove from canvas</button>
                     </>
@@ -631,7 +660,7 @@ export function Canvas(p: Props) {
             <div className="modal" onClick={(e) => e.stopPropagation()}>
               <h4>Start {agentOf(n.agentId)?.displayName} in which project?</h4>
               <div className="line" style={{ flexWrap: 'wrap' }}>
-                {ids.map((id) => <button key={id} className="primary" onClick={() => { setStartPick(null); void startSession(n, id); }}>{projectOf(id)?.name ?? id}</button>)}
+                {ids.map((id) => <button key={id} className="primary" onClick={() => { setStartPick(null); void startSession(n, id, startPick.resume); }}>{projectOf(id)?.name ?? id}</button>)}
               </div>
               <div className="line" style={{ justifyContent: 'flex-end' }}><button onClick={() => setStartPick(null)}>Cancel</button></div>
             </div>
@@ -689,7 +718,7 @@ function AssignDialog({ node, agent, projects, connected, onCancel, onSubmit }: 
   );
 }
 
-function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, onAssign, onRemove, onStart, onStop, onPort, onResize, send, resize, subscribe, guard, guardMode, onSendNow, onCancelQueued }: any) {
+function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, onAssign, onRemove, onStart, onResume, onStop, onPort, onResize, send, resize, subscribe, guard, guardMode, onSendNow, onCancelQueued }: any) {
   const running = session && session.status !== 'exited';
   const isApi = agent?.provider?.type === 'api';
   const terminal = hasTerminal(agent);
@@ -710,7 +739,8 @@ function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, 
         {running && guardMode !== 'off' && guard?.busy && <span className="pill run" title={guard.turnFiles?.length ? `changed this turn:\n${guard.turnFiles.join('\n')}` : 'working on a prompt — other CLIs of this project wait'}>working{guard.turnFiles?.length ? ` · ${guard.turnFiles.length} file${guard.turnFiles.length === 1 ? '' : 's'}` : ''}</span>}
         {missing ? <span className="pill bad" title={`"${agent?.provider?.command}" not found on PATH — install it or remove this box`}>missing on this computer</span> : running ? <span className="pill ok">live · pid {session.pid}</span> : <span className="pill muted">{isApi ? (health?.authenticated ? (health.version ? `ready · ${String(health.version).slice(0, 18)}` : 'headless API') : 'API · key missing') : health?.version ? `installed · ${String(health.version).slice(0, 18)}` : 'idle'}</span>}
         <button className="x" title="Assign a task to this CLI" onClick={onAssign}>task…</button>
-        {terminal && (running ? <button className="x" onClick={onStop}>stop</button> : <button className="primary" onClick={onStart} disabled={missing}>Start</button>)}
+        {terminal && !running && agent?.resumable && <button className="x" onClick={onResume} disabled={missing} title={n.conversationId ? `reopen conversation ${n.conversationId}` : `reopen the latest ${agent?.provider?.command} conversation in this folder`}>Resume</button>}
+        {terminal && (running ? <button className="x" onClick={onStop}>stop</button> : <button className="primary" onClick={onStart} disabled={missing} title="start a new conversation">Start</button>)}
         <button className="x" title="remove from canvas" onClick={onRemove}>✕</button>
       </div>
       <div className="port" title="drag to a project to connect" onPointerDown={onPort} />
@@ -722,7 +752,7 @@ function AgentNode({ node: n, agent, health, session, roles, onDrag, onContext, 
         ) : missing ? (
           <div className="empty small">The command <code>{agent?.provider?.command}</code> was not found on this computer. Install it (and log in), then right-click the canvas → <b>Re-detect installed CLIs</b>.</div>
         ) : (
-          <div className="empty small">CLI session — press <b>Start</b> to launch <code>{agent?.provider?.command}</code> inside the connected project folder, or right-click → <b>Assign task…</b> for a headless job.</div>
+          <div className="empty small">CLI session — press <b>Start</b> to launch <code>{agent?.provider?.command}</code> inside the connected project folder{agent?.resumable && <>, <b>Resume</b> to reopen {n.conversationId ? 'its last conversation' : 'the latest conversation in that folder'}</>}, or right-click → <b>Assign task…</b> for a headless job.</div>
         )}
       </div>
       {running && guard?.queued && (

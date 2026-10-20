@@ -14,6 +14,8 @@ import {
   runQaWorkflow,
   runRelay,
   uuidGen,
+  canResume,
+  cliName,
   withBypass,
   withResume,
   type OrchestrationDeps,
@@ -21,9 +23,10 @@ import {
   type Project,
   type ReserveJustification,
   type RoutingOverride,
+  type SessionInfo,
   type WorkspaceConfig,
 } from '@orchestra/core';
-import { ContextBuilder, Database, EditGuard, FsEditApplier, GitService, SecretResolver, SessionManager, ShellTestRunner, detectClis, exec, type EditGuardMode } from '@orchestra/runtime';
+import { ContextBuilder, Database, EditGuard, FsEditApplier, GitService, SecretResolver, SessionManager, ShellTestRunner, detectClis, exec, listConversations, type EditGuardMode } from '@orchestra/runtime';
 import { createAdapters } from '@orchestra/providers';
 import { ProfileStore, layoutKey, mindmapKey } from './profiles.ts';
 
@@ -35,6 +38,10 @@ export interface AppOptions {
   /** Poll interval for working-tree change detection (ms). 0 disables. */
   watchIntervalMs?: number;
   autoQa?: boolean;
+  /** How often to look for the CLI conversation a new box created (ms). 0 disables. */
+  conversationScanMs?: number;
+  /** Home folder the CLIs keep their conversations in (default: the user's home; tests use a temp folder). */
+  conversationHome?: string;
 }
 
 /** Pending human approvals; resolved through the API/UI. Default: deny after timeout. */
@@ -86,6 +93,10 @@ export class App {
   private lastChanged = new Map<string, string>();
   private quiet = new Map<string, number>();
   private polling = false;
+  private conversationTimer?: NodeJS.Timeout;
+  private scanning = false;
+  /** When each box last got an Enter: a CLI writes its new conversation file right after the first prompt. */
+  private lastSubmit = new Map<string, number>();
   readonly simulate: boolean;
   readonly autoQa: boolean;
   /** CLIs start (interactive) and run (headless) with their own permission prompts off. Persisted per profile. */
@@ -169,6 +180,7 @@ export class App {
       bypassPermissions: () => this.bypassPermissions,
     };
     if (opts.watchIntervalMs) this.watcher = setInterval(() => void this.pollChanges(), opts.watchIntervalMs);
+    if (opts.conversationScanMs) this.conversationTimer = setInterval(() => void this.findConversations(), opts.conversationScanMs);
   }
 
   project(id: string): Project {
@@ -306,7 +318,10 @@ export class App {
     return next;
   }
 
-  /** `resume`: the CLI's own conversation id, reopened with that CLI's resume flags. */
+  /**
+   * `resume`: the CLI's own conversation id, reopened with that CLI's resume flags, or `latest` for the
+   * conversation in this folder that was used last and is not open in another box.
+   */
   async startSession(input: { projectId: string; agentId: string; cols?: number; rows?: number; resume?: string }) {
     const project = this.project(input.projectId);
     const def = this.registry.agent(input.agentId);
@@ -314,17 +329,76 @@ export class App {
     if (!provider.command) throw new Error(provider.type === 'api' ? `${provider.name} is API-only; it has no interactive terminal` : `provider ${provider.id} has no command`);
     const base = [...(provider.args ?? []), ...(provider.interactiveArgs ?? [])];
     const args = this.bypassPermissions ? withBypass(base, provider, 'interactive') : base;
-    return this.sessions.start({
+    const resume = input.resume === 'latest' ? await this.latestConversation(provider, project) : input.resume;
+    const info = await this.sessions.start({
       projectId: project.id,
       agentId: input.agentId,
       providerId: provider.id,
       command: provider.command,
-      args: input.resume ? withResume(args, provider, input.resume) : args,
+      args: resume ? withResume(args, provider, resume) : args,
       cwd: project.path,
       env: { ...(project.env ?? {}), ...(provider.env ?? {}) },
       cols: input.cols,
       rows: input.rows,
     });
+    if (resume) this.setConversation(info, resume);
+    return info;
+  }
+
+  private async latestConversation(provider: Parameters<typeof cliName>[0], project: Project): Promise<string> {
+    if (!canResume(provider)) throw new Error(`${provider.command} has no known way to resume a conversation`);
+    const open = new Set(this.sessions.list().filter((s) => s.status === 'running' || s.status === 'starting').map((s) => s.conversationId));
+    const last = (await listConversations(cliName(provider), project.path, { home: this.opts.conversationHome })).find((c) => !open.has(c.id));
+    if (!last) throw new Error(`no saved ${cliName(provider)} conversation in ${project.name} to resume`);
+    return last.id;
+  }
+
+  private setConversation(info: SessionInfo, conversationId: string) {
+    info.conversationId = conversationId;
+    this.db.saveSession(info);
+    this.bus.emit('terminal.conversation', { sessionId: info.id, conversationId });
+  }
+
+  /**
+   * Links each new box to the conversation its CLI saved on disk, so the box can be resumed after it closes.
+   * A conversation belongs to a box of the same CLI and folder that started before it; with several such boxes,
+   * the one whose Enter came last before the conversation appeared wins.
+   */
+  async findConversations() {
+    if (this.scanning) return;
+    const all = this.sessions.list();
+    const waiting = all.filter((s) => !s.conversationId && (s.status === 'running' || s.status === 'starting'));
+    if (!waiting.length) return;
+    this.scanning = true;
+    try {
+      const claimed = new Set(all.map((s) => s.conversationId).filter(Boolean));
+      const groups = new Map<string, { cli: string; folder: string; boxes: SessionInfo[] }>();
+      for (const s of waiting) {
+        const provider = this.registry.listProviders().find((p) => p.id === s.providerId);
+        const project = this.projects.find((p) => p.id === s.projectId);
+        if (!provider?.command || !project || !canResume(provider)) continue;
+        const key = `${cliName(provider)}|${project.path}`;
+        const g = groups.get(key) ?? { cli: cliName(provider), folder: project.path, boxes: [] };
+        g.boxes.push(s);
+        groups.set(key, g);
+      }
+      for (const g of groups.values()) {
+        const since = Math.min(...g.boxes.map((s) => s.startedAt)) - 2000;
+        const found = (await listConversations(g.cli, g.folder, { since, home: this.opts.conversationHome })).filter((c) => !claimed.has(c.id) && c.createdAt >= since).sort((a, b) => a.createdAt - b.createdAt);
+        for (const c of found) {
+          const open = g.boxes.filter((s) => !s.conversationId && s.startedAt <= c.createdAt + 2000);
+          if (!open.length) continue;
+          const typed = open.filter((s) => (this.lastSubmit.get(s.id) ?? Infinity) <= c.createdAt + 2000).sort((a, b) => this.lastSubmit.get(b.id)! - this.lastSubmit.get(a.id)!);
+          const box = typed[0] ?? open.sort((a, b) => a.startedAt - b.startedAt)[0];
+          this.setConversation(box, c.id);
+          claimed.add(c.id);
+        }
+      }
+    } catch (err) {
+      this.bus.emit('orchestra.log', { level: 'warn', message: `conversation scan failed: ${(err as Error).message}` });
+    } finally {
+      this.scanning = false;
+    }
   }
 
   /** Last known provider health (installed / version / auth). Refreshed at startup and periodically. */
@@ -386,7 +460,7 @@ export class App {
       },
       providerHealth: this.providerHealth,
       projects: this.projects.filter((p) => visible.has(p.id)),
-      agents: this.registry.listAgents().map((a) => ({ ...a, available: this.registry.isAvailable(a.id), provider: this.registry.provider(a.provider) })),
+      agents: this.registry.listAgents().map((a) => ({ ...a, available: this.registry.isAvailable(a.id), provider: this.registry.provider(a.provider), resumable: canResume(this.registry.provider(a.provider)) })),
       providers: this.registry.listProviders(),
       sessions: this.sessions.list().filter((s) => visible.has(s.projectId)),
       tasks: this.tasks.list().filter((t) => visible.has(t.projectId)),
@@ -405,6 +479,7 @@ export class App {
 
   /** Terminal input from the UI goes through the edit guard (it may hold back an Enter). */
   input(sessionId: string, data: string) {
+    if (/[\r\n]/.test(String(data ?? ''))) this.lastSubmit.set(sessionId, Date.now());
     this.editGuard.input(sessionId, String(data ?? ''));
   }
 
@@ -653,6 +728,7 @@ export class App {
   close() {
     if (this.watcher) clearInterval(this.watcher);
     if (this.healthTimer) clearInterval(this.healthTimer);
+    if (this.conversationTimer) clearInterval(this.conversationTimer);
     this.editGuard.close();
     this.sessions.stopAll();
     this.db.close();

@@ -462,4 +462,6 @@ export interface SessionInfo {
   startedAt: number;
   endedAt?: number;
   backend: 'pty' | 'pipe';
+  /** The CLI's own conversation id (known when resumed, otherwise found on disk after the first prompt). */
+  conversationId?: string;
 }

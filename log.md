@@ -282,3 +282,17 @@ Version stays 0.1.0. Normal `Orchestra` (Program Files) not rebuilt or touched.
 | 7 | Reopened | the four conversations (Vibe `11111111`, `33333333`; Claude `44444444`; Codex `55555555`) found by cwd + start time in `~/.vibe/logs/session/unified/*/meta.json`, `~/.claude/projects/<cwd>/`, `~/.codex/sessions/…/rollout-*.jsonl`; all four show "Resumed" with their history |
 
 Test install rebuilt (`dist:win:test`, still 0.2.0, Electron 44.8.0 — npm has 44.9.2, left for the next version bump) and upgraded in place; `Test-Orchestra-md` and the `.orchestra` state were backed up first. Normal Orchestra not touched. Nothing pushed.
+
+## Session 16 — 2026-10-21 · Resume button for CLI boxes
+
+### Prompt 16
+> actigin nebulada oturumlar acik mi yoksa starta basinca bu severlik kaldigim yerden mi nasil yapacagim → olur ekle
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Found | the four resumed sessions ran in the daemon, but the Nebula layout had no `sessionId` on any box, so the canvas showed four idle boxes with **Start** (which opens a new conversation) |
+| 2 | Conversation store | `listConversations(cli, cwd)` (`packages/runtime/src/terminal/conversations.ts`) reads Claude, Codex and Vibe's own stores, newest first |
+| 3 | Box ↔ conversation | every 4 s the daemon links each new box to the conversation its CLI saved after the box started (same CLI + folder; with two boxes, the one whose Enter came last before the file appeared). Resumed boxes know theirs at once. `SessionInfo.conversationId`, event `terminal.conversation`; the canvas stores it on the box (`LayoutNode.conversationId`) |
+| 4 | Resume | box header **Resume** next to **Start** (Claude, Codex, Vibe, Cursor agent), right-click → *Resume last conversation*, canvas right-click → *Resume all closed CLI boxes*. `resume: 'latest'` reopens the folder's newest conversation that no open box has, for boxes that remember none |
+| 5 | Reattach | a running session no box shows is attached to an idle box of the same CLI (the one remembering that conversation first) |
+| 6 | Shutdown | a box exiting after the database closed no longer throws (`saveSession` on exit is best-effort) |

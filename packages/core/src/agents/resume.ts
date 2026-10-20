@@ -15,7 +15,8 @@ const KNOWN_RESUME: Record<string, (id: string) => { before?: string[]; after?: 
   'cursor-agent': (id) => ({ after: ['--resume', id] }),
 };
 
-function cliName(def: Pick<ProviderDefinition, 'command'>): string {
+/** The CLI's executable name without folder or extension: `C:\x\codex.cmd` -> `codex`. */
+export function cliName(def: Pick<ProviderDefinition, 'command'>): string {
   return (def.command ?? '').replace(/\\/g, '/').split('/').pop()!.replace(/\.(exe|cmd|bat|ps1)$/i, '').toLowerCase();
 }
 

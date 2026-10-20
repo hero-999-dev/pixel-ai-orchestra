@@ -254,3 +254,14 @@ DEMO 1: PASS
 | When | Finding | Change |
 |---|---|---|
 | First reopen | the app was started from a Claude Code shell, so `CLAUDECODE` / `CLAUDE_CODE_CHILD_SESSION` reached the Claude box ("Transcript saving is off") | relaunched through `explorer.exe` and resumed again; start the app from Explorer, not from an agent shell |
+
+### 2026-10-21 — Resume button (Session 16)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` / `tsc -p apps/web` / `npx vitest run` | clean / clean / 84 (new: `listConversations` for Claude, Codex, Vibe and `since`; a fake `vibe` CLI: two boxes in one folder each get their own conversation, `resume` by id and `latest` pass `--resume <id>` and skip a conversation open in another box) |
+| `listConversations` on the real Nebula folder | Claude `44444444…`, Codex `55555555…`, Vibe `33333333…` / `11111111…` newest first |
+
+| When | Finding | Change |
+|---|---|---|
+| New test | `App.close()` closed the database before the killed boxes reported their exit, so `saveSession` threw after shutdown | the exit save is best-effort |
