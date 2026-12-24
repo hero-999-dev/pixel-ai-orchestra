@@ -1,13 +1,23 @@
 import { cleanChecks } from './efficiency.mjs'
-import { qualityVerdict, reviewStamp } from './quality.mjs'
+import { qualityVerdict, reviewStamp, testEvidence } from './quality.mjs'
 
 export const DECIDE_MAX = 200
+
+// docs/karar-PAO-58A.md: an agent's approval never replaces a test that failed or that
+// was due and gave no result. The newest run counts, also one the owner started.
+export function testWarning(j) {
+  const run = testEvidence(j?.test)?.status,
+    due = cleanChecks(j?.checks)?.status
+  if (run === 'passed') return null
+  if (run === 'failed' || due === 'failed') return 'failed'
+  return run || ['skipped', 'stale', 'empty', 'error'].includes(due) ? 'missing' : null
+}
 
 // docs/karar-PAO-51A.md rule 2: a row is clean only with a current clean audit
 // and no failed local check. A failed check or any non-pass audit is a warning
 // the owner must read before deciding.
 export function decideState(j) {
-  if (cleanChecks(j?.checks)?.status === 'failed') return 'warn'
+  if (testWarning(j)) return 'warn'
   const verdict = qualityVerdict(j)
   if (verdict === null) return 'unchecked'
   return verdict === 'pass' ? 'pass' : 'warn'

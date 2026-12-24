@@ -35,6 +35,11 @@ test('rule 2: a request that changes no file keeps the general limit', () => {
     'Test dosya değiştirme kuralını uygula',
     'Hiçbir dosyayı değiştirmeden kaydetme özelliğini ekle',
     'Salt okunur mod ekle',
+    'src/a.js dışında, hiçbir dosyayı değiştirme',
+    'Sayaç ekle; apps/office hariç olmak üzere hiçbir dosyayı değiştirme',
+    'Except for a.js, do not change any files.',
+    'Dosya değiştirme butonu ekle',
+    '1. dosya değiştirme özelliği ekle',
     'Do not change the tests; add a counter',
     'Kuralı uygula; apps/office dışında hiçbir dosyayı değiştirme',
     'Add a counter. Do not change any files outside apps/office',
@@ -69,3 +74,13 @@ for (const [text, limit] of [
     const chat = log.filter((x) => x[0] === 'chat')
     assert.deepEqual(chat, [['chat', 'full', limit]])
   })
+test('PAO-58A: more ways to name the one file that may change', () => {
+  for (const q of [
+    'Aside from README.md, do not change any files.',
+    'Excluding a.js, do not change any files.',
+    'With the exception of a.js, do not change any files.',
+    'README DIŞINDA hiçbir dosyayı değiştirme',
+  ])
+    assert.equal(readOnlyRequest(q), false, q)
+  assert.equal(readOnlyRequest('HİÇBİR DOSYAYI DEĞİŞTİRME'), true)
+})

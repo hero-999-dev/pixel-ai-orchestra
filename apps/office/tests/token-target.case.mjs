@@ -409,7 +409,7 @@ test('rule 10: every new text has Turkish and English', () => {
     'İş başına token hedefi',
     'Hedef yok',
     '1.000 ile 5.000.000 arasında bir tam sayı gir ya da boş bırak.',
-    'Yalnız ölçüm ve gösterim içindir. Hedef hiçbir çağrıyı durdurmaz, ertelemez ya da yönlendirmez. Boş bırakılırsa hedef yok.',
+    'Hedef kendi başına yalnız ölçüm ve gösterim içindir. İşi durdurmasını istersen aşağıdaki seçeneği aç. Boş bırakılırsa hedef yok.',
   ]
   for (const text of texts) {
     assert.ok(Object.hasOwn(english, text) && english[text] && english[text] !== text, text)

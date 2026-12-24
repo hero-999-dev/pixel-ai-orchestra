@@ -261,21 +261,31 @@ const addressKey =
 const shellName = /^\$[A-Z_][A-Z0-9_]*$/
 // "http://localhost:3000?to=a@b": a web address with a port and more text, no password.
 const portOnly = (head, value) =>
-  /^(?:https?|wss?):\/\/(?:localhost|[\w-]+(?:\.[\w-]+)+):$/i.test(head) && /^\d{1,5}[?,;)]/.test(value)
+  /^(?:https?|wss?):\/\/(?:localhost|[\w-]+(?:\.[\w-]+)+):$/i.test(head) && (/^\d{1,5}\?/.test(value) || (/localhost:$/i.test(head) && /^\d{1,5}[,;)]/.test(value)))
 // A reference or a word that stands for the password holds none.
 const noPassword =
   /^(?:\$\{[\w.]+(?:\([\w.]*\))?\}|\{[a-z_.]+\}|\{\{[\w.]+\}\}|%\w+%|\*+|x{3,}|\.{3}|p|pw|pwd|pass|passwd|password|parola|sifre|şifre|secret)$/i
-// Walks forward once: when no end follows a beginning, none follows a later one.
+// Walks forward once: when no end follows a beginning, none follows a later one. A block
+// cut off before its end still hides its body (docs/karar-PAO-57A.md).
 function withoutPem(text) {
   const begin = /-----BEGIN [^-]*PRIVATE KEY-----/gi,
-    end = /-----END [^-]*PRIVATE KEY-----/gi
-  let out = '',
+    end = /-----END [^-]*PRIVATE KEY-----/gi,
+    // An encrypted key starts with a few "Proc-Type: …" lines.
+    body = /(?:(?:\s|\\[rn])*[A-Za-z-]{1,40}: [^\r\n\\]{0,200}){0,8}(?:(?:\s|\\[rn])*[A-Za-z0-9+/=]{16,})+/y
+  let open = false,
+    out = '',
     at = 0
   for (let m; (m = begin.exec(text)); ) {
-    end.lastIndex = begin.lastIndex
-    if (!end.exec(text)) break
+    if (!open) {
+      end.lastIndex = begin.lastIndex
+      open = !end.exec(text)
+    }
+    if (open) {
+      body.lastIndex = begin.lastIndex
+      if (!body.exec(text)) continue
+    }
     out += text.slice(at, m.index) + '[gizlendi]'
-    at = begin.lastIndex = end.lastIndex
+    at = begin.lastIndex = open ? body.lastIndex : end.lastIndex
   }
   return out + text.slice(at)
 }

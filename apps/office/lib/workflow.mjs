@@ -29,7 +29,7 @@ import { deliveredErrors } from './syntax.mjs'
 import { probeExamples, refuted } from './probe.mjs'
 import { tryTests } from './proof.mjs'
 import { publicStream } from './visible.mjs'
-import { markTargetCrossing, jobCalls } from './token-target.mjs'
+import { markTargetCrossing, jobCalls, targetPause, targetNote } from './token-target.mjs'
 import { stageEffort, stageEffortLine } from './stage-effort.mjs'
 import { canCap, ceilingFor, spentOf } from './ceiling.mjs'
 
@@ -222,13 +222,14 @@ export const AUDIT_LIMIT = 6 * 60 * 1000
 export const auditLimit = (j, stage) =>
   stage === 'lead' ? LEAD_LIMIT : stage === 'quality' && j.smart && j.smart.risk !== true && !j.qualityPending ? AUDIT_LIMIT : undefined
 // docs/karar-PAO-55A.md: long coding work was cut at the general 15 minutes.
+const ASKS_ITSELF = new Set(['lead', 'repair', 'fix'])
 export const WRITE_LIMIT = 30 * 60 * 1000
 const WRITING = ['chat', 'branch', 'final', 'fix', 'repair', 'syntax']
 // "Change no file" for the whole job. "Nothing outside this folder" or "nothing else" is still coding.
 const NO_WRITE = [
-  /(?<!\p{L})(?<!(?:dışında|dışındaki|haricinde|haricindeki|hariç|başka|diğer|öteki|kalan) )hiç ?bir (?:dosya|şey)[yıi]* değiştirme(?:yin|yiniz)?(?!\p{L})/iu,
-  /(?<!\p{L} |\p{L})dosya değiştirme(?:yin|yiniz)?(?!\p{L})/iu,
-  /(?<!\p{L})(?:do not|don't) (?:change|edit|modify) any(?:thing| files?)(?= ?(?:[.,;:!)]|$))/iu,
+  /(?<!\p{L})(?<!(?:d[ıi]ş[ıi]nda|d[ıi]ş[ıi]ndaki|haricinde|haricindeki|hariç|başka|diğer|öteki|kalan),? (?:(?:olmak üzere|kalmak üzere),? )?)hiç ?bir (?:dosya|şey)[yıi]* değiştirme(?:yin|yiniz)?(?!\p{L})/iu,
+  /(?<!\p{L} |\p{L})dosya değiştirme(?:yin(?:iz)?(?!\p{L})|(?= ?(?:[.,;:!)]|$)))/iu,
+  /(?<!\p{L})(?<!(?:except|apart from|aside from|other than|besides|outside|excluding|with the exception)(?: for| of)? [^\n;:!?]{1,80}, ?)(?:do not|don't) (?:change|edit|modify) any(?:thing| files?)(?= ?(?:[.,;:!)]|$))/iu,
   // As the name of the task itself, not of a feature to build.
   /(?:^|[.:;] )(?:salt okunur (?:denetim|inceleme)|read-only (?:audit|review))(?= ?(?:[.,;:!)]|$))/iu,
 ]
@@ -771,11 +772,26 @@ export class Workflow {
     // The fix round is paid from the smart ceiling, which must not shrink either.
     if (Number.isInteger(j.smart.ceiling)) j.smart = { ...j.smart, ceiling: j.smart.ceiling + 1 }
   }
+  // docs/karar-PAO-58A.md: the job keeps every finished step and waits for the owner.
+  askTarget(j) {
+    if (j.rules?.tokenStop !== true) return
+    const over = targetPause(j, jobCalls(this.attempts?.(j), this.ctx(j).book.calls, j.id))
+    if (!over) return
+    j.tokenStop = { used: over.used, target: over.target }
+    const e = new OfficeError(
+      'limit',
+      targetNote(over.used, over.target, over.atLeast) + '. ' + tx('Sonraki çağrı için onayın gerekiyor.'),
+    )
+    e.ask = true
+    throw e
+  }
   async call(j, key, source, signal) {
     if (j.answers[key]) return j.answers[key]
     const tried = []
     for (;;) {
       check(signal)
+      // The repair steps ask before they write their own checkpoint; the leader comes first.
+      if (!ASKS_ITSELF.has(source.stage)) this.askTarget(j)
       const ctx = this.ctx(j)
       const { call, unavailable, other, release } = this.choose(ctx, j, key, source, tried)
       if (release) j.handoffs[key] = release
@@ -1143,6 +1159,9 @@ export class Workflow {
       j.syntax = { status: 'skipped', at: Date.now(), files: errors.map((x) => x.path) }
       const room = Math.max(j.rules.maxCalls, j.smart?.ceiling || 0)
       if (able && j.used + 1 + audit <= room) {
+        delete j.syntax
+        this.askTarget(j)
+        j.syntax = { status: 'skipped', at: Date.now(), files: errors.map((x) => x.path) }
         const prior = j.stage,
           limit = j.rules.maxCalls
         // A smart job keeps one call for a fix round; a file that cannot run needs it first.
@@ -1250,6 +1269,7 @@ export class Workflow {
     // Keep the call the quality phase still needs inside the ceiling. A chat has no quality phase.
     const audit = !j.direct && (j.rules.quality || j.qualityPending) && !j.answers.quality ? 1 : 0
     if (!wroteFull || !still || j.used + 1 + audit > j.rules.maxCalls) return
+    this.askTarget(j)
     j.checkSteps.fixed = true
     const prior = j.stage
     j.stage = 'repair'
@@ -1437,6 +1457,7 @@ export class Workflow {
     if (!j.fix) {
       const author = this.fixAuthor(j)
       if (!author || (await this.probeAudit(j, signal))) return
+      this.askTarget(j)
       // An author without image support delivered from the plan's description, and can fix from it.
       const source = {
         stage: 'fix',
@@ -1846,6 +1867,7 @@ export class Workflow {
           if (
             signal.aborted ||
             !(e instanceof OfficeError) ||
+            e.ask ||
             ![...recoverable, 'limit', 'blocked', 'waiting', 'context'].includes(e.code)
           )
             throw e

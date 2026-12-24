@@ -13,7 +13,7 @@ import { forecast } from './forecast.mjs'
 import { routeProfile } from './performance.mjs'
 import { recentJobs, personLog, personPulse } from './person.mjs'
 import { loadMemory, changeNotes, withdrawDecision, compactDecision } from './project-notes.mjs'
-import { DECIDE_MAX, decideRequest, decideRow, decideState } from './decide.mjs'
+import { DECIDE_MAX, decideRequest, decideRow, decideState, testWarning } from './decide.mjs'
 import { memoryRefs, resolveNotes, proposedDecision } from './memory.mjs'
 import { Repository, legacyProjects } from './repository.mjs'
 import { createJob, Workflow, event, extraNeeded } from './workflow.mjs'
@@ -1375,6 +1375,11 @@ export class OfficeController {
         j.rules.apiRouting = p.rules.apiRouting
         event(j, 'note', { text: tx('Güncel ekip, yönetici ve limit kuralları kalan adımlara uygulandı.') })
       }
+      // PAO-58A: going on allows one more target's worth, then the job asks again.
+      if (j.tokenStop) {
+        j.tokenAllow = j.tokenStop.used + j.tokenStop.target
+        delete j.tokenStop
+      }
       j.unavailable = {}
       j.poolsOff = {}
       event(j, 'note', { text: tx('Görev son kayıtlı adımdan sürüyor.') })
@@ -1444,7 +1449,7 @@ export class OfficeController {
       if (o.rating === null) delete j.rating
       else j.rating = o.rating
     } else if (op === 'accept' && j.status === 'review' && !this.tests.has(j.id)) {
-      if (j.quality && qualityVerdict(j) !== 'pass' && o.acknowledge !== true)
+      if (((j.quality && qualityVerdict(j) !== 'pass') || testWarning(j)) && o.acknowledge !== true)
         fail(tx('Onaylamadan önce kalite uyarısını incele.'))
       if (o.remember) {
         const notes = loadMemory(this.repo, j.projectId)

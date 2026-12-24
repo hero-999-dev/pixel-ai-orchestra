@@ -943,9 +943,19 @@ export function Rules({ close }) {
       ) : (
         <p className="target-hint">
           {tx(
-            'Yalnız ölçüm ve gösterim içindir. Hedef hiçbir çağrıyı durdurmaz, ertelemez ya da yönlendirmez. Boş bırakılırsa hedef yok.',
+            'Hedef kendi başına yalnız ölçüm ve gösterim içindir. İşi durdurmasını istersen aşağıdaki seçeneği aç. Boş bırakılırsa hedef yok.',
           )}
         </p>
+      )}
+      {next.tokenTarget != null && (
+        <Toggle
+          label={tx('Hedef aşılınca dur ve sor')}
+          on={r.tokenStop}
+          onChange={(v) => patch('tokenStop', v)}
+          description={tx(
+            'Süren çağrı biter, sonraki çağrıdan önce iş durur. Devam edersen bir hedef kadar daha harcayabilir, sonra yeniden sorar. Ölçülemeyen çağrılar sayılmaz.',
+          )}
+        />
       )}
       <label className="field">
         {tx('Aşamaya göre düşünme')}

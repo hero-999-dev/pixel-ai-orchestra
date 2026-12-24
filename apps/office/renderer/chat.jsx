@@ -1,4 +1,5 @@
 import { tx, isEnglish, countLabel } from '../lib/i18n.mjs'
+import { testWarning } from '../lib/decide.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
 import { taskDomain } from '../lib/benchmarks.mjs'
 import { localScope, decide, kindName, reasonName } from '../lib/smart.mjs'
@@ -397,7 +398,7 @@ export function RunActions() {
     )
   if (!previousOK(j) || j.direct) return null
   const verdict = qualityVerdict(j)
-  const warning = verdict && verdict !== 'pass'
+  const warning = (verdict && verdict !== 'pass') || testWarning(j)
   return (
     <>
       {verdict && (

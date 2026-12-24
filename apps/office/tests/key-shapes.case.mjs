@@ -114,6 +114,7 @@ test('PAO-54A: a password inside an address is masked, references and stand-ins 
     'http://localhost:3000/?to=a@b.com',
     'http://localhost:3000?to=a@b.com',
     'http://localhost:3000, me@example.com',
+    'http://example.com:8080?to=a@b.com',
     'https://example.com/@user',
     'git@github.com:owner/repo.git',
     'https://example.com:8080/a:b@c',
@@ -129,4 +130,21 @@ test('PAO-54A: every closed private key block is masked, text around it stays', 
   const block = (kind) => `-----BEGIN ${kind}PRIVATE KEY-----\nabc\n-----END ${kind}PRIVATE KEY-----`
   assert.equal(redact('a\n' + block('RSA ') + '\nb\n' + block('') + 'c'), 'a\n[gizlendi]\nb\n[gizlendi]c')
   assert.equal(redact('-----BEGIN PRIVATE KEY-----\nabc\n' + block('')), '[gizlendi]')
+  // Cut off before its end: the body still goes, a bare mention stays.
+  const line = 'MIIEvQIBADANBgkqhkiG9w0BAQEF'
+  for (const gap of ['\n', '\r\n', '\\n'])
+    assert.equal(redact('a -----BEGIN ' + 'PRIVATE KEY-----' + gap + line + gap + line), 'a [gizlendi]')
+  assert.equal(redact(block('') + '\n-----BEGIN ' + 'PRIVATE KEY-----\n' + line), '[gizlendi]\n[gizlendi]')
+  assert.equal(redact('starts with -----BEGIN PRIVATE KEY----- and more'), 'starts with -----BEGIN PRIVATE KEY----- and more')
+  // A dotted user name is not a web address with a port.
+  assert.equal(redact('https://john.doe:' + '1234,x@host/a'), 'https://john.doe:[gizlendi]@host/a')
+})
+test('PAO-58A: an encrypted key cut off before its end is hidden too', () => {
+  const body = 'MIIEowIBAAKCAQEA7' + 'aB3dE5fG7h'.repeat(20)
+  for (const nl of ['\n', '\r\n', '\\n'])
+    assert.ok(!redact(['-----BEGIN RSA PRIVATE KEY-----', 'Proc-Type: 4,ENCRYPTED', 'DEK-Info: AES-256-CBC,AB12', '', body].join(nl)).includes(body))
+  const began = Date.now()
+  redact('-----BEGIN RSA PRIVATE KEY-----' + '\nA-B: x'.repeat(30_000))
+  redact('-----BEGIN RSA PRIVATE KEY-----' + ' '.repeat(200_000))
+  assert.ok(Date.now() - began < 1500)
 })

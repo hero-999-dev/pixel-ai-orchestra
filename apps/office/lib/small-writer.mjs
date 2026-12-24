@@ -116,7 +116,7 @@ const SPARED =
 const SPLITS =
   /\bparcalara bolun(?:ur|en|mus|erek|up|mez)\b|\b(?:is|are|gets?|be) split (?:up )?into (?=(?:[\w-]+ ){0,2}(?:pieces|chunks|parts|lines|segments|words)\b)/g
 const CODE_THING =
-  /\b(?:dosya|modul|bilesen|kod|sayfa|proje|sinif|fonksiyon|betik|script|file|module|component|code|page|project|class|function|app|uygulama)/
+  /\b(?:dosya|modul|bilesen|kod|sayfa|proje|sinif|fonksiyon|betik|uygulama)|\b(?:script|file|module|component|code|page|project|class|classes|function|app)s?\b/
 const NAMED = new RegExp('\\w\\.' + EXT + '\\b', 'i')
 const withoutSplits = (said) =>
   said

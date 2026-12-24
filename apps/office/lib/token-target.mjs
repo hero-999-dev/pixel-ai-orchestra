@@ -44,6 +44,14 @@ export function jobTokens(calls, target) {
   return out
 }
 
+// docs/karar-PAO-58A.md. Off unless the owner switched it on. Returns what was spent when
+// the job must ask before its next call. `tokenAllow` is what the owner agreed to since.
+export function targetPause(j, calls) {
+  const target = cleanTarget(j?.rules?.tokenTarget)
+  if (j?.mode !== 'live' || j.rules?.tokenStop !== true || target == null || j.qualityPending) return null
+  const { used, atLeast } = jobTokens(calls.filter((t) => !t.busy), target)
+  return used > Math.max(target, j.tokenAllow || 0) ? { used, target, atLeast } : null
+}
 const number = (n) => n.toLocaleString(intl())
 // Rule 5. Numbers only; never any request text, file name or output. With
 // an unmeasured or estimated call the total is a lower bound (rule 3).

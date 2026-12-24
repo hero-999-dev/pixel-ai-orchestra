@@ -166,6 +166,8 @@ export const rules = {
   // Owner-set token target per job (docs/karar-PAO-23A.md rule 1). Measurement
   // and display only: never an input to routing, approval or any call cap.
   tokenTarget: null,
+  // Stop and ask the owner before the next call once the target is passed (PAO-58A).
+  tokenStop: false,
   // Prompt diet rollback (docs/karar-PAO-24B.md rule 8): true sends every
   // complete file text to every stage as before.
   fullEvidence: false,
@@ -207,6 +209,7 @@ export function normalizeRules(raw = {}) {
     'leader',
     'callCeiling',
     'smallWriter',
+    'tokenStop',
   ])
     if (typeof raw[k] === 'boolean') o[k] = raw[k]
   if (['off', 'fallback', 'balanced'].includes(raw.apiRouting)) o.apiRouting = raw.apiRouting

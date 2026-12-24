@@ -58,6 +58,9 @@ import { RunUsage } from './analytics.jsx'
 import { Forecast } from './forecast.jsx'
 import { Answer } from './answer.jsx'
 import { AuditEvidence, JumpBar } from './evidence.jsx'
+import { testWarning } from '../lib/decide.mjs'
+const testLabel = (kind) =>
+  kind === 'failed' ? tx('Yerel test geçmedi.') : tx('Yerel test sonuç vermedi. Teslim test edilmemiş sayılır.')
 const nameOf = (j, id, row) =>
   id === 'owner'
     ? tx('Yerel düzeltme')
@@ -1115,12 +1118,14 @@ function Delivery({ close }) {
       await api('control', { id: j.id, op: 'accept', acknowledge, ...decision.fields })
       dismiss()
     }
-    if (verdict && verdict !== 'pass')
+    const tested = testWarning(j)
+    if ((verdict && verdict !== 'pass') || tested)
       open('confirm', {
-        title: qualityLabel(verdict),
+        title: verdict && verdict !== 'pass' ? qualityLabel(verdict) : testLabel(tested),
         body: (
           <>
-            {j.quality.answer}
+            {tested && <p>{testLabel(tested)}</p>}
+            {j.quality?.answer}
             <p>{tx('Bu uyarıyla birlikte teslimi kabul etmek istiyor musun?')}</p>
           </>
         ),
