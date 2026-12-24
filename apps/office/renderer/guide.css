@@ -1,0 +1,87 @@
+.reader {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  height: min(550px, calc(100vh - 247px));
+  min-height: 0;
+}
+.reader aside {
+  background: var(--bar);
+  border-right: 1px solid var(--border);
+  padding: 16px 10px 22px;
+}
+.reader aside button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 11px 9px;
+  gap: 12px;
+  text-align: left;
+  border-radius: 7px;
+  color: var(--mid);
+  font-weight: 550;
+  margin-top: 3px;
+}
+.reader aside button span {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+.reader aside button:hover {
+  background: var(--hover);
+}
+.reader aside button[aria-pressed='true'] {
+  background: #243637;
+  color: var(--mint);
+}
+.reader aside button[aria-pressed='true'] span {
+  color: inherit;
+}
+.reader aside button svg {
+  margin-left: auto;
+}
+.reader .find {
+  margin: 0 2px 15px;
+}
+.reader .find input {
+  width: 0;
+  flex: 1;
+}
+.reader article {
+  padding: 21px 28px 30px;
+}
+.reader article header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+}
+.reader article h2 {
+  color: var(--mint);
+  font-size: 18px;
+}
+.reader article header p {
+  margin: 3px 0 0;
+  color: var(--dim);
+}
+.reader section {
+  margin: 18px 0 0;
+}
+.reader section h3 {
+  font-size: 14px;
+  color: var(--text);
+  margin: 0;
+}
+.reader section p {
+  color: var(--mid);
+  margin: 5px 0 0;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.reader .link {
+  margin: 18px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}

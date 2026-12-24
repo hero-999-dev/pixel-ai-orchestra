@@ -1,0 +1,28 @@
+.shape-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 9px 0 2px;
+  padding: 8px 11px;
+  background: rgba(251, 187, 94, 0.065);
+  border: 1px solid rgba(251, 187, 94, 0.24);
+  border-radius: 8px;
+  color: #edc183;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.shape-warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+.shape-warning strong,
+.shape-warning span {
+  display: block;
+}
+.shape-warning strong {
+  font-weight: 600;
+}
+.shape-warning span {
+  color: inherit;
+  opacity: 0.92;
+}

@@ -26,7 +26,15 @@
     "bundle:daemon": "node tools/build/bundle-daemon.mjs",
     "dist:win": "node tools/build/dist.mjs",
     "dist:win:test": "node tools/build/dist.mjs --test",
-    "app:test": "npm run build:web && electron . --test-flavor --simulate"
+    "app:test": "npm run office:dev",
+    "app:test:legacy": "npm run build:web && electron . --test-flavor --simulate",
+    "office:dev": "npm run start -w @orchestra/pixel-office",
+    "office:build": "npm run build -w @orchestra/pixel-office",
+    "office:test": "npm test -w @orchestra/pixel-office",
+    "office:install": "node tools/build/install-office.mjs",
+    "office:verify-install": "node tools/build/test-office-install.mjs",
+    "office:runtime": "node tools/build/office-runtime.mjs",
+    "office:check": "npm run office:build && npm run office:test && npm run smoke -w @orchestra/pixel-office"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -39,7 +47,8 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "node-pty@1.1.0": true,
-    "electron@44.8.0": true
+    "electron@44.8.0": true,
+    "electron@45.8.2": true
   },
   "dependencies": {
     "node-pty": "^1.1.0"

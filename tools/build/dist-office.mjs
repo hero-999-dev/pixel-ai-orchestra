@@ -1,0 +1,84 @@
+// Keep the upgrade identity. Pixel AI Orchestra has its own display name and executable.
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { Arch, build, Platform } from 'electron-builder'
+import { electronDist, electronVersion } from './office-runtime.mjs'
+import '../../apps/office/build.mjs'
+import {runtimeFiles} from '../../apps/office/studio.mjs'
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const source = path.join(root, 'apps', 'office', 'dist')
+const pkg = JSON.parse(fs.readFileSync(path.join(source, 'package.json'), 'utf8'))
+const work = path.join(root, 'build', 'pixel-office')
+fs.mkdirSync(work, { recursive: true })
+const office = path.join(work, 'office')
+fs.mkdirSync(office, { recursive: true })
+const files = runtimeFiles
+for (const name of files) fs.copyFileSync(path.join(source, name), path.join(office, name))
+const productName = 'Pixel AI Orchestra'
+fs.writeFileSync(
+  path.join(work, 'package.json'),
+  JSON.stringify(
+    {
+      ...pkg,
+      private: true,
+      main: 'office/main.cjs',
+      description: 'Pixel AI Orchestra',
+      author: 'Orchestra',
+    },
+    null,
+    2,
+  ),
+)
+fs.writeFileSync(
+  path.join(work, 'package-lock.json'),
+  JSON.stringify({
+    name: pkg.name,
+    version: pkg.version,
+    lockfileVersion: 3,
+    packages: { '': { name: pkg.name, version: pkg.version } },
+  }),
+)
+const icon = path.join(source, 'office.ico')
+const output = path.join(root, 'release', 'test', 'office')
+const dirOnly = process.argv.includes('--dir')
+const resources = [
+  { from: path.join(root, 'docs'), to: 'docs', filter: ['**/*', '!handover.md'] },
+  { from: root, to: 'docs', filter: ['*.md'] },
+  { from: path.join(root, 'apps', 'office'), to: 'docs/office', filter: ['*.md'] },
+]
+const result = await build({
+  projectDir: work,
+  targets: Platform.WINDOWS.createTarget(dirOnly ? 'dir' : 'nsis', Arch.x64),
+  publish: 'never',
+  config: {
+    appId: 'dev.hero999.orchestra.test',
+    productName,
+    executableName: productName,
+    electronDist,
+    electronVersion,
+    asar: false,
+    npmRebuild: false,
+    disableDefaultIgnoredFiles: true,
+    files: [
+      'package.json',
+      ...files.map((name) => 'office/' + name),
+      '!node_modules/**',
+      '!**/node_modules/**',
+    ],
+    directories: { output, buildResources: path.join(root, 'assets') },
+    extraResources: resources,
+    win: { icon },
+    nsis: {
+      oneClick: false,
+      perMachine: false,
+      allowToChangeInstallationDirectory: true,
+      installerIcon: icon,
+      uninstallerIcon: icon,
+      shortcutName: productName,
+      artifactName: 'Pixel-AI-Orchestra-Setup-${version}.${ext}',
+    },
+    publish: null,
+  },
+})
+console.log(result.join('\n'))

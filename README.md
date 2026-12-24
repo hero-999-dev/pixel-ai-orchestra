@@ -1,6 +1,25 @@
 <p align="center"><img src="assets/orchestra.png" width="96" alt="Orchestra logo"></p>
 
-# Orchestra — local AI workspace OS
+# Orchestra and Pixel AI Orchestra
+
+| Desktop | What opens | Local command |
+|---|---|---|
+| **Pixel AI Orchestra 0.4.0** | Original studio scene with live AI activity, shared project notes, automatic team sizing and usage analytics | `npm run app:test` |
+| **Orchestra 0.2.0** | Classic terminal canvas, profiles and the local daemon | `npm run app` |
+
+### Pixel AI Orchestra
+
+Pick a manager and type a task. Auto shows the recommended team and its call budget before you send. You can also choose one model, a producer with a reviewer or a full team. The office follows assignments, handoffs, meetings and quota breaks. Review proposed files, inspect a PDF or HTML report and apply selected changes. The analytics screen separates subscriptions, models, projects and conversations, including General chat. Take a filtered snapshot as an HTML or PDF usage report, or save the underlying rows as CSV. Use **F1** for the guide and **EN / TR** for language.
+
+**Ctrl + 4** compares the active time, reported tokens, successful responses and audit outcomes for each workflow. **Ctrl + 5** shows the current project’s CLI calls, status and recorded output. Send one follow-up to a chosen CLI from its own thread. A card shows the model version, reasoning level, host, quota and local measurements. Use the sleep list to identify a blocked account and its reset time. Click a person to see their public messages, current stage and any live draft. **Ctrl + 6** opens shared project memory. **Ctrl + 7** shows comparable performance on that project. GLM uses Mistral and Grok uses Cursor.
+
+- [Turkish guide](docs/office/guide/tr.html) · [English guide](docs/office/guide/en.html) · [Office setup](apps/office/README.md)
+- [Maintenance brief](prompt.md) · [Build and recovery](handover.md) · [Architecture](docs/ARCHITECTURE.md) · [Integration references](docs/office/sources.md)
+- Run `npm run office:check` for the Office suite and hidden desktop smoke test. Use `npm run dist:win:test` for the local installer at `release/test/office/Pixel-AI-Orchestra-Setup-0.4.0.exe`. The classic simulated canvas is available with `npm run app:test:legacy`.
+
+The Test build uses Electron 45.8.2 and a dedicated `%APPDATA%\Test Orchestra\pixel-office` profile. The normal desktop keeps its pinned runtime and existing data. The local Test package has no published release link.
+
+## Classic Orchestra
 
 Run several AI CLIs (Claude Code, Codex, Cursor `agent` for Composer/Grok), the
 Mistral API and plain shells side by side across multiple projects; let them
@@ -20,18 +39,18 @@ to add a node or assign a task; type into the box input bar to talk to a live CL
 Installed CLIs are detected on launch and every 60s — uninstall one and the box
 marks itself `missing on this computer`.
 
-### Download v0.2.0 (Windows)
+### Classic Windows releases
 
 | Flavour | Installer | What it is |
 |---|---|---|
 | **Orchestra** | [`Orchestra-Setup-0.2.0.exe`](https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.2.0/Orchestra-Setup-0.2.0.exe) | Daily driver. Cyan theme. Data in `%APPDATA%\Orchestra`. |
-| **Test Orchestra** | [`Test-Orchestra-Setup-0.2.0.exe`](https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.2.0/Test-Orchestra-Setup-0.2.0.exe) | Test build. Amber theme, faded logo, all current markdown bundled. Data in `%APPDATA%\Test Orchestra`. Safe to install beside the normal app. |
+| **Test Orchestra 0.2.0** | [Archived canvas installer](https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.2.0/Test-Orchestra-Setup-0.2.0.exe) | Historical version. Use the local 0.3.1 build for Pixel Office. |
 
 What's new in 0.2.0: profiles (a separate canvas per plan) with a mind map whose branches can be sent to agents, the build → test → report relay (Claude builds and briefs, Mistral tests, Codex observes), the edit guard that keeps CLIs in one project from writing at once, bypass permissions, and a Stop that ends only the task you stopped. Electron 44.8.0.
 
 GitHub download page: [`docs/index.html`](docs/index.html). Local copies after `npm run dist:win` / `npm run dist:win:test` live under `release/normal/` and `release/test/`.
 
-From source: `npm run setup` then `npm run app` (or `npm run app:test` / `npm run app:sim`).
+For the classic canvas run `npm run setup` followed by `npm run app` or `npm run app:sim`.
 `File > Add project folder…` (Ctrl+O), `File > Add CLI session…` (Ctrl+N), `F5` re-detects CLIs.
 
 ## Documents

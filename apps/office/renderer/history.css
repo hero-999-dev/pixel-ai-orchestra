@@ -1,0 +1,118 @@
+.history-tools,
+.history-row,
+.history-scope,
+.history-paging,
+.thread-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.history-tools {
+  flex-wrap: wrap;
+}
+.history-tools .find {
+  flex: 1 1 152px;
+  min-width: 120px;
+}
+.history-tools .find input {
+  min-width: 0;
+  width: 100%;
+}
+.history-tools select {
+  width: auto;
+  max-width: 145px;
+  min-width: 0;
+  flex: 0 1 auto;
+  padding: 7px 8px;
+  font-size: 12px;
+  border: 1px solid var(--linen);
+  border-radius: 7px;
+  color: var(--mid);
+  background: var(--panel);
+  height: 37px;
+}
+.history-scope {
+  justify-content: space-between;
+  min-height: 30px;
+}
+.history-row {
+  gap: 4px;
+  padding-right: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.history-row .listItem {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.history-row .listItem .expand {
+  min-width: 0;
+}
+.history-row.selected {
+  background: #242d37;
+  border-radius: 8px;
+}
+.history-row .last-message {
+  color: var(--mid);
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 12px;
+  margin: 2px 0;
+}
+.history-row .thread-count {
+  padding: 5px 7px;
+  background: #312d49;
+  color: var(--lav);
+  font-size: 12px;
+  border-radius: 6px;
+}
+.history-row .thread-count:hover {
+  background: #403961;
+}
+.history-row .icon {
+  flex: none;
+}
+.history-paging {
+  justify-content: flex-end;
+  color: var(--mid);
+  font-size: 12px;
+}
+.history-paging small {
+  margin-right: auto;
+}
+.history-paging b {
+  min-width: 60px;
+  text-align: center;
+}
+.older-turns {
+  margin: 0 auto 16px;
+}
+.thread {
+  overflow-anchor: none;
+}
+@container (max-width:560px) {
+  .history-tools .find {
+    flex-basis: 100%;
+  }
+  .history-tools select {
+    flex: 1 1 65px;
+    width: 50px;
+    padding: 5px;
+  }
+  .history-row .listItem {
+    gap: 4px;
+    padding-inline: 5px;
+    flex-wrap: wrap;
+  }
+  .history-row .listItem .expand {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  .history-row .chip {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+}

@@ -4,6 +4,10 @@ dist/
 .orchestra/
 *.sqlite
 *.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+__pycache__/
+*.pyc
 .env
 
 release/

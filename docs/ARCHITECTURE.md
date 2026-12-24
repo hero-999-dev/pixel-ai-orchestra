@@ -1,4 +1,86 @@
-# Orchestra — AI Workspace OS: Architecture
+# Orchestra architecture
+
+## Pixel AI Orchestra 0.4.0 · Test desktop
+
+The prompt builder keeps evidence separate from instructions. Identical versions of the same path can share a complete audit row through its `also` field. Differences in casing, whitespace or line endings preserve separate rows. An omitted combined row also marks the proposal incomplete. Local format observations advise the reviewer and never decide the verdict.
+
+Analytics derives review and failed-attempt shares in the same filtered pass as the totals. Each group reports measurement coverage. The denominator counts each recorded attempt once even when both groups contain it.
+
+The Test application runs its own controller, provider transports and SQLite store inside Electron 45.8.2. The renderer is sandboxed. The main process serves an allowlist of bundled files under `pomo://office`, restricts navigation, verifies the calling frame and delegates named operations through a narrow preload bridge. The classic daemon is outside this execution path.
+
+| Layer | Responsibility |
+|---|---|
+| Pixel Pomo Engine | Dart projection, camera, routing and stateful actors. The JavaScript scene paints work, visits, carried notes, ballots and sleep. Each canvas owns an independent instance. |
+| React shell | Project selection and roster on the left, live floor, analytics or project CLI in the center, chat and attachments on the right. Modal layers handle planning, connections, preview, approval and F1 help. |
+| OfficeController | Project identity, user settings, recovery, work queue, test execution, credential operations and lifecycle. Up to three projects run concurrently. Each project runs one job or explicit test at a time. |
+| Workflow | Persistent plan, branches, critiques, replies, independent votes, tally and final delivery. A direct message has one response stage. Accepted results use stable phase and branch keys. |
+| Capacity | Rank roles and preferences against usable quota, activity, recent use and headroom. Multiple seats on one account share reservations. A separate copy supports a forecast without reading the draft. The actual scheduler enforces the monthly account cap and a per-job limit in integer microdollars. The default prefers eligible subscriptions. Policies can include paid APIs in balancing or exclude them. |
+| Transports | CLI processes run in fresh temporary directories. HTTP adapters use fixed endpoints. Secret material stays in the main process. The renderer receives only availability and safe usage metadata. |
+| ClaWus | The tray publishes a versioned feed. Office validates provider, scope, timestamp, reset, percentages and currency. A packaged, isolated Python reader handles older deployments and manual refresh. |
+| Accounting | SQLite attempt rows hold stable billing identity independently of job content. Measured totals, estimates and absent counters stay separate. Charts and exports query the same ledger. |
+| Scope | The main process rechecks the brief independently of the client forecast. A coordination request influences team size. Independent reviews, plan approval, host identity and budget controls remain hard constraints. |
+| Project memory | The task references previewed note IDs and revisions. Each prompt checks scope and revocation immediately before inclusion. No notes in simulation or general chat. |
+| Learning | Numeric job signals join metered attempts within the same project and 30-day window. Real outcomes are compared by exact model, effort, provider, task family and stage. |
+| Activity | A transient public stream is read only for the selected model and run. Persist final records and usage even when a delivery fails validation. |
+| Studio | Only approved renderer sources and self-generated logos enter the package. Camera projection and zoom are adapted from the Engine. No library or game image assets are used. |
+
+### Forecast and renewal
+
+The renderer classifies a draft with the same task-domain logic as routing. The forecast accepts only a boolean code hint, image count and permitted switch overrides. The isolated workflow emits a reason per step. Recent successful timings and reported tokens match the account, model and effort. A preview never calls an adapter. In strict mode a fresh short window cannot mask a stale weekly or monthly reading. After an automatic reset the normal wake timer checks for new data once a minute for about ten minutes. Manual windows need a manual refresh.
+
+### Connection identity and desktop state
+
+The team editor can read a filtered list of model IDs through a fixed CLI command. It caches the result for 15 minutes. A display name does not change routing. Review and voting exclusions compare both the account and normalized model ID stored with the original contribution. Budget reservations use the shared account or the reported model group.
+
+After the first painted frame, the desktop tracks screen lock and system sleep separately. Either state pauses the scene. The narrow preload channel interrupts dictation immediately, even when a rapid unlock would hide an intermediate state update. The renderer releases tracks and discards the recording. Only the user can start another recording. Locking a running machine leaves the work queue and quota updates active. The renderer separately rests the scene after two quiet minutes. Local input or a new event resumes it. The idle timer never interrupts voice input, a running task or replay.
+
+### Review evidence
+
+The delivery view compares immutable version IDs across the current review, earlier reviews, and the active proposals. UI version numbers use per-path proposal order. Project test evidence stands on its own. Local notes use optimistic concurrency with a stamp of the review, selection, and test. Only the local job view reads the note. Reruns, provider requests, public events, and HTML reports omit it.
+
+### Live collaboration and review
+
+Admission checks run before scoring. The surplus above the midpoint of the unprotected allowance and a pacing surplus above ten points have 15% of their original marginal effect when usable benchmark evidence exists. Workstream fit receives a 1.2 multiplier and final review 1.5. This is a local scheduling heuristic. It changes no holds or budgets, and cannot override a forced selection. Disabling benchmarks restores the quota-only weights.
+
+`modelIdentity` includes the provider for handoff and accounting. `contributorIdentity` unifies the model behind distinct hosts when selecting peers and voters. Final review always excludes the final model. Automatic selection also prefers someone outside the author group. Newly logged messages and proposals record display metadata, independent of later seat changes.
+
+The project console reads workflow events and attempt metadata, including adapter process status, elapsed time, last output, bytes and exit. It maintains independent model threads per project. Text input starts one allowed CLI request in a separate thread. A busy project cannot interleave another command with its existing worker. Standard input, credentials and private reasoning are never displayed as a shell transcript.
+
+`benchmarks.mjs` applies a bounded, domain-aware preference after quota and capability gates. Public model scores, recent live medians, current capacity and estimated usage serve distinct purposes. A size forecast needs three matching successful observations on the same host, model and reasoning level. A route change invalidates that sample. Overlapping Cursor scopes share one account and only one reported monetary total.
+
+The two-call workflow requests a delivery and an independent audit. A team workflow can also run the audit after votes and synthesis. Branch replies receive the relevant critique. Voting consumes decision text without duplicating entire file bodies. The audit evaluates the actual delivery, selected file versions and recorded test status. Its verdict tracks revision and disk changes. Local edits add a proposal linked to its parent, with a separate confirmation and guarded undo.
+
+The accounting worker records workflow, immutable requested model, effort, timing and verdict per attempt. It merges active intervals, excludes idle gaps and groups unmeasured calls separately. All views and CSV use the same filtered records. Full prompt bodies remain outside the usage ledger.
+
+### Execution and recovery
+
+Before any asynchronous provider work the office picks a seat, assigns an attempt ID, reserves a call and any applicable budget, then checkpoints. A rejected request still uses an attempt. A supervisor can take over from an unavailable preferred manager when handoff is allowed. A review excludes the current author. Replies target the original author or an eligible successor. Ballots exclude other voters and never contain the preceding votes. The final manager receives the tally and supporting evidence.
+
+The plan can pause for user edits. A quota wait releases its project slot. Confirmed reset information survives concurrent, less precise replies from the same pool. On restart a dated wait is armed again. Other interrupted work is paused for review. Job identity includes project and thread, so two projects named alike and general chats stay isolated. Tests, file writes and edits are guarded while another job is active in that project.
+
+### Context and output
+
+The packet preserves the request, vote IDs and complete selected source rows within a byte ceiling. Reviewers receive their branch’s current file versions. An excerpt is explicitly marked and omitted files generate a visible event. Uploaded images reach an image-capable manager in a team request. The public description accompanies later work. The original model response is never executed as a command.
+
+The user decides whether to approve a delivery, request a linked revision, apply specific files, run a recognized project test or undo a write. These are separate operations. Relative paths, links, extensions, source hashes and post-write hashes are checked. A local journal reconciles interrupted writes before projects are loaded for use. Reports and static proposals render to sandboxed HTML and PDF. The independent PDF.js worker is local. Dictation uses a temporary audio permission, voice activity detection and an offline Whisper worker.
+
+### Quota and accounting
+
+Each call stores its model, connection, pricing snapshot, start/end timestamps and normalized meter. A model under Mistral Vibe shares Mistral's pool with other Vibe seats. Separate Google model groups are tracked where the service reports them. Local call ceilings, provider percentages and monetary ceilings are separate checks. Subscription deltas require compatible readings in a common reset cycle. The ledger finds requests whose activity overlaps the measurement interval even if the relay arrives late. While a call is open, `meter-pending` stores the identities and aggregate delta only. The last completion atomically settles the change by token share, or leaves the delta unallocated if any counter was missing. A partial interval does not train the estimator. Concurrent activity outside Office can bias that estimate. These allocations never become a paid API charge.
+
+Live and rehearsal data are queried separately. Use the local calendar for month boundaries, a separate elapsed-prior-month comparison and stable per-attempt aggregation. Pixel charts display tokens, calls, one quota scope at a time or one currency and cost basis at a time. A missing measurement remains unknown. Deleting a conversation does not remove its quota effect.
+
+### History and reporting
+
+A paginated index searches the project history and groups linked turns. Earlier messages are loaded on demand, while the prompt receives at most eight shortened turns. A direct answer can contain a complete HTML document. These cards are read-only and use the same inert offline renderer and PDF path as a delivery. Rich responses use a Markdown lexer and a limited React element tree.
+
+Disk-backed aggregate queries run on a read-only SQLite worker. Interactive refreshes coalesce while exports are preserved. The report renderer reads only typed aggregates and data labels. Up to three recent snapshots stay in process memory for printing and saving. The current report is independent of later quota updates. CSV retains all filtered rows. HTML and PDF limit each table to its 120 largest rows.
+
+### Operational references
+
+The [Turkish guide](office/guide/tr.html), [English guide](office/guide/en.html), [handover](handover.md) and [provider references](office/sources.md) describe the active Test product. Build checks compare the Pixel Pomo source and output digests and package the matching ClaWus modules. The normal desktop retains the older architecture below.
+
+## Classic Orchestra · terminal canvas
 
 Status: v0.1 (MVP design, implemented incrementally). Date: 2026-10-10.
 

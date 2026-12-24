@@ -10,6 +10,10 @@ import { Arch, build, Platform } from 'electron-builder';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const test = process.argv.includes('--test');
+if (test && !process.argv.includes('--legacy')) {
+  await import('./dist-office.mjs');
+  process.exit(0);
+}
 const flavor = test ? 'test' : 'normal';
 const productName = test ? 'Test Orchestra' : 'Orchestra';
 const icon = test ? 'assets/orchestra-test.ico' : 'assets/orchestra.ico';

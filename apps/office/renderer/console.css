@@ -1,0 +1,402 @@
+.terminal {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  gap: 10px;
+  padding-top: 14px;
+  --terminal-mono: Consolas, 'Cascadia Mono', 'Courier New', monospace;
+}
+.ttyhead,
+.ttyselect,
+.ttystatus,
+.ttycontrols,
+.ttyhelp,
+.ttyprompt,
+.ttyproc,
+.ttymode,
+.ttyhelp label,
+.ttyfollow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.ttyhead {
+  height: 31px;
+  color: var(--mint);
+}
+.ttyhead > b {
+  color: var(--text);
+  font-size: 16px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.3px;
+}
+.ttyhead button,
+.ttycontrols button {
+  flex: none;
+}
+.ttyselect select,
+.ttycontrols select {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+  padding: 7px 10px;
+  height: 34px;
+  background: var(--panel);
+  text-overflow: ellipsis;
+}
+.ttyselect select:first-child {
+  flex: 1.75;
+}
+.ttybox {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: #10131d;
+  border: 1px solid #34394f;
+  box-shadow: 0 3px 0 #090b12;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ttystatus {
+  height: 34px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #303549;
+  background: #1c2030;
+  color: var(--mid);
+  padding: 0 12px;
+  font-size: 12px;
+}
+.ttystatus i,
+.ttyproc i {
+  width: 7px;
+  height: 7px;
+  background: #686483;
+  box-shadow:
+    3px 0 0 #68648350,
+    0 3px 0 #68648340;
+}
+.ttystatus .on,
+.ttyproc i {
+  background: var(--mint);
+  box-shadow:
+    3px 0 0 #64d5af55,
+    0 3px 0 #64d5af44;
+}
+.ttyprocs {
+  max-height: 28%;
+  overflow: auto;
+  flex-shrink: 0;
+  border-bottom: 1px solid #2d4143;
+}
+.ttyproc {
+  font: 12px/1.5 var(--terminal-mono);
+  padding: 6px 12px;
+  color: var(--mint);
+  background: #162b2e;
+}
+.ttyproc span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ttyproc small {
+  color: #ade4d0;
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+.ttyactivity {
+  background: #162b2e;
+}
+.ttypulse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 17px;
+  padding: 0 12px 6px;
+  color: #a6c8c0;
+  font: 11.5px/1.5 var(--terminal-mono);
+}
+.ttypulse span {
+  white-space: nowrap;
+}
+.ttyactivity.quiet .ttypulse {
+  background: #382f21;
+  color: #f5d490;
+  padding-top: 5px;
+}
+.ttyviewport {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  padding: 9px 10px 12px;
+  scrollbar-gutter: stable;
+  font: 13px/1.57 var(--terminal-mono);
+  user-select: text;
+  overscroll-behavior: contain;
+}
+.ttyline {
+  display: grid;
+  grid-template-columns: 63px minmax(0, 1fr);
+  gap: 8px;
+  position: relative;
+  padding: 4px 4px;
+  color: #c4cce1;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+.ttyline time {
+  color: #9299b2;
+  font-size: 12px;
+  letter-spacing: -0.4px;
+  line-height: 20px;
+  user-select: none;
+}
+.ttyline .ttywho {
+  color: var(--lav);
+  font-weight: bold;
+}
+.ttyline .ttybody {
+  user-select: text;
+}
+.ttyline.type-message {
+  color: #d9e1ee;
+}
+.ttyline.type-route {
+  border-top: 1px dashed #262c3c;
+  color: #b5c5e0;
+  margin-top: 3px;
+  padding-top: 8px;
+}
+.ttyline.type-route .ttywho,
+.ttyline.type-input .ttywho {
+  color: var(--blue);
+}
+.ttyline .ttyexpand,
+.ttyline .ttycopy {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 5px;
+  color: #a6cafe;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #202736;
+}
+.ttyline .ttycopy {
+  color: var(--dim);
+  background: transparent;
+}
+.ttyline button:hover {
+  color: white;
+  background: #323953;
+}
+.ttyline.type-input {
+  color: var(--text);
+}
+.ttyline.type-result,
+.ttyline.type-result .ttywho {
+  color: var(--mint);
+}
+.ttyline.type-handoff,
+.ttyline.type-handoff .ttywho,
+.ttyline.type-sleep {
+  color: var(--gold);
+}
+.ttyline.type-warning,
+.ttyline.bad,
+.ttyline.type-warning .ttywho,
+.ttyline.bad .ttywho {
+  color: var(--warning);
+}
+.ttyintro {
+  padding: 10px 15px;
+  color: var(--mint);
+}
+.ttyintro p {
+  max-width: 52ch;
+  color: var(--mid);
+}
+.ttyfollow {
+  position: absolute;
+  bottom: 10px;
+  right: 20px;
+  font-size: 12px;
+  background: #2c3450;
+  padding: 5px 10px;
+  border-radius: 5px;
+  box-shadow: 0 3px 8px #0005;
+}
+.ttycomposer {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 3px;
+}
+.ttymode {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  color: var(--lav);
+  padding: 6px 8px;
+  border: 1px solid var(--linen);
+  border-radius: 6px;
+}
+.ttymode.live {
+  color: var(--mint);
+}
+.ttymode:hover {
+  background: #242b3f;
+}
+.ttyprompt {
+  padding: 9px 10px 9px 13px;
+  background: #191e2d;
+  border: 1px solid #343b52;
+  border-radius: 8px;
+  align-items: flex-end;
+}
+.ttyprompt > span {
+  font: 700 20px/1.2 var(--terminal-mono);
+  color: var(--mint);
+  align-self: flex-start;
+}
+.ttyprompt textarea {
+  color: var(--text);
+  font: 13px/1.55 var(--terminal-mono);
+  background: transparent;
+  outline: 0;
+  border: 0;
+  box-shadow: none;
+  padding: 2px;
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  max-height: 124px;
+  field-sizing: content;
+  min-height: 44px;
+}
+.ttyprompt:focus-within {
+  border-color: #82bfae;
+}
+.ttyprompt button {
+  flex-shrink: 0;
+}
+.ttyhelp,
+.ttynote {
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.ttyhelp {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.ttyhelp button {
+  color: var(--gold);
+  text-align: left;
+}
+.ttyhelp label {
+  gap: 4px;
+  cursor: pointer;
+}
+.ttyhelp input {
+  accent-color: var(--mint);
+}
+.ttynote {
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+@container (max-width:500px) {
+  .ttyline {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 5px;
+    padding-inline: 0;
+  }
+  .ttyline time {
+    font-size: 11px;
+  }
+  .ttynote {
+    display: none;
+  }
+  .ttyproc small:first-of-type {
+    display: none;
+  }
+  .ttyselect select:first-child {
+    flex: 1.2;
+  }
+  .ttyviewport {
+    padding: 5px 6px;
+    font-size: 12px;
+  }
+  .ttyprompt button {
+    font-size: 11px;
+    padding: 6px;
+  }
+}
+@media (max-height: 700px) {
+  .terminal {
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .ttynote {
+    display: none;
+  }
+  .ttycomposer {
+    gap: 5px;
+  }
+  .ttyprompt textarea {
+    min-height: 30px;
+    max-height: 58px;
+  }
+}
+@media (max-width: 1310px) {
+  .top .navtabs button {
+    padding-inline: 10px;
+  }
+  .top .navleft {
+    gap: 9px;
+  }
+}
+@media (max-width: 1160px) {
+  .top .navtabs button {
+    padding-inline: 7px;
+    gap: 5px;
+  }
+  .top .navleft {
+    gap: 6px;
+  }
+  .top .brand small {
+    display: none;
+  }
+}
+@media (max-width: 1090px) {
+  .top .navtabs button svg {
+    display: none;
+  }
+  .top .brand {
+    width: auto;
+    padding-right: 10px;
+  }
+  .top .brand strong {
+    font-size: 14px;
+    line-height: 1.15;
+    max-width: 90px;
+    white-space: normal;
+  }
+  .top .navleft {
+    padding-left: 6px;
+  }
+}

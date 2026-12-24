@@ -296,3 +296,60 @@ Test install rebuilt (`dist:win:test`, still 0.2.0, Electron 44.8.0 — npm has 
 | 4 | Resume | box header **Resume** next to **Start** (Claude, Codex, Vibe, Cursor agent), right-click → *Resume last conversation*, canvas right-click → *Resume all closed CLI boxes*. `resume: 'latest'` reopens the folder's newest conversation that no open box has, for boxes that remember none |
 | 5 | Reattach | a running session no box shows is attached to an idle box of the same CLI (the one remembering that conversation first) |
 | 6 | Shutdown | a box exiting after the database closed no longer throws (`saveSession` on exit is best-effort) |
+
+
+## 2026-12-20 · Test Orchestra / Pixel Office 0.3.1
+
+The Test application now opens a three-pane office with projects and workers, a live Pixel Pomo scene and multimodal chat. The normal Orchestra application and old project database remain separate. The Test workspace pins Electron 45.8.2 and uses its bundled Node 24.24.0 with SQLite.
+
+| Area | Change |
+|---|---|
+| Engine | Built and integrated the compiled Dart office extension, human sprites, independent canvases, pathfinding, visits, paper delivery, conference votes, clocked breaks, replay, reduced motion and a pixel chart toolkit. |
+| Workflow | Added direct chat, optional plan approval, parallel branches, checkpoint recovery, reviews and replies, a full-coverage option, independent ballots, manager synthesis, user approval and linked revisions. |
+| Capacity | Added a side-effect-free live allocation preview, atomic reservations across projects, manual caps, time-aware scoring and shared GLM / Mistral Vibe limits. A blank preferred worker now routes correctly. |
+| ClaWus | Connected the version 1 feed. Packaged a verified, isolated fallback reader. Kept manual and disabled provider preferences. Distinguished separate Cursor dashboard and CLI states. |
+| Inputs and files | Added scoped drafts, image attachments, local voice detection and transcription, opt-in source transfer, static HTML and PDF preview and export, reviewable patches, conflict checks, undo and interrupted-write recovery. |
+| Analytics | Added an attempt ledger with live updates. Filter by month, project, thread, subscription, model or stage. Compare periods and inspect charts for token totals, calls, quota points and currency-specific amounts. |
+| Localization | Added TR and EN controls, F1 search, standalone guides and updated development documents. |
+| Packaging | Reused the Test executable name and install identity, kept a separate runtime and added a hash-checked in-place upgrade with a rollback manifest. Publishing remains disabled. |
+
+Later in this build, added per-task USD limits, subscription-first routing, live updates from the tray, early reset handling, reliable save retry, a read-only report worker and searchable conversation history. Added safe rich answers, standalone chat documents and consistent HTML/PDF usage snapshots. The engine now follows off-floor participants during replay. The accounting journal waits for outstanding counters before allocating an overlapping measurement.
+
+Added optional Astra, Fable and Opus seats on Cursor, a searchable model list and office nicknames. Reviewers and voters are unique by account and model ID even when a role has a second name. Screen lock and system sleep pause the floor and interrupt dictation. The empty office also stops redrawing after two idle minutes and resumes on input or activity. Updated the two user guides and the engine's frame tests.
+
+All sample calls and analytics exercises used isolated data. Provider checks used installed help, CLI status, model catalogues and usage metadata. See `test.md` for the boundaries of verification.
+
+## 2026-12-20 · Pixel Office 0.3.4 · Installed live study
+
+- Shipped a dated BenchLM and CursorBench snapshot, exact model versions and effort levels, a quota-aware roster with four Gemini families, distinct Google and Claude seats, and named rest details from Pixel Pomo Engine 0.2.1.
+- Updated the Office bridge for ClaWus 2.1.3, the active Cursor CLI login, overlapping Auto/API scopes and preserved fractional readings. Model discovery remains separate from the billing session.
+- Added an independent delivery reviewer, a bounded author and reviewer pair, a revision picker and an editable local proposal with checked application and undo. Branch replies retain the relevant critique and avoid unrelated file bodies. Votes use decision text.
+- Added the per-project CLI activity and chat view, process timing and output indicators, local route measurements and filtered performance, cost and workflow breakdowns. Updated catalogue discovery and the installed Codex runtime selection.
+- Ran an explicitly requested live comparison using synthetic files through the installed UI. The workflow survived a computer restart. Retained all three raw submissions and the usage report outside this repository. No paid API was selected by Office.
+- Kept the classic app, installers, profiles and daemon isolated. Publishing remains disabled.
+
+## Pixel Office 0.3.5 · 20 December 2026
+
+- Added navigation within Delivery, review history with version numbers, the latest test status, and a private local verification note. Changes to the checked evidence invalidate the note without rewriting reviewer decisions.
+- The live forecast uses a local code hint, displays model version, reasoning effort and the reason for each selection. Expand a subscription to see recent measurements for matching routes. Localized timing and numeric labels.
+- Strict quota mode checks each applicable window individually and waits for confirmation after resets. Updated both offline guides, F1, the handover and the maintenance contract.
+- Preserved the original AI proposals and applied the verified versions in the requested live test project. The complete comparison with separate predeclared and follow-up checks is stored with that project.
+
+## Pixel Office 0.3.6 · 20 December 2026
+
+- Reduced the influence of surplus quota on task fit for healthy subscriptions while retaining the hard limits and explicit manager choice. Kept quota-only behavior with benchmarks off.
+- Separated account identity for billing and handoff from model identity for critique, voting and independent review. An auditor outside the workstream authors is preferred when available.
+- Added host labels to desks for duplicate models, retained display metadata for new outputs, and expanded version and effort labels in delivery, chat and account history.
+- Split the desktop self-test deadline into named phases. Updated both guides, the architecture note and operational documentation.
+
+## Pixel AI Orchestra 0.4.0 · 20 December 2026
+
+- Renamed the test desktop, installer, icon, shortcuts, bilingual guide and window to Pixel AI Orchestra. Kept the classic application and the existing desktop profile separate. Preserved history and the old launcher path during an in-place update.
+- Added local task sizing in Turkish and English. Simple work can use one call. A pair separates production and review. Small teams plan, run independent branches, merge and review. Full teams can debate and vote. The forecast shows requested and planned branch and ballot counts separately. Respect explicit selection, project limits, call ceiling, reserve, independent review and approval gates. A handoff resumes the failed step.
+- Added renewal-aware routing, recent outcomes per project and comparable route, owner feedback, and token references with sample coverage. Shared project notes have explicit scope, preview, versions and per-call revocation. A suggested decision is stored only on eligible owner approval.
+- Expanded the worker card with public conversation, optional provider text updates, elapsed time, project history and direct messages. Added one-shot recovery with explicit user retry, response length diagnostics, concrete reviewer examples and a clear separation between predictions and executed tests.
+- Added analysis of review and failure token shares, including missing counts and estimates. Removed unused strategy/vision requests in small teams. Kept branches independent of sibling completion order. Combined identical audit snapshots while retaining provenance and incomplete-evidence gates.
+- Updated the original Pixel Pomo Engine office renderer to 0.2.3. Added writing, inspection, returned documents, meeting and vote states. The build verifies reviewed canvas, motion and icon sources and a fixed desktop payload. No source artwork from ArtKit, DevKit or Pixel Pomo was imported.
+- Updated ClaWus to 2.1.4 with five account sources. GLM is hosted by Mistral and Grok by Cursor in this setup. Windows Cursor uses the current CLI and a per-call empty read-only ask workspace. A managed sign-in can accept CLI tasks without a readable monthly balance. The app preserves that distinction and does not retrieve the operating system secret.
+- Exercised the installed UI on ten live pilot tasks. Three early Cursor failures had no usage report. After correcting the Windows launch path, Grok 4.7 Medium answered through Cursor with 16,874 reported tokens. The final six-call pilot ran three parallel branches and an independent reviewer. All six calls received the selected shared note. The owner retains control over the proposals.
+- Added a reproducible offline scheduling matrix in `apps/office/tests/forecast-matrix.mjs`. Verified the Windows installer payload and the expanded analytics indicators in both languages.

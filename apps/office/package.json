@@ -1,0 +1,28 @@
+{
+ "name": "@orchestra/pixel-office",
+ "version": "0.4.0",
+ "private": true,
+ "type": "module",
+ "description": "Pixel AI Orchestra, powered by Pixel Pomo Engine",
+ "main": "main.cjs",
+ "scripts": {
+  "build": "node build.mjs",
+  "start": "node build.mjs && electron dist",
+  "test": "node --test --test-concurrency=2 tests/*.case.mjs",
+  "smoke": "electron dist --office-self-test",
+  "preview": "node build.mjs && electron dist --office-preview"
+ },
+ "dependencies": {
+  "diff": "9.0.0",
+  "lucide-react": "1.94.0",
+  "marked": "18.4.2",
+  "parse5": "8.1.1",
+  "pdfjs-dist": "6.5.438",
+  "react": "19.3.1",
+  "react-dom": "19.3.1"
+ },
+ "devDependencies": {
+  "@babel/parser": "7.29.9",
+  "electron": "45.8.2"
+ }
+}

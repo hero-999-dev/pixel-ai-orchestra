@@ -1,0 +1,486 @@
+/* The chat may sit beside two rails. Label text stays visible at every width. */
+.chathead {
+  container-type: inline-size;
+}
+.chathead .tabs.channel button {
+  gap: 4px;
+  white-space: nowrap;
+  min-width: 0;
+}
+@container (max-width:375px) {
+  .chathead .tabs.channel button:not(:first-child) svg {
+    display: none;
+  }
+}
+@container (max-width:282px) {
+  .chathead .tabs.channel button svg {
+    display: none;
+  }
+  .chathead .tabs.channel button {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+  .chathead .modes .boss {
+    max-width: calc(100% - 115px);
+  }
+}
+.livehint .routehint {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.notehint,
+.rating,
+.rating .link,
+.notehint button,
+.memory-head,
+.decision b,
+.notelist span,
+.performance-layout nav button,
+.pace-badges button,
+.pace-badges,
+.cardjump {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.notehint,
+.memory-head {
+  justify-content: space-between;
+}
+.notehint {
+  padding: 3px 4px 7px;
+  font-size: 11.5px;
+}
+.notehint button {
+  color: var(--mint);
+}
+.notehint button + button {
+  color: var(--dim);
+}
+.notehint button:hover {
+  text-decoration: underline;
+}
+.remember-decision {
+  margin: 8px 0;
+  padding: 9px 10px;
+  border: 1px solid #335054;
+  background: #172a2c;
+  border-radius: 7px;
+  color: var(--mid);
+  font-size: 12px;
+}
+.remember-decision label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mint);
+  font-weight: 600;
+}
+.remember-decision input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--mint);
+}
+.remember-decision p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  max-height: 92px;
+  overflow: auto;
+  margin: 5px 0 0;
+}
+.remember-decision:has(input:not(:checked)) {
+  background: var(--bar);
+  border-color: var(--border);
+}
+.remember-decision:has(input:not(:checked)) label {
+  color: var(--dim);
+}
+.ttycomposer .notehint {
+  margin-top: 5px;
+}
+.rating {
+  gap: 4px;
+  padding: 7px 0 0;
+  color: var(--dim);
+  font-size: 11.5px;
+}
+.rating .icon {
+  width: 27px;
+  height: 26px;
+}
+.rating .link {
+  font-size: 11.5px;
+}
+.rating .icon[aria-pressed='true'] {
+  color: var(--mint);
+  background: var(--deep);
+}
+.rating .icon + .icon[aria-pressed='true'] {
+  color: var(--gold);
+  background: #473425;
+}
+.cardjump {
+  width: 100%;
+  margin-top: 14px;
+}
+.decision {
+  background: #172d2c;
+  border: 1px solid #26403b;
+  border-left: 3px solid var(--mint);
+  margin: 13px 0;
+  padding: 12px 14px;
+  border-radius: 6px;
+  color: var(--mid);
+  font-size: 12px;
+}
+.decision b,
+.benefit,
+.decision span {
+  color: var(--mint);
+}
+.decision span {
+  font-variant-numeric: tabular-nums;
+}
+.decision p,
+.memory-empty p {
+  margin: 5px 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.decision .next-step {
+  color: #c6d6d3;
+  font-size: 12px;
+}
+/* One flowing line: the shared .decision b flex rule must not split it. */
+.decision .next-step b {
+  display: inline;
+}
+.decision small {
+  color: #b4c6c3;
+}
+.branch-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 0;
+}
+.decision .branch-summary span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c6d6d3;
+  background: #122423;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.branch-summary b {
+  font-weight: 750;
+}
+.audit-warning {
+  color: #ffd69d;
+}
+.audit-examples {
+  background: #121822;
+  border: 1px solid var(--linen);
+  padding: 11px 13px;
+  border-radius: 8px;
+  margin: 10px 0;
+  color: var(--text);
+  min-width: 0;
+}
+.audit-examples summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 13px;
+}
+.audit-examples summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--mint);
+}
+.audit-examples[open] summary::after {
+  content: '−';
+}
+.audit-examples small {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--mid);
+  line-height: 1.55;
+}
+.audit-example {
+  margin-top: 11px;
+  border-top: 1px solid var(--linen);
+  padding: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+.audit-example strong {
+  font-size: 12px;
+  color: #c4ccfa;
+}
+.audit-example dl {
+  display: grid;
+  grid-template-columns: minmax(68px, 21%) minmax(0, 1fr);
+  margin: 7px 0 0;
+  gap: 7px;
+  line-height: 1.52;
+  font-size: 12.5px;
+}
+.audit-example dt {
+  color: var(--mid);
+}
+.audit-example dd {
+  white-space: pre-wrap;
+  margin: 0;
+  font-family: Consolas, monospace;
+}
+.audit-example dd:nth-of-type(2) {
+  color: var(--mint);
+}
+.audit-example dd:last-of-type {
+  color: #ffd69d;
+}
+.memory-head {
+  margin: 14px 0;
+}
+.memory-head input {
+  max-width: 45%;
+  font-size: 12px;
+  min-height: 32px;
+}
+.notelist {
+  display: grid;
+  gap: 9px;
+}
+.notelist button {
+  padding: 12px 14px;
+  text-align: left;
+  background: var(--raised);
+  border: 1px solid var(--linen);
+  border-radius: 8px;
+  display: grid;
+  gap: 7px;
+}
+.notelist button.picked {
+  border-color: var(--mint);
+  background: var(--deep);
+}
+.notelist button:hover {
+  background: var(--hover);
+  border-color: #687393;
+}
+.notelist span {
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.notelist b {
+  font-weight: 600;
+  color: var(--mint);
+}
+.notelist strong {
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 450;
+}
+.memory-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-height: 170px;
+  align-content: center;
+  color: var(--mid);
+  text-align: center;
+}
+.memory-empty svg {
+  color: var(--lav);
+}
+.memory-empty p,
+.memory-edit small {
+  color: var(--dim);
+  font-size: 12px;
+}
+.memory-edit textarea {
+  min-height: 130px;
+  resize: vertical;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.memory-edit .field {
+  margin: 16px 0 4px;
+}
+.memory-edit .row {
+  margin-bottom: 16px;
+}
+.performance-layout {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  margin-top: 16px;
+  gap: 20px;
+  align-items: start;
+}
+.performance-layout nav {
+  display: grid;
+  align-content: start;
+  max-height: min(56vh, 590px);
+  overflow-y: auto;
+  gap: 4px;
+  padding-right: 6px;
+}
+.performance-layout nav button {
+  padding: 7px 8px;
+  gap: 10px;
+  text-align: left;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.performance-layout nav button:hover,
+.pace-row:hover,
+.pace-badges button:hover {
+  background: var(--hover);
+}
+.performance-layout nav button[aria-pressed='true'] {
+  color: var(--mint);
+  background: var(--tint);
+  border-color: #385058;
+}
+.performance-layout nav button div {
+  min-width: 0;
+}
+.performance-layout nav small,
+.scoreboard small,
+.paceview small {
+  display: block;
+  color: var(--dim);
+  font-size: 11.5px;
+}
+.performance-layout nav b,
+.performance-layout nav small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.performance-layout nav b {
+  display: block;
+  font-size: 12px;
+}
+.performance-layout nav small {
+  font-size: 10.5px;
+}
+.scoreboard strong {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.scoreboard dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  background: var(--bg);
+  border: 2px solid var(--bg);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.scoreboard dl div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 9px;
+  background: var(--raised);
+}
+.scoreboard dt {
+  color: var(--dim);
+  font-size: 11px;
+}
+.scoreboard dd {
+  font:
+    600 15px/1.5 Consolas,
+    monospace;
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.scoreboard dl div:nth-child(3) dd,
+.scoreboard dl div:nth-child(5) dd {
+  color: var(--mint);
+}
+.scoreboard p,
+.paceview > p {
+  font-size: 12px;
+  color: var(--dim);
+  line-height: 1.5;
+  margin: 10px 0 0;
+}
+.stage-scores > div {
+  display: grid;
+  grid-template-columns: 1.45fr 0.83fr 1.15fr 1.28fr 0.75fr;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.stage-scores > div > *:not(:first-child) {
+  text-align: right;
+}
+.stage-scores strong {
+  font-size: 12px;
+}
+.pace-row {
+  display: grid;
+  grid-template-columns: minmax(115px, 1.3fr) minmax(165px, 1.6fr) 0.7fr 0.9fr auto;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+  padding: 11px 8px;
+  text-align: left;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mid);
+}
+.pace-row b {
+  color: var(--text);
+}
+.pace-row .meter {
+  margin-top: 6px;
+  background: #393d50;
+  height: 7px;
+  mask-image: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 10px);
+}
+.pace-row .meter i {
+  background: var(--gold);
+}
+.pace-badges {
+  flex-wrap: wrap;
+}
+.pace-badges button {
+  border-radius: 5px;
+  background: var(--raised);
+  padding: 5px 8px;
+  color: var(--mid);
+  font-size: 11.5px;
+}
+.pace-badges button b {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 770px) {
+  .performance-layout {
+    grid-template-columns: 162px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .scoreboard dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pace-row {
+    gap: 6px;
+  }
+}

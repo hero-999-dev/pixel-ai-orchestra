@@ -1,0 +1,72 @@
+.plan-tokens {
+  margin: 14px 0 4px;
+  padding: 13px 15px 14px;
+  border: 1px solid #353d53;
+  background: #141824;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.plan-tokens > .row > span,
+.plan-tokens > small,
+.plan-ref-row span {
+  color: #acb3cc;
+  font-size: 12px;
+}
+.plan-tokens > small {
+  line-height: 1.55;
+  display: block;
+}
+.plan-tokens > p {
+  margin: 5px 0 2px;
+  color: #d4d8e6;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.plan-numbers,
+.plan-ref-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 11px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #c4cce1;
+}
+.plan-numbers strong {
+  font-size: 17px;
+  color: #8ce4c5;
+  font-variant-numeric: tabular-nums;
+}
+.plan-ref-row b {
+  color: #bbc6e9;
+}
+.plan-coverage {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 9px 0 11px;
+}
+.plan-coverage i {
+  height: 6px;
+  min-width: 1px;
+  background: #31394c;
+  flex: 1;
+}
+.plan-coverage .enough {
+  background: #75deba;
+}
+.plan-coverage .some {
+  background: #7361b2;
+}
+.plan-ref-row {
+  padding-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 660px) {
+  .plan-coverage {
+    gap: 1px;
+  }
+}
+/* docs/karar-PAO-23A.md rule 6 */
+.plan-target.over {
+  border-color: var(--warning);
+}

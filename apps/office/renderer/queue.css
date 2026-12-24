@@ -1,0 +1,169 @@
+.work-icon,
+.worktabs button,
+.workrow,
+.workinfo,
+.workfilters,
+.worktitle,
+.workactors,
+.worktabs,
+.workinfo time,
+.worklink {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.work-icon {
+  flex-shrink: 0;
+  gap: 3px;
+}
+.work-icon small {
+  color: inherit;
+  line-height: 1;
+  font-size: 11px;
+}
+.work-icon.active,
+.work-icon.queued,
+.workactors,
+.worktabs .active b {
+  color: var(--mint);
+}
+.work-icon.sleep,
+.workinfo time,
+.worktabs .sleep b {
+  color: var(--lav);
+}
+.work-icon.decision,
+.worktabs .decision b {
+  color: var(--gold);
+}
+.work-icon.paused {
+  color: var(--dim);
+}
+.railfiles.worklink,
+.railfiles.worklink span {
+  color: var(--mint);
+}
+.railfiles.worklink {
+  font-size: 12px;
+  min-height: 30px;
+}
+.worktabs {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.worktabs button {
+  padding: 5px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  color: var(--mid);
+}
+.worktabs button:hover,
+.workrow:hover {
+  background: var(--hover);
+}
+.worktabs button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: #405f62;
+  color: var(--text);
+}
+.worktabs b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--mint);
+}
+.workfilters select {
+  padding: 9px 10px;
+  font-size: 13px;
+}
+.workfilters label.find {
+  flex: 1;
+}
+.workfilters label.find input {
+  text-overflow: ellipsis;
+}
+.workrow {
+  gap: 10px;
+  width: 100%;
+  padding: 14px 8px 14px 9px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.worktext {
+  min-width: 0;
+  overflow: hidden;
+}
+.worktitle b,
+.worktitle small,
+.workinfo small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.worktitle small {
+  font-size: 12px;
+  color: var(--mint);
+  max-width: 38%;
+  flex: none;
+}
+.worktitle b {
+  font-size: 14px;
+}
+.workinfo {
+  margin-top: 5px;
+  flex-wrap: wrap;
+  gap: 1px 9px;
+}
+.workinfo time,
+.position {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.position {
+  color: var(--lav);
+}
+.workactors {
+  isolation: isolate;
+  gap: 0;
+  flex-shrink: 0;
+}
+.workactors .portrait + .portrait {
+  margin-left: -7px;
+}
+.queuehelp {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.taskpages {
+  container-type: inline-size;
+}
+.taskpages .listhead {
+  flex-wrap: wrap;
+}
+@container (max-width:620px) {
+  .workactors {
+    display: none;
+  }
+  .workrow {
+    gap: 5px;
+  }
+  .workrow .chip {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .workrow > svg {
+    display: none;
+  }
+  .worktitle {
+    display: block;
+  }
+  .worktitle small {
+    max-width: 100%;
+  }
+  .worktitle .position {
+    float: left;
+    margin-right: 6px;
+  }
+}

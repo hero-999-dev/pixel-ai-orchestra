@@ -2,7 +2,40 @@
 
 Read this before every change. Add to it whenever something non-obvious is learned.
 
-## Release / update checklist (every version bump)
+## Pixel AI Orchestra on 20 December 2026
+
+The pilot's 24 calls include three starts with no meter. Preserve unknown amounts in filtered totals. Review and failure shares overlap. An identical source, revision and proposed file can share one complete audit row, and an omitted row cannot support approval.
+
+- An authenticated, OS-managed Cursor session can return real Grok counters while the dashboard is unavailable. Leave the balance unknown and keep strict mode conservative. Only the tested short-lived Ask workspace is trusted.
+- Routing treats branch and ballot counts separately. Only an explicit retry of the currently selected failed turn follows that turn in the foreground. Reviewer counterexamples are suggestions. Preserve test evidence, review history and separate accounting rows.
+
+For route changes, see `tests/routing.case.mjs`. Keep identity for billing, holds and failover distinct from identity for reviews and votes. A new host can serve the same model when its first account is exhausted. Reducing the surplus score for a full account must preserve the reserve, local caps and forced choices. The desktop probe uses separate watchdogs for each phase so a slow PDF does not report a startup failure.
+
+The Test application has its own lifecycle. Read [handover.md](handover.md) and [prompt.md](prompt.md) for Office 0.4.0. The checklist below is retained for the classic 0.2.0 canvas.
+
+- A fresh short reading may coexist with an expired weekly cap. In strict mode require all applicable windows. Use the existing wake timer for a bounded service refresh while leaving manual readings to the owner.
+- The chat renderer computes the code hint using `taskDomain`. Pass only sanitized scope hints, counts and flags to the forecast. Model-specific history must match the provider and effort. Keep quota projection conservative with fewer than three samples.
+- Review version numbers follow proposal order per path. Use `auditFiles` for current choices and `reviewStamp` for local notes. A recorded test, a reviewer verdict and a local note represent separate evidence. Never pass local notes to a provider, event or report.
+
+- Keep `dev.hero999.orchestra.test`, product name `Pixel AI Orchestra`, the existing unpacked install and the dedicated SQLite profile. The classic Test database is a read-only source for valid project names and paths on first use. Never clone its sessions into Office.
+- Use the Pixel Pomo Engine motion runtime and projection. Original procedural artwork only. No library sprites, drawings or visuals by another artist. Review the art and both code pin lists before updating either one.
+- Ctrl+6 shows shared notes. Never share private review evidence. Ctrl+7 compares only local project history. A model card shows visible response updates for that project and seat, plus manual follow-up.
+- The Office workspace pins Electron 45.8.2. The normal root package stays at 0.2.0 and Electron 44.8.0. Office does not load the legacy PTY daemon. The first-frame smoke check also tests Windows storage round-trips and three PDF paths.
+- The Dart office manifest binds inputs and outputs. A change to a Pomo source requires a fresh extension build before bundling Office. The engine is part of the artifact.
+- ClaWus 2.1.4 prioritizes the active Cursor CLI session. Its total, Auto and API percentages can overlap. Only the overall monthly window carries the account amount. The Office reader includes `cursor_plan.py`. Leave the login and editor state untouched.
+- Always show the actual route under each agent. Google and Claude can both offer Opus, with separate quotas. The selected supervisor can differ from the effective manager after a handoff. The Engine floor and rest list must agree across visible floors.
+- The member card uses dated public benchmarks and a separate local sample. Three valid readings and three successful matching calls are required for an inferred quota reservation. Model or effort changes must not reuse the previous route’s size.
+- Ctrl + 5 is a project CLI monitor with a single-message input. It never grants terminal shell access. A pair revision has a two-call bound. Review precision depends on the exact proposal and current disk content. Saving an edit preserves the original and clears selections.
+- GLM 5.3 uses the Vibe alias `glm-5-3`. Cursor CLI model discovery is independent of its dashboard. Grok shares Cursor. No standalone meter for either hosted model. Use only reported window types. Unknown usage must remain visible as unknown.
+- The model list uses a fixed local CLI and a per-connection cache. An alias cannot give one model on one account another vote. The saved source model survives a roster edit. Only the display and voice recorder react to screen lock.
+- Use a private, isolated forecast. Never mutate the quota book on preview. Commit actual reservations before contacting a provider. A missing worker preference is a valid unassigned branch. Keep retries, active calls and confirmed versus provisional sleep times distinct.
+- Preserve language context per running task. A saved project can have live and rehearsal turns. Thread drafts are window-local. Shared CSV data must exclude prompts, responses, raw logs, files and credentials.
+- A live reading can arrive before an answer or after the CLI has closed. Keep eligible attempt IDs and observed deltas together until all counters arrive. Allocate only once. Never infer a different model’s cost from a missing counter.
+- Preserve the read-only analysis worker, the saved report snapshot and the three protected export paths. A direct chat document is a download. It never enters the project write pipeline. History browsing must preserve the separate eight-turn context bound.
+- Keep the engine’s `setRoster` integration on the main floor. A static page explicitly selects nine seats. Replays use stable IDs from the recorded team.
+- Refresh the F1 lessons and both offline HTML guides from one source. Preserve existing historical sections and local backups. Packaging is local and publishing is disabled.
+
+## Classic release / update checklist
 1. **Check Electron:** `npm view electron version` vs `node_modules/electron/package.json`. Upgrade the devDependency, re-run `node node_modules/electron/install.js`, re-test PTY + sqlite (Electron's bundled Node must be ≥ 22.13 for `node:sqlite`). Record the Electron version in `log.md`. Last checked **2026-10-17**: latest npm = installed = **44.8.0** (bundled Node 24.22.0).
 2. Check `node-pty` has prebuilds for the new Electron ABI (`npx electron-rebuild -f -w node-pty` must succeed without a compiler).
 3. Bump `version` in `package.json` (both flavours read it). Tag `v<version>`.
