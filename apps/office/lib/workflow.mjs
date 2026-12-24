@@ -221,6 +221,17 @@ const shortReason = (e) =>
 export const AUDIT_LIMIT = 6 * 60 * 1000
 export const auditLimit = (j, stage) =>
   stage === 'lead' ? LEAD_LIMIT : stage === 'quality' && j.smart && j.smart.risk !== true && !j.qualityPending ? AUDIT_LIMIT : undefined
+// docs/karar-PAO-55A.md: long coding work was cut at the general 15 minutes.
+export const WRITE_LIMIT = 30 * 60 * 1000
+const WRITING = ['chat', 'branch', 'final', 'fix', 'repair', 'syntax']
+// "Change no file" for the whole job. "Nothing outside this folder" is still coding.
+const NO_WRITE =
+  /(?<!\p{L})(?:(?:(?<!(?:dışında|haricinde|başka) )hiç ?bir (?:dosya|şey)[yıiI]*|(?<!\p{L} )dosya) değiştirme|salt okunur (?:denetim|inceleme)|(?:do not|don't) (?:change|edit|modify) any(?:thing| files?)(?! (?:outside|except|other|beyond|besides|but))|read-only (?:audit|review))(?!\p{L})/iu
+export const readOnlyRequest = (text) =>
+  NO_WRITE.test(String(text || '').replaceAll('İ', 'i').replace(/\s+/g, ' '))
+export const callLimit = (j, stage, used) =>
+  auditLimit(j, stage) ??
+  (used === 'full' && WRITING.includes(stage) && !readOnlyRequest(j.request) ? WRITE_LIMIT : undefined)
 const recoverable = [
   'quota',
   'auth',
@@ -945,7 +956,7 @@ export class Workflow {
           photos,
           signal,
           ...(access.used === 'answer' ? {} : { reach: access.used, root: this.root }),
-          limit: auditLimit(j, stage),
+          limit: callLimit(j, stage, access.used),
           ...(Object.keys(bounds).length ? { bounds } : {}),
           progress:
             j.mode === 'live' && this.progress
