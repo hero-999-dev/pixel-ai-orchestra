@@ -195,6 +195,17 @@ function wholeCode(lines) {
   }
   return depth === 0
 }
+// PAO-52A: "refactor cart.mjs (new API);" has code marks but is plain words, and no
+// list knows every verb: any sentence in a fence is doubt. Comments, the text between
+// tags and strings where code puts them belong to the pasted code; a quoted name
+// between words ("Refactor `cart.mjs` (new API)") is a word of the sentence.
+const proseInCode = (x) =>
+  sentence(
+    x
+      .replace(/(?<!:)\/\/.*|\/\*.*|^\s*[*#].*|>[^<>]*</g, ';')
+      .replace(/(?<=[(\[{=,:+?|&]\s*)(["'`])(?:\\.|(?!\1).)*\1/g, ';')
+      .replace(/(["'`])(?:\\.|(?!\1).)*\1/g, (q) => (/\p{L}/u.test(q) ? 'quoted' : ';')),
+  )
 // A fence is material only when most of it looks like code; a pasted list of jobs is not.
 function withoutCode(text) {
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
@@ -210,6 +221,7 @@ function withoutCode(text) {
     const body = lines.slice(i + 1, end).filter((x) => x.trim())
     if (body.some((x) => /^\s*(?:[-*] |\d+[.)] )/.test(x))) return text
     if (body.filter((x) => /[(){}[\]=;<>]/.test(x)).length * 2 < body.length) return text
+    if (body.some(proseInCode)) return text
     i = end
   }
   // Code pasted without a fence counts only when its brackets close and every

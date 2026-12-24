@@ -498,3 +498,25 @@ test('PAO-33A: the third review, both ways', () => {
   ])
     assert.ok(lightWork(text), text)
 })
+
+test('PAO-52A: an order in plain words inside a fence is not pasted code', () => {
+  const ask = (body) => lightWork('Birim testleri yaz.\n```\n' + body + '\n```')
+  for (const body of [
+    'refactor cart.mjs (yeni API);\nimplement indirim (kod);',
+    'sepet toplamini guncelle (kod);\nindirimi ekle;',
+    'const a = 1;\nadd a discount field (cart);',
+    'Refactor `cart.mjs` (new API);',
+    'Simplify the cart flow (keep totals);',
+    'see https://x.dev then refactor the cart (new API);',
+  ])
+    assert.equal(ask(body), null, body)
+  for (const body of [
+    'export function add(a, b) {\n  return a + b;\n}',
+    '// add two numbers\nexport const add = (a, b) => a + b;',
+    'throw new Error("write the file first");',
+    'import fs from "node:fs";\nconst url = "https://x.dev/a b";',
+    'const t = ok ? "add two numbers" : `write the ${x} file`;',
+    "switch (a) {\n  case 'one':\n    return 'two words here';\n}",
+  ])
+    assert.equal(ask(body), 'tests', body)
+})

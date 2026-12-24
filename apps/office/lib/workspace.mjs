@@ -225,21 +225,53 @@ export function projectChanges(root, before, from) {
   }
   return { files, skipped, truncated: before.truncated || after.truncated }
 }
+// docs/karar-PAO-52A.md. Published key shapes, case-sensitive on purpose.
+const keyShapes = new RegExp(
+  '\\b(?:' +
+    [
+      'github_pat_\\w{30,}',
+      'glpat-[\\w-]{20,}',
+      'AIza[\\w-]{35}',
+      '(?:AKIA|ASIA)[A-Z0-9]{16}\\b',
+      'xox[abeoprs]-[\\w-]{16,}',
+      'npm_[A-Za-z0-9]{36}',
+      'hf_[A-Za-z0-9]{30,}',
+      'xai-[A-Za-z0-9]{40,}',
+      '[sr]k_(?:live|test)_[A-Za-z0-9]{16,}',
+      '(?<![\\w-])eyJ[\\w-]{10,}\\.eyJ[\\w-]{10,}\\.[\\w-]{10,}',
+    ].join('|') +
+    ')',
+  'g',
+)
+const keyName = '(?:password|secret|api[_-]?key|access[_-]?token|authorization)'
+// const apiKey = '...': only a quoted value of 16+ characters with a letter and a digit.
+const declaredKey = new RegExp(
+  '\\b((?:const|let|var)[ \\t]+[\\w$]*' + keyName + '[ \\t]*(?::[ \\t]*string[ \\t]*)?=[ \\t]*)' +
+    '(["\'`])(?=[^"\'`\\s]*[A-Za-z])(?=[^"\'`\\s]*\\d)[^"\'`\\s]{16,}\\2',
+  'gi',
+)
+// export API_KEY=... in a shell or environment file.
+const exportedKey = new RegExp('^([ \\t]*(?:export|set)[ \\t]+[\\w.-]*' + keyName + '=)(?=\\S)(.+)$', 'gim')
+// $OTHER, "$1" and ${X:-} name a value, they do not hold one.
+const shellReference = /^(["']?)\$(?:[A-Z_][A-Z0-9_]*|\d|\{[A-Za-z_]\w*(?::?-)?\})\1\s*$/
 export const redact = (text) =>
   text
+    .replace(keyShapes, '[gizlendi]')
+    .replace(declaredKey, '$1$2[gizlendi]$2')
+    .replace(exportedKey, (all, head, value) => (shellReference.test(value) ? all : head + '[gizlendi]'))
     .replace(
       /(?:sk-(?:[a-zA-Z]+-)?[a-zA-Z0-9_-]{18,}|gh[pousr]_[a-zA-Z0-9]{20,}|Bearer [\w_.~+/=-]{12,}|-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----)/gi,
       '[gizlendi]',
     )
     .replace(
-      /^(\s*["']?[\w.-]*(?:password|secret|api[_-]?key|access[_-]?token|authorization)["']?\s*[:=]\s*).+$/gim,
+      /^([^\S\r\n\u2028\u2029]*["']?[\w.-]*(?:password|secret|api[_-]?key|access[_-]?token|authorization)["']?\s*[:=]\s*).+$/gim,
       '$1[gizlendi]',
     )
 const codeFile = /\.(?:[cm]?js|jsx|tsx?)$/i
 // The key half is the one redact() uses. If the two ever drift apart, the
 // final redact() check in holdsPrivate still treats the line as private.
 const keyLine =
-  /^(\s*["']?[\w.-]*(?:password|secret|api[_-]?key|access[_-]?token|authorization)["']?)[ \t]*[:=][ \t]*(.+)$/gim
+  /^([^\S\r\n\u2028\u2029]*["']?[\w.-]*(?:password|secret|api[_-]?key|access[_-]?token|authorization)["']?)[ \t]*[:=][ \t]*(.+)$/gim
 // A key line whose whole value is one of these only passes a reference along.
 // Digits, other quotes, comments and extra text never match.
 const codeValue = (() => {
