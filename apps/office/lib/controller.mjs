@@ -62,6 +62,8 @@ import {
   under,
   redact,
   undoChanges,
+  undoPlan,
+  markReverted,
   changeJournal,
   reconcileChanges,
   trackedDigest,
@@ -298,6 +300,18 @@ export class OfficeController {
         this.waiting.set(j.id, j)
         continue
       }
+      // PAO-59A rule 2: a writer was at work, and its change record died with the app.
+      for (const [key, v] of Object.entries(j.inflight || {}))
+        if (v.reach === 'full') {
+          j.unrecorded = true
+          j.halts = { ...j.halts, [key]: { names: j.halts?.[key]?.names || [], unknown: true } }
+          event(j, 'warning', {
+            stage: v.stage,
+            actor: v.agent,
+            key,
+            text: tx('Uygulama kapanırken model dosya yazıyordu. Bu adımın değişiklikleri kaydedilemedi, uygulama geri alamaz.'),
+          })
+        }
       j.inflight = {}
       j.status = 'paused'
       j.problem = tx(
@@ -1641,6 +1655,53 @@ export class OfficeController {
       throw error
     }
   }
+  // docs/karar-PAO-59A.md. Everything one job wrote, in one step.
+  undoable(o) {
+    const j = this.getJob(o.id),
+      p = this.project()
+    if (j.projectId !== p.id || j.mode !== 'live' || !p.dir || !['review', 'done', 'blocked', 'cancelled'].includes(j.status))
+      fail(tx('Canlı teslimi ve proje klasörünü kontrol et.'))
+    if (
+      [...this.tests.values()].some((t) => t.project === p.id) ||
+      [...this.tasks.values()].some((t) => t.j.projectId === p.id)
+    )
+      fail(tx('Çalışan proje bitince tekrar dene.'))
+    if (this.repo.get('pendingWrite', null)) this.recoverWrites()
+    return { j, p, plan: undoPlan(p.dir, j) }
+  }
+  undoList(o) {
+    const { j, plan } = this.undoable(o)
+    return {
+      files: plan.ready.map((f) => ({ name: f.name, act: f.saved === null ? 'delete' : 'restore' })),
+      blocked: plan.blocked,
+      unrecorded: !!j.unrecorded,
+    }
+  }
+  undoJob(o) {
+    const { j, p, plan } = this.undoable(o)
+    const names = plan.ready.map((f) => f.name)
+    if (!names.length) fail(tx('Geri alınabilecek dosya yok.'))
+    // Only what the owner saw and confirmed.
+    if (!Array.isArray(o.names) || JSON.stringify(o.names) !== JSON.stringify(names))
+      fail(tx('Dosyalar bu arada değişti. Listeyi yeniden aç.'))
+    this.repo.set('pendingWrite', changeJournal(p.dir, j, plan.ready, true))
+    try {
+      undoChanges(p.dir, plan.ready)
+      const ids = new Set(plan.ready.flatMap((f) => f.ids))
+      for (const f of j.files) if (ids.has(f.id)) markReverted(f)
+      for (const [key, h] of Object.entries(j.halts || {}))
+        j.halts = { ...j.halts, [key]: { ...h, names: h.names.filter((x) => !names.includes(x)) } }
+      event(j, 'note', { text: tx('Geri alındı · ') + names.join(', ') })
+      if (j.test) j.test.stale = true
+      this.invalidateTests(p.id)
+      this.persist(j)
+      this.repo.set('pendingWrite', null)
+    } catch (error) {
+      this.recoverWrites()
+      throw error
+    }
+    return { undone: names.length }
+  }
   async test(o) {
     const p = this.project(),
       j = this.getJob(o.id)
@@ -2076,6 +2137,10 @@ export class OfficeController {
         return this.modify(o)
       case 'undo':
         return this.modify(o, true)
+      case 'undoList':
+        return this.undoList(o)
+      case 'undoJob':
+        return this.undoJob(o)
       case 'test':
         return this.test(o)
       case 'stopTest':

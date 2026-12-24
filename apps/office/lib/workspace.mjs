@@ -270,8 +270,10 @@ const noPassword =
 function withoutPem(text) {
   const begin = /-----BEGIN [^-]*PRIVATE KEY-----/gi,
     end = /-----END [^-]*PRIVATE KEY-----/gi,
-    // An encrypted key starts with a few "Proc-Type: …" lines.
-    body = /(?:(?:\s|\\[rn])*[A-Za-z-]{1,40}: [^\r\n\\]{0,200}){0,8}(?:(?:\s|\\[rn])*[A-Za-z0-9+/=]{16,})+/y
+    // An encrypted key starts with a few "Proc-Type: …" lines. A header takes its whole
+    // line, or one word when the key was joined into one line: only one way to read it.
+    body =
+      /(?:(?:[ \t]*(?:[\r\n]|\\[rn]))+[ \t]*[A-Za-z-]{1,40}: [^\r\n\\]{0,200}(?=[\r\n\\])|[ \t]+[A-Za-z-]{1,40}: [^\s\\]{1,200}(?=[\s\\])){0,8}(?:(?:\s|\\[rn])*[A-Za-z0-9+/=]{16,})+/y
   let open = false,
     out = '',
     at = 0
@@ -510,6 +512,8 @@ export function undoChanges(root, changes) {
       const { file, p } = entry
       if ((baseline(under(root, file.name))?.hash || null) !== appliedHash(file))
         forbid(tx('İşlem sırasında dosya değişti.'))
+      // Made and deleted again by the same job: nothing is on disk.
+      if (file.saved === null && file.deleted) continue
       if (file.saved === null) fs.unlinkSync(p)
       else if (file.deleted) {
         fs.mkdirSync(path.dirname(p), { recursive: true })
@@ -536,11 +540,50 @@ export function undoChanges(root, changes) {
     }
     throw e
   }
-  for (const { file } of done) {
-    file.reverted = Date.now()
-    delete file.applied
-    delete file.saved
+  for (const { file } of targets) {
+    markReverted(file)
   }
+}
+// docs/karar-PAO-59A.md. One job may have written the same file several times. The
+// plan joins those records: the content before the first one, the state after the last.
+// A file that somebody else changed in between, or since, is named and never touched.
+export function undoPlan(root, job) {
+  const groups = new Map()
+  for (const f of job.files) {
+    if (!f.applied) continue
+    const key = process.platform === 'linux' ? f.name : f.name.toLowerCase()
+    groups.set(key, [...(groups.get(key) || []), f])
+  }
+  const ready = [],
+    blocked = []
+  for (const list of groups.values()) {
+    const first = list[0],
+      last = list.at(-1)
+    // Without the first content only a middle version could come back: leave the file.
+    let reason = list.some((f) => f.saved === undefined)
+      ? 'unsaved'
+      : list.some((f, i) => i && (f.beforeHash || null) !== appliedHash(list[i - 1]))
+        ? 'between'
+        : ''
+    if (!reason)
+      try {
+        if ((baseline(under(root, last.name))?.hash || null) !== appliedHash(last)) reason = 'changed'
+      } catch {
+        reason = 'unreadable'
+      }
+    if (reason) blocked.push({ name: last.name, reason })
+    else
+      ready.push({
+        id: last.id,
+        ids: list.map((f) => f.id),
+        name: last.name,
+        content: last.content,
+        applied: last.applied,
+        saved: first.saved,
+        ...(last.deleted ? { deleted: true } : {}),
+      })
+  }
+  return { ready, blocked }
 }
 export function testSpec(folder) {
   if (!folder) return null
@@ -604,6 +647,12 @@ export function manifestDigest(root) {
   }
 }
 
+export function markReverted(f, at = Date.now()) {
+  f.reverted = at
+  delete f.applied
+  delete f.saved
+  delete f.interrupted
+}
 export function changeJournal(root, job, changes, undo = false) {
   const rows = changes.map((f) => {
     const prior = baseline(under(root, f.name))
@@ -613,7 +662,7 @@ export function changeJournal(root, job, changes, undo = false) {
         : f.restricted || f.applied || (prior?.hash || null) !== f.beforeHash
     )
       forbid(f.name + tx(' değişmiş. Yeni içeriği inceleyerek tekrar çalıştır.'))
-    return { id: f.id, before: prior?.hash || null, saved: undo ? f.saved : (prior?.text ?? null) }
+    return { id: f.id, ...(f.ids ? { ids: f.ids } : {}), before: prior?.hash || null, saved: undo ? f.saved : (prior?.text ?? null) }
   })
   return { id: job.id, project: job.projectId, undo, at: Date.now(), rows }
 }
@@ -632,9 +681,7 @@ export function reconcileChanges(root, job, record) {
       const intended = record.undo ? (row.saved === null ? null : digest(row.saved)) : appliedHash(f)
       if (actual === intended) {
         if (record.undo) {
-          f.reverted = record.at
-          delete f.applied
-          delete f.saved
+          for (const item of row.ids ? job.files.filter((x) => row.ids.includes(x.id)) : [f]) markReverted(item, record.at)
         } else {
           f.applied = record.at
           f.saved = row.saved

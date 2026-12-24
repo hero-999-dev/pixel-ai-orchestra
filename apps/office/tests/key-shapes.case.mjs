@@ -148,3 +148,21 @@ test('PAO-58A: an encrypted key cut off before its end is hidden too', () => {
   redact('-----BEGIN RSA PRIVATE KEY-----' + ' '.repeat(200_000))
   assert.ok(Date.now() - began < 1500)
 })
+
+// docs/karar-PAO-59A.md, found by Sonnet: headers that could be split in many ways froze the filter.
+test('an open key with many header-like words is read once, and encrypted keys stay hidden', () => {
+  const begin = ['-----BEGIN', 'PRIVATE KEY-----'].join(' ')
+  const key = 'QUJD'.repeat(12)
+  for (const gap of [' ', '\n', '\\n', '\r\n'])
+    for (const unit of ['a: ', 'a: a', 'a:  ', 'a: b\n', ' ', '\n']) {
+      const text = begin + gap + unit.repeat(4000) + '!'
+      const start = performance.now()
+      redact(text)
+      assert.ok(performance.now() - start < 1000, JSON.stringify([gap, unit]))
+    }
+  for (const eol of ['\n', '\r\n', '\\n', ' ']) {
+    const text = [begin, 'Proc-Type: 4,ENCRYPTED', 'DEK-Info: AES-256-CBC,0011AABB', key].join(eol)
+    assert.ok(!redact(text).includes(key), JSON.stringify(eol))
+  }
+  assert.ok(!redact([begin, 'Proc-Type: 4,ENCRYPTED', '', key].join('\n')).includes(key))
+})

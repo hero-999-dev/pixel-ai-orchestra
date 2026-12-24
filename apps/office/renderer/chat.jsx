@@ -37,6 +37,7 @@ import {
   Square,
   SquarePen,
   TriangleAlert,
+  Undo2,
   UsersRound,
   Vote,
   X,
@@ -393,10 +394,11 @@ export function RunActions() {
               {tx('Limitler')}
             </button>
           )}
+          <UndoJob />
         </div>
       </div>
     )
-  if (!previousOK(j) || j.direct) return null
+  if (!previousOK(j) || j.direct) return <UndoJob />
   const verdict = qualityVerdict(j)
   const warning = (verdict && verdict !== 'pass') || testWarning(j)
   return (
@@ -439,8 +441,65 @@ export function RunActions() {
             {tx('Yeniden aç')}
           </button>
         )}
+        <UndoJob />
       </div>
     </>
+  )
+}
+const undoReasons = {
+  between: 'iki yazım arasında başkası değiştirdi',
+  changed: 'sonradan değişti',
+  unreadable: 'okunamadı',
+  unsaved: 'ilk hâli saklanamamıştı',
+}
+// docs/karar-PAO-59A.md: everything this job wrote, taken back in one step.
+export function UndoJob() {
+  const { j, p, s, open, api, safe, toast } = useOffice()
+  if (
+    j?.mode !== 'live' ||
+    !p.dir ||
+    !['review', 'done', 'blocked', 'cancelled'].includes(j.status) ||
+    !j.files.some((f) => f.applied)
+  )
+    return null
+  const ask = () =>
+    safe(async () => {
+      const plan = await api('undoList', { id: j.id })
+      const rest = plan.blocked.map((f) => f.name + ' · ' + tx(undoReasons[f.reason])).join('\n')
+      if (!plan.files.length) throw new Error(tx('Geri alınabilecek dosya yok.') + (rest ? '\n' + rest : ''))
+      open('confirm', {
+        title: tx('Bu işin bütün değişiklikleri geri alınsın mı?'),
+        warning: !!(rest || plan.unrecorded),
+        body: (
+          <>
+            {tx('Dosyalar bu işten önceki hâline döner.')}
+            <p>{p.dir}</p>
+            <p>
+              {plan.files
+                .map((f) => f.name + ' · ' + tx(f.act === 'delete' ? 'silinecek, bu iş oluşturmuştu' : 'eski hâline dönecek'))
+                .join('\n')}
+            </p>
+            {rest && (
+              <p>
+                {tx('Bunlara dokunulmayacak:')}
+                {'\n' + rest}
+              </p>
+            )}
+            {plan.unrecorded && <p>{tx('Bu işin bazı değişiklikleri kaydedilememişti. Onlar geri alınamaz.')}</p>}
+          </>
+        ),
+        confirm: tx('Geri al'),
+        action: async () => {
+          await api('undoJob', { id: j.id, names: plan.files.map((f) => f.name) })
+          toast(tx('Değişiklikler geri alındı.'))
+        },
+      })
+    })
+  return (
+    <button className="btn" disabled={s.testing} onClick={ask}>
+      <Undo2 size={14} />
+      {tx('Değişiklikleri geri al')}
+    </button>
   )
 }
 const photoData = (file) =>

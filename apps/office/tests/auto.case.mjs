@@ -200,7 +200,7 @@ test('Auto cannot consume the reserved quality call on more failed drafts', asyn
   const c = office(t, {
     turn: async (req) => {
       if (req.call.stage === 'final' && ++n <= 2)
-        throw new OfficeError('quota', 'window', Date.now() + 3600000)
+        throw new OfficeError('provider', 'broken')
       return fixture(req)
     },
   })
@@ -215,6 +215,23 @@ test('Auto cannot consume the reserved quality call on more failed drafts', asyn
   assert.equal(fixed.status, 'review', fixed.problem)
   assert.equal(fixed.used, 4)
   assert.ok(fixed.quality.agent)
+})
+// PAO-59A rule 3: a refused call costs nothing, so the third seat writes and the audit still runs.
+test('Auto passes refused drafts on without a question and keeps the quality call', async (t) => {
+  let n = 0
+  const c = office(t, {
+    turn: async (req) => {
+      if (req.call.stage === 'final' && ++n <= 2)
+        throw new OfficeError('quota', 'window', Date.now() + 3600000)
+      return fixture(req)
+    },
+  })
+  c.updateProject({ mode: 'live', smart: true })
+  const j = await finish(c, c.newRun({ request: tasks.pair }))
+  assert.equal(j.status, 'review', j.problem)
+  assert.equal(j.used, 4)
+  assert.ok(j.quality.agent)
+  assert.notEqual(j.quality.agent, j.final.agent)
 })
 test('Auto records a revision handback only for a recorded revise verdict', async (t) => {
   const c = office(t, {

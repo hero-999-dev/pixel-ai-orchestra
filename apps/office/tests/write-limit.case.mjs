@@ -84,3 +84,9 @@ test('PAO-58A: more ways to name the one file that may change', () => {
     assert.equal(readOnlyRequest(q), false, q)
   assert.equal(readOnlyRequest('HİÇBİR DOSYAYI DEĞİŞTİRME'), true)
 })
+
+test('a long list of exceptions is still coding work', () => {
+  const list = 'README.md, CHANGELOG.md, docs/guide.md, docs/api.md, docs/faq.md and docs/intro.md'
+  assert.equal(readOnlyRequest('Except for ' + list + ", don't change anything."), false)
+  assert.equal(readOnlyRequest("Review the code. Don't change anything."), true)
+})

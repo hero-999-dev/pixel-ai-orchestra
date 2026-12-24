@@ -229,7 +229,7 @@ const WRITING = ['chat', 'branch', 'final', 'fix', 'repair', 'syntax']
 const NO_WRITE = [
   /(?<!\p{L})(?<!(?:d[ıi]ş[ıi]nda|d[ıi]ş[ıi]ndaki|haricinde|haricindeki|hariç|başka|diğer|öteki|kalan),? (?:(?:olmak üzere|kalmak üzere),? )?)hiç ?bir (?:dosya|şey)[yıi]* değiştirme(?:yin|yiniz)?(?!\p{L})/iu,
   /(?<!\p{L} |\p{L})dosya değiştirme(?:yin(?:iz)?(?!\p{L})|(?= ?(?:[.,;:!)]|$)))/iu,
-  /(?<!\p{L})(?<!(?:except|apart from|aside from|other than|besides|outside|excluding|with the exception)(?: for| of)? [^\n;:!?]{1,80}, ?)(?:do not|don't) (?:change|edit|modify) any(?:thing| files?)(?= ?(?:[.,;:!)]|$))/iu,
+  /(?<!\p{L})(?<!(?:except|apart from|aside from|other than|besides|outside|excluding|with the exception)(?: for| of)? [^\n;:!?]{1,300}, ?)(?:do not|don't) (?:change|edit|modify) any(?:thing| files?)(?= ?(?:[.,;:!)]|$))/iu,
   // As the name of the task itself, not of a feature to build.
   /(?:^|[.:;] )(?:salt okunur (?:denetim|inceleme)|read-only (?:audit|review))(?= ?(?:[.,;:!)]|$))/iu,
 ]
@@ -252,6 +252,8 @@ const recoverable = [
   'invalid',
   'budget',
 ]
+// The provider turned the call away: no work was done for it.
+const REFUSED = ['quota', 'auth', 'billing', 'setup', 'model']
 const actionFor = {
   chat: 'think',
   plan: 'think',
@@ -659,6 +661,13 @@ export class Workflow {
       call.unfinished = names.slice(0, 20)
       call.unfinishedMore = !!cut.lost?.unknown || names.length > 20
     }
+    // PAO-59A rule 1: a step that ended for any other reason may leave half a file too.
+    const halt = j.halts?.[key]
+    if (halt) {
+      const names = unique([...(call.unfinished || []), ...halt.names])
+      call.unfinished = names.slice(0, 20)
+      call.unfinishedMore = !!call.unfinishedMore || halt.unknown || names.length > 20
+    }
     if (call.stage === 'plan') call.team = this.roster(j)
     if (call.stage === 'branch') {
       call.already = j.parts
@@ -947,6 +956,8 @@ export class Workflow {
         const photos = call.usePhotos ? this.photos(j) : []
         access = this.reach(j, agent, stage, key, stage === 'quality' ? auditFits(j, prepared) : undefined)
         ticket.reach = access.used
+        // Saved with the call: after a crash the app knows who could write (PAO-59A rule 2).
+        j.inflight[key].reach = access.used
         const ceiling = this.ceiling(ctx, j, key, source, call, agent, tried, access.used)
         if (ceiling) ticket.ceiling = ceiling
         if (ceiling?.enforced) {
@@ -999,6 +1010,10 @@ export class Workflow {
           ticket.verdict = answer.verdict
         }
         this.receive(j, call, key, agent, answer)
+        if (j.halts?.[key]) {
+          j.halts = { ...j.halts }
+          delete j.halts[key]
+        }
       } catch (e) {
         err = signal.aborted ? new OfficeError('cancelled', tx('İş durduruldu.')) : e
         if (part) part.status = 'queued'
@@ -1008,7 +1023,19 @@ export class Workflow {
           cut = err?.code === 'budget' && !!ticket.ceiling?.enforced,
           lost = {}
         if (before && submitted && this.wrote(j, agent, call, key, before, lost)) {
-          if (cut) for (const f of j.files.slice(known)) f.interrupted = true
+          if (err) {
+            const fresh = j.files.slice(known)
+            for (const f of fresh) f.interrupted = true
+            const old = j.halts?.[key]
+            if (!cut)
+              j.halts = {
+                ...j.halts,
+                [key]: {
+                  names: unique([...(old?.names || []), ...fresh.map((f) => f.name), ...(lost.names || [])]),
+                  unknown: !!(old?.unknown || lost.unknown),
+                },
+              }
+          }
           source.wrote = true
           // Saved with the change log below, so a restart still knows it.
           if (stage === 'fix' && j.fix) j.fix.wrote = true
@@ -1019,6 +1046,21 @@ export class Workflow {
         if (submitted) {
           settle(this.ctx(j), ticket, out?.usage || err?.usage, err, prompt, out?.text)
           if (cut) this.cutCall(j, key, agent, ticket, lost)
+          // PAO-59A rule 3: a refused call is given back, so the next seat takes over
+          // without a question. Every refusal rests or closes a connection first.
+          else if (
+            REFUSED.includes(err?.code) &&
+            !['in', 'out', 'total', 'reasoning'].some((k) => err.usage?.[k] > 0) &&
+            j.smart &&
+            j.rules.autoHandoff &&
+            !source.single &&
+            !source.noRetry &&
+            stage !== 'quality' &&
+            j.rules.maxCalls < 96
+          ) {
+            j.rules.maxCalls++
+            if (Number.isInteger(j.smart.ceiling)) j.smart = { ...j.smart, ceiling: j.smart.ceiling + 1 }
+          }
           // docs/karar-PAO-23A.md rules 5 and 8: a single note, nothing else.
           const passed =
             j.mode === 'live' &&

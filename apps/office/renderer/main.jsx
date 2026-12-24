@@ -190,6 +190,7 @@ function App() {
         'exportUsage',
         'forecast',
         'decideList',
+        'undoList',
       ].includes(op)
     )
       await sync()
