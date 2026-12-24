@@ -254,13 +254,39 @@ const declaredKey = new RegExp(
 const exportedKey = new RegExp('^([ \\t]*(?:export|set)[ \\t]+[\\w.-]*' + keyName + '=)(?=\\S)(.+)$', 'gim')
 // $OTHER, "$1" and ${X:-} name a value, they do not hold one.
 const shellReference = /^(["']?)\$(?:[A-Z_][A-Z0-9_]*|\d|\{[A-Za-z_]\w*(?::?-)?\})\1\s*$/
+// docs/karar-PAO-54A.md. scheme://user:password@host. Every part has a bound, so a
+// long line stays linear.
+const addressKey =
+  /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]{1,30}:\/\/[^\s:\/@'"`<>?#]{0,100}:)([^\s'"`<>\/]{1,200})@(?=[\w[$%{-])/gi
+const shellName = /^\$[A-Z_][A-Z0-9_]*$/
+// "http://localhost:3000?to=a@b": a web address with a port and more text, no password.
+const portOnly = (head, value) =>
+  /^(?:https?|wss?):\/\/(?:localhost|[\w-]+(?:\.[\w-]+)+):$/i.test(head) && /^\d{1,5}[?,;)]/.test(value)
+// A reference or a word that stands for the password holds none.
+const noPassword =
+  /^(?:\$\{[\w.]+(?:\([\w.]*\))?\}|\{[a-z_.]+\}|\{\{[\w.]+\}\}|%\w+%|\*+|x{3,}|\.{3}|p|pw|pwd|pass|passwd|password|parola|sifre|şifre|secret)$/i
+// Walks forward once: when no end follows a beginning, none follows a later one.
+function withoutPem(text) {
+  const begin = /-----BEGIN [^-]*PRIVATE KEY-----/gi,
+    end = /-----END [^-]*PRIVATE KEY-----/gi
+  let out = '',
+    at = 0
+  for (let m; (m = begin.exec(text)); ) {
+    end.lastIndex = begin.lastIndex
+    if (!end.exec(text)) break
+    out += text.slice(at, m.index) + '[gizlendi]'
+    at = begin.lastIndex = end.lastIndex
+  }
+  return out + text.slice(at)
+}
 export const redact = (text) =>
-  text
+  withoutPem(text)
+    .replace(addressKey, (all, head, value) => (noPassword.test(value) || shellName.test(value) || portOnly(head, value) ? all : head + '[gizlendi]@'))
     .replace(keyShapes, '[gizlendi]')
     .replace(declaredKey, '$1$2[gizlendi]$2')
     .replace(exportedKey, (all, head, value) => (shellReference.test(value) ? all : head + '[gizlendi]'))
     .replace(
-      /(?:sk-(?:[a-zA-Z]+-)?[a-zA-Z0-9_-]{18,}|gh[pousr]_[a-zA-Z0-9]{20,}|Bearer [\w_.~+/=-]{12,}|-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----)/gi,
+      /(?:sk-(?:[a-zA-Z]+-)?[a-zA-Z0-9_-]{18,}|gh[pousr]_[a-zA-Z0-9]{20,}|Bearer [\w_.~+/=-]{12,})/gi,
       '[gizlendi]',
     )
     .replace(

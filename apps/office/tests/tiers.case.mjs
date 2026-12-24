@@ -506,6 +506,8 @@ test('PAO-52A: an order in plain words inside a fence is not pasted code', () =>
     'sepet toplamini guncelle (kod);\nindirimi ekle;',
     'const a = 1;\nadd a discount field (cart);',
     'Refactor `cart.mjs` (new API);',
+    'foo(a)\nAdd a feature',
+    'foo(a)\nCreate a new class',
     'Simplify the cart flow (keep totals);',
     'see https://x.dev then refactor the cart (new API);',
   ])
@@ -519,4 +521,14 @@ test('PAO-52A: an order in plain words inside a fence is not pasted code', () =>
     "switch (a) {\n  case 'one':\n    return 'two words here';\n}",
   ])
     assert.equal(ask(body), 'tests', body)
+})
+
+test('PAO-54A: an unclosed quote with many backslashes is read at once', () => {
+  const at = performance.now()
+  for (const quote of ['"', "'", '`'])
+    for (const body of ['x = ' + quote + '\\a'.repeat(4000), 'const x = ' + quote + '\\'.repeat(8000)]) {
+      lightWork('Birim testleri yaz.\n```\n' + body + '\n```')
+      lightWork('Birim testleri yaz.\n' + body)
+    }
+  assert.ok(performance.now() - at < 5000)
 })

@@ -82,3 +82,51 @@ test('a shell reference is not a key, and blank lines stay fast', () => {
   redact('\n'.repeat(250000))
   assert.ok(performance.now() - start < 5000)
 })
+
+test('PAO-54A: a password inside an address is masked, references and stand-ins are not', () => {
+  for (const [head, value, tail] of [
+    ['postgres://admin:', 'hunter2', '@db.example.com:5432/app'],
+    ['mongodb+srv://u:', 'p%40ss', '@cluster0.example.net'],
+    ['redis://:', 'abc123', '@localhost:6379'],
+    ['https://user:', 'a@b#c', '@example.com/x'],
+    ['amqp://u:', '12345', '@[::1]/'],
+    ['postgres://admin:', '$uper1Secret', '@db.example.com'],
+    ['postgres://admin:', '{Tr0ub4dor}', '@db.example.com'],
+    ['https://bob:', '2024;Summer', '@git.example.com'],
+    ['https://bob:', '2024?Summer', '@git.example.com'],
+    ['postgres://admin:', '2024#Summer', '@db.example.com/app'],
+    ['postgres://admin:', '2024,Summer?', '@db.example.com/app'],
+  ])
+    for (const [a, z] of [['', ''], ['DATABASE_URL="', '"'], ["connect('", "')"]]) {
+      const text = a + head + value + tail + z
+      const safe = redact(text)
+      assert.equal(safe, a + head + '[gizlendi]' + tail + z)
+      assert.equal(redact(safe), safe)
+      assert.equal(holdsPrivate('a.mjs', text), true)
+    }
+  for (const text of [
+    'postgres://user:password@localhost/db',
+    'postgres://ad:parola@sunucu',
+    'postgres://$USER:$PASS@$HOST/db',
+    'postgres://u:${DB_PASS}@h',
+    '`postgres://${user}:${encodeURIComponent(pw)}@${host}`',
+    'https://u:<parola>@host',
+    'http://localhost:3000/?to=a@b.com',
+    'http://localhost:3000?to=a@b.com',
+    'http://localhost:3000, me@example.com',
+    'https://example.com/@user',
+    'git@github.com:owner/repo.git',
+    'https://example.com:8080/a:b@c',
+  ])
+    assert.equal(redact(text), text, text)
+  const at = performance.now()
+  for (const unit of ['a://', 'a://b:', 'ab://b:c', 'a', 'http://x:y@', '-----BEGIN PRIVATE KEY-----\n', '-----BEGIN ', '-----END PRIVATE KEY-----'])
+    redact(unit.repeat(200000 / unit.length))
+  assert.ok(performance.now() - at < 5000)
+})
+
+test('PAO-54A: every closed private key block is masked, text around it stays', () => {
+  const block = (kind) => `-----BEGIN ${kind}PRIVATE KEY-----\nabc\n-----END ${kind}PRIVATE KEY-----`
+  assert.equal(redact('a\n' + block('RSA ') + '\nb\n' + block('') + 'c'), 'a\n[gizlendi]\nb\n[gizlendi]c')
+  assert.equal(redact('-----BEGIN PRIVATE KEY-----\nabc\n' + block('')), '[gizlendi]')
+})

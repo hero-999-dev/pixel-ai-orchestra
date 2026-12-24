@@ -111,6 +111,18 @@ const WIDER = new RegExp(
 // "Leave the other files alone" asks for less, not more.
 const SPARED =
   /\b(?:diger|baska|oteki|other)\b[^.,;\n]{0,40}\b(?:dokunma(?:yin)?|degistirme(?:yin|den)?|elleme(?:yin)?)\b|\b(?:without (?:changing|touching|editing|modifying)|(?:do not|don't|dont|never) (?:change|touch|edit|modify)) [^.,;\n]{0,40}/g
+// docs/karar-PAO-54A.md: "uzun kelime parçalara bölünür" tells what the code does with
+// its data. An order ("böl", "bölünsün") or a clause about files or code stays wide.
+const SPLITS =
+  /\bparcalara bolun(?:ur|en|mus|erek|up|mez)\b|\b(?:is|are|gets?|be) split (?:up )?into (?=(?:[\w-]+ ){0,2}(?:pieces|chunks|parts|lines|segments|words)\b)/g
+const CODE_THING =
+  /\b(?:dosya|modul|bilesen|kod|sayfa|proje|sinif|fonksiyon|betik|script|file|module|component|code|page|project|class|function|app|uygulama)/
+const NAMED = new RegExp('\\w\\.' + EXT + '\\b', 'i')
+const withoutSplits = (said) =>
+  said
+    .split(/([.;](?=\s|$)|\n)/)
+    .map((clause) => (CODE_THING.test(clause) || NAMED.test(clause) ? clause : clause.replace(SPLITS, ' ')))
+    .join('')
 // A kind of file instead of its name: "index.html ve css dosyası".
 const KINDS =
   /\b(css|stil|style|stylesheet|js|javascript|html|python|json)(?:(?:,| ve| and) \w+)* (?:dosya|files?\b)|\b(stylesheet)\b/g
@@ -160,7 +172,7 @@ export function smallRequest({ request, sources = 0, follows = false }, root) {
   const maybe = new Set(),
     words = namedFiles(request, maybe)
   if (!words?.length) return false
-  const said = instructionText(request).replace(SPARED, ' ')
+  const said = withoutSplits(instructionText(request).replace(SPARED, ' '))
   if (WIDE.test(said) || WIDER.test(said) || ASKED.test(said)) return false
   const kinds = [...said.matchAll(KINDS)]
     .flatMap((m) => m[0].split(/[^a-z]+/))

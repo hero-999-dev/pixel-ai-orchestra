@@ -769,3 +769,28 @@ test('PAO-50A: deleting from a Map or Set made in the text is not a data risk', 
   assessTask('x = new Map() ' + long)
   assert.ok(Date.now() - from < 500)
 })
+
+test('PAO-54A: text that is split into pieces is not work split into files', (t) => {
+  const root = folder(t, {})
+  const ask = (x) => smallRequest({ request: 'Yeni dosya oluştur: wrap.mjs.\n' + x }, root)
+  for (const x of [
+    'Uzun kelime width uzunluğunda parçalara bölünür.',
+    'Metin parçalara bölünerek döner.',
+    'Long words are split into chunks of ten letters.',
+  ])
+    assert.equal(ask(x), true, x)
+  for (const x of [
+    'Dosya parçalara bölünür.',
+    'Dosya wrap.mjs parçalara bölünür.',
+    'wrap.mjs parçalara bölünür.',
+    'wrap.mjs should be split into parts.',
+    'Metin parçalara bölünmeli.',
+    'Kod parçalara bölünür.',
+    'Bunu parçalara böl.',
+    'Parçalara bölünsün.',
+    'The module is split into parts.',
+    'Split it into parts.',
+    'Uzun kelime parçalara bölünür; sonra ayrı dosyalara taşı.',
+  ])
+    assert.equal(ask(x), false, x)
+})

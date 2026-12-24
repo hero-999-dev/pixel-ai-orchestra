@@ -176,13 +176,13 @@ const CODE_LINE =
 const CODE_WORDS =
   /(?<!\p{L})(?:const|let|var|of|in|new|return|await|async|function|export|default|import|from|else|if|for|while|do|throw|typeof|instanceof|static|class|extends|case|try|catch|finally|yield|delete|void|public|private|interface|type|enum|def|fn|func|not|and|or|is|lambda|with|as|elif|except|raise)(?!\p{L})/gu
 const sentence = (x) =>
-  /\p{L}{2,} +\p{L}{2,}/u.test(x.replace(/(?<!\p{L})(["'`])(?:(?!\1).)*\1/gu, ';').replace(CODE_WORDS, ';'))
+  /\p{L}{2,} +(?:\p{L}{2,}|a +[\p{L};])/iu.test(x.replace(/(?<!\p{L})(["'`])(?:(?!\1).)*\1/gu, ';').replace(CODE_WORDS, ';'))
 const codeLine = (x) => !/[.!?]\s*$/.test(x) && !sentence(x) && (CODE_START.test(x) || CODE_LINE.test(x))
 function wholeCode(lines) {
   let depth = 0
   for (const x of lines) {
     if (!x.trim()) continue
-    const bare = x.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '')
+    const bare = x.replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, '')
     const outside = depth === 0
     for (const c of bare) {
       if ('({['.includes(c)) depth++
@@ -203,8 +203,8 @@ const proseInCode = (x) =>
   sentence(
     x
       .replace(/(?<!:)\/\/.*|\/\*.*|^\s*[*#].*|>[^<>]*</g, ';')
-      .replace(/(?<=[(\[{=,:+?|&]\s*)(["'`])(?:\\.|(?!\1).)*\1/g, ';')
-      .replace(/(["'`])(?:\\.|(?!\1).)*\1/g, (q) => (/\p{L}/u.test(q) ? 'quoted' : ';')),
+      .replace(/(?<=[(\[{=,:+?|&]\s*)(["'`])(?:\\.|(?!\1)[^\\])*\1/g, ';')
+      .replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, (q) => (/\p{L}/u.test(q) ? 'quoted' : ';')),
   )
 // A fence is material only when most of it looks like code; a pasted list of jobs is not.
 function withoutCode(text) {
