@@ -21,6 +21,11 @@ test('rule 2: a request that changes no file keeps the general limit', () => {
     'Sen bağımsız denetçisin; dosya değiştirme, komut çalıştırma.',
     'Hiçbir\n dosyayı değiştirme',
     'Do not change any files. Review the code.',
+    'Review the code and don’t change any files',
+    'Kodu incele, hiçbir dosyayı değiştirmeyin.',
+    'Hiçbir şeyi değiştirmeyiniz; yalnız rapor yaz',
+    'Görev 7: salt okunur inceleme. Kod: lib/a.mjs',
+    'Read-only review: lib/a.mjs',
   ]) {
     assert.equal(readOnlyRequest(text), true, text)
     assert.equal(callLimit({ request: text }, 'chat', 'full'), undefined, text)
@@ -33,6 +38,13 @@ test('rule 2: a request that changes no file keeps the general limit', () => {
     'Do not change the tests; add a counter',
     'Kuralı uygula; apps/office dışında hiçbir dosyayı değiştirme',
     'Add a counter. Do not change any files outside apps/office',
+    'Sayaç ekle; apps/office hariç hiçbir dosyayı değiştirme',
+    'Sayaç ekle, diğer hiçbir dosyayı değiştirme',
+    'Add a counter; do not change anything else',
+    "Add a counter. Don't change any files in tests/",
+    'Add a counter. Do not change any files unless needed',
+    'Salt okunur denetim modu ekle',
+    'Add a read-only review mode',
     '',
     undefined,
   ])

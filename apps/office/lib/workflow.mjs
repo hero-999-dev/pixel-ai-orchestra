@@ -53,14 +53,14 @@ const TEST_WORDS = new Set(
   ('test tests testing testcase testcases testutils unittest unittests spec specs snap snapshots fixture fixtures mock mocks ' +
     'e2e cy cypress jest vitest playwright mocha mocharc karma pytest conftest tox').split(' '),
 )
-// Whole words only: "latest" and "contest" are ordinary names, "APITest" is not.
+// Whole words only: "latest" and "contest" are ordinary names, "APITest" and "test2" are not.
 const testish = (name) =>
   name
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
     .toLowerCase()
     .split(/[^a-z0-9]+/)
-    .some((word) => TEST_WORDS.has(word))
+    .some((word) => TEST_WORDS.has(word) || TEST_WORDS.has(word.replace(/\d+$/, '')))
 const PROSE = /\.(md|mdx|markdown|txt|rst|adoc)$/i
 export function coveredByTests(j) {
   if (j.unrecorded || testEvidence(j.test)?.count == null) return false
@@ -224,11 +224,18 @@ export const auditLimit = (j, stage) =>
 // docs/karar-PAO-55A.md: long coding work was cut at the general 15 minutes.
 export const WRITE_LIMIT = 30 * 60 * 1000
 const WRITING = ['chat', 'branch', 'final', 'fix', 'repair', 'syntax']
-// "Change no file" for the whole job. "Nothing outside this folder" is still coding.
-const NO_WRITE =
-  /(?<!\p{L})(?:(?:(?<!(?:dışında|haricinde|başka) )hiç ?bir (?:dosya|şey)[yıiI]*|(?<!\p{L} )dosya) değiştirme|salt okunur (?:denetim|inceleme)|(?:do not|don't) (?:change|edit|modify) any(?:thing| files?)(?! (?:outside|except|other|beyond|besides|but))|read-only (?:audit|review))(?!\p{L})/iu
-export const readOnlyRequest = (text) =>
-  NO_WRITE.test(String(text || '').replaceAll('İ', 'i').replace(/\s+/g, ' '))
+// "Change no file" for the whole job. "Nothing outside this folder" or "nothing else" is still coding.
+const NO_WRITE = [
+  /(?<!\p{L})(?<!(?:dışında|dışındaki|haricinde|haricindeki|hariç|başka|diğer|öteki|kalan) )hiç ?bir (?:dosya|şey)[yıi]* değiştirme(?:yin|yiniz)?(?!\p{L})/iu,
+  /(?<!\p{L} |\p{L})dosya değiştirme(?:yin|yiniz)?(?!\p{L})/iu,
+  /(?<!\p{L})(?:do not|don't) (?:change|edit|modify) any(?:thing| files?)(?= ?(?:[.,;:!)]|$))/iu,
+  // As the name of the task itself, not of a feature to build.
+  /(?:^|[.:;] )(?:salt okunur (?:denetim|inceleme)|read-only (?:audit|review))(?= ?(?:[.,;:!)]|$))/iu,
+]
+export const readOnlyRequest = (text) => {
+  const plain = String(text || '').replaceAll('İ', 'i').replaceAll('’', "'").replace(/\s+/g, ' ').trim()
+  return NO_WRITE.some((rule) => rule.test(plain))
+}
 export const callLimit = (j, stage, used) =>
   auditLimit(j, stage) ??
   (used === 'full' && WRITING.includes(stage) && !readOnlyRequest(j.request) ? WRITE_LIMIT : undefined)
