@@ -21,6 +21,7 @@ header{background:#1d1830;border-bottom:4px solid #0c0d14}
 h1{font-size:clamp(2.1rem,4.4vw,3.5rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
 .hero p{font-size:1.14rem;color:#d3d0e6;margin:0 0 18px;max-width:34em}
 .hero .text{padding-bottom:52px}
+.dl{margin-top:26px}.dl .btn{display:inline-block;background:var(--mint);color:#10221b;font-weight:700;font-size:1.1rem;padding:13px 24px;border-radius:4px;border:2px solid #0a0b11;text-decoration:none}.dl .btn:hover{background:#a6f7d9}.dl p{font-size:.93rem;margin:12px 0 4px}.dl a:not(.btn){font-size:.93rem}
 .hero img{display:block;width:100%;height:auto;image-rendering:auto;border:4px solid #0c0d14;border-bottom:0}
 .wrap{max-width:1240px;margin:auto;padding:0 28px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
 nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:44px 0;font-size:.93rem}
@@ -92,7 +93,10 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <header><nav class="langs" aria-label="Language"><a href="../" lang="en" hreflang="en" data-lang="en">English</a><a href="../tr/" lang="tr" hreflang="tr" data-lang="tr" aria-current="page">Türkçe</a><a href="../pl/" lang="pl" hreflang="pl" data-lang="pl">Polski</a><a href="../de/" lang="de" hreflang="de" data-lang="de">Deutsch</a><a href="../fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a><a href="../it/" lang="it" hreflang="it" data-lang="it">Italiano</a><a href="../es/" lang="es" hreflang="es" data-lang="es">Español</a><a href="../pt/" lang="pt" hreflang="pt" data-lang="pt">Português</a></nav><div class="hero">
 <div class="text"><h1>Yapay zekâ modellerinin birlikte çalıştığı piksel ofis</h1>
 <p>Pixel AI Orchestra, Claude, Gemini, GLM, Mistral, Grok ve ChatGPT'yi tek ekipte toplayan bir Windows uygulamasıdır. Sen işi yazarsın. Yönetici işi böler, çalışanlar yapar, başka bir model denetler, son kararı sen verirsin.</p>
-<p>Zaten ödediğin abonelikleri kullanır. Ücretli API bağlantıları kapalı gelir.</p></div>
+<p>Zaten ödediğin abonelikleri kullanır. Ücretli API bağlantıları kapalı gelir.</p>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.0/Pixel-AI-Orchestra-Setup-0.4.0.exe">Windows için indir</a>
+<p>Sürüm 0.4.0, 115 MB. Kurulum dosyası imzasızdır; Windows uyarı gösterebilir.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.0">Sürüm notları (İngilizce)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Piksel ofis: yönetici Astra masasında, diğerleri yeşil köşede dinleniyor, bir çalışan devraldığı işle masasına yürüyor">
 </div></header>
 <div class="wrap">
@@ -191,7 +195,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="kota"><h2>Kota ve devir</h2>
 <ul>
 <li><strong>En dar pencere geçerlidir.</strong> Beş saatlik, haftalık ve aylık sınırlar birlikte izlenir. Ölçümler çoğunlukla ClaWus adlı tepsi uygulamasından gelir; bazıları sağlayıcının kendi aracından okunur veya elle girilir.</li>
-<li><strong>Pay korunur.</strong> Varsayılan ayarda kotanın yüzde 12'si yeni çağrılara kapalıdır.</li>
+<li><strong>Mola kararı sende.</strong> Bir hesabın kalan kotası yüzde 5’in altına inince ofis molaya alıp almayacağını sorar. Yanıt verene kadar hesap çalışır.</li>
 <li><strong>Kota bitince çalışan uyur.</strong> Uygun biri son kaydedilen adımı ve yarım kalan dosyaların bilgisini alıp sürdürür. Biten adımlar tekrarlanmaz.</li>
 <li><strong>Bilinmeyen sıfır sayılmaz.</strong> Ölçüm yoksa uygulama bunu açıkça söyler.</li>
 <li><strong>Token hedefi koyabilirsin.</strong> “Hedef aşılınca dur ve sor” açıksa süren çağrı biter, iş sonraki çağrıdan önce durup sorar. Kapalı gelir.</li>
@@ -272,7 +276,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Muhasebe</td><td>Her denemenin token ve tutar kaydı. İş silinse de kalır.</td></tr>
 <tr><td>Hafıza ve öğrenme</td><td>Proje notları ve son 30 günün sonuçları.</td></tr>
 </tbody></table></div>
-<p>Uygulama kapanırsa yarım kalan işler yeniden açılışta duraklatılmış gelir, biten adımlar korunur. Arayüz sekiz dildedir: İngilizce, Türkçe, Lehçe, Almanca, Fransızca, İtalyanca, İspanyolca ve Portekizce. Modeller de seçtiğin dilde yanıt verir. 25 Aralık 2026 sürümünde 1.014 otomatik testin hepsi geçiyor.</p>
+<p>Uygulama kapanırsa yarım kalan işler yeniden açılışta duraklatılmış gelir, biten adımlar korunur. Arayüz sekiz dildedir: İngilizce, Türkçe, Lehçe, Almanca, Fransızca, İtalyanca, İspanyolca ve Portekizce. Modeller de seçtiğin dilde yanıt verir. 25 Aralık 2026 sürümünde 1.033 otomatik testin hepsi geçiyor.</p>
 </section>
 
 <section id="olcum"><h2>Ne ölçtük</h2>

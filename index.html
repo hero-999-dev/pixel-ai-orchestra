@@ -21,6 +21,7 @@ header{background:#1d1830;border-bottom:4px solid #0c0d14}
 h1{font-size:clamp(2.1rem,4.4vw,3.5rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
 .hero p{font-size:1.14rem;color:#d3d0e6;margin:0 0 18px;max-width:34em}
 .hero .text{padding-bottom:52px}
+.dl{margin-top:26px}.dl .btn{display:inline-block;background:var(--mint);color:#10221b;font-weight:700;font-size:1.1rem;padding:13px 24px;border-radius:4px;border:2px solid #0a0b11;text-decoration:none}.dl .btn:hover{background:#a6f7d9}.dl p{font-size:.93rem;margin:12px 0 4px}.dl a:not(.btn){font-size:.93rem}
 .hero img{display:block;width:100%;height:auto;image-rendering:auto;border:4px solid #0c0d14;border-bottom:0}
 .wrap{max-width:1240px;margin:auto;padding:0 28px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
 nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:44px 0;font-size:.93rem}
@@ -93,7 +94,10 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <header><nav class="langs" aria-label="Language"><a href="./" lang="en" hreflang="en" data-lang="en" aria-current="page">English</a><a href="tr/" lang="tr" hreflang="tr" data-lang="tr">Türkçe</a><a href="pl/" lang="pl" hreflang="pl" data-lang="pl">Polski</a><a href="de/" lang="de" hreflang="de" data-lang="de">Deutsch</a><a href="fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a><a href="it/" lang="it" hreflang="it" data-lang="it">Italiano</a><a href="es/" lang="es" hreflang="es" data-lang="es">Español</a><a href="pt/" lang="pt" hreflang="pt" data-lang="pt">Português</a></nav><div class="hero">
 <div class="text"><h1>The pixel office where AI models work together</h1>
 <p>Pixel AI Orchestra is a Windows app that brings Claude, Gemini, GLM, Mistral, Grok and ChatGPT together in one team. You write the job. The manager splits it, workers do it, another model checks it, and you make the final decision.</p>
-<p>It uses the subscriptions you already pay for. Paid API connections are off by default.</p></div>
+<p>It uses the subscriptions you already pay for. Paid API connections are off by default.</p>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.0/Pixel-AI-Orchestra-Setup-0.4.0.exe">Download for Windows</a>
+<p>Version 0.4.0, 115 MB. The installer is not signed, so Windows may show a warning.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.0">Release notes</a></div></div>
 <img src="img/ofis.webp" width="822" height="598" alt="The pixel office: the manager Astra at their desk, the others resting in the green corner, one worker walking to their desk with a job they have taken over">
 </div></header>
 <div class="wrap">
@@ -192,7 +196,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="kota"><h2>Quota and handoff</h2>
 <ul>
 <li><strong>The tightest window counts.</strong> Five-hour, weekly and monthly limits are tracked together. Most readings come from a tray app called ClaWus; some are read from the provider's own tool or entered by hand.</li>
-<li><strong>A reserve is kept.</strong> By default, 12 percent of the quota is closed to new calls.</li>
+<li><strong>You decide about breaks.</strong> When an account has less than 5 percent of its quota left, the office asks whether to put it on a break. The account keeps working until you answer.</li>
 <li><strong>When quota runs out, the worker sleeps.</strong> A suitable one takes the last saved step and the details of any half-finished files, and carries on. Finished steps are not repeated.</li>
 <li><strong>Unknown is not counted as zero.</strong> If there is no reading, the app says so plainly.</li>
 <li><strong>You can set a token target.</strong> If “Stop and ask when the target is passed” is on, the call in progress finishes and the job stops to ask before the next one. It is off by default.</li>
@@ -273,7 +277,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Accounting</td><td>The token and cost record of every attempt. It stays even if the job is deleted.</td></tr>
 <tr><td>Memory and learning</td><td>Project notes and the results of the last 30 days.</td></tr>
 </tbody></table></div>
-<p>If the app closes, half-finished jobs come back paused the next time it opens, and finished steps are kept. The interface is in eight languages: English, Turkish, Polish, German, French, Italian, Spanish and Portuguese. The models also answer in the language you choose. In the 25 December 2026 version, all 1,014 automated tests pass.</p>
+<p>If the app closes, half-finished jobs come back paused the next time it opens, and finished steps are kept. The interface is in eight languages: English, Turkish, Polish, German, French, Italian, Spanish and Portuguese. The models also answer in the language you choose. In the 25 December 2026 version, all 1,033 automated tests pass.</p>
 </section>
 
 <section id="olcum"><h2>What we measured</h2>

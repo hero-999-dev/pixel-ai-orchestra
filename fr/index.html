@@ -21,6 +21,7 @@ header{background:#1d1830;border-bottom:4px solid #0c0d14}
 h1{font-size:clamp(2.1rem,4.4vw,3.5rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
 .hero p{font-size:1.14rem;color:#d3d0e6;margin:0 0 18px;max-width:34em}
 .hero .text{padding-bottom:52px}
+.dl{margin-top:26px}.dl .btn{display:inline-block;background:var(--mint);color:#10221b;font-weight:700;font-size:1.1rem;padding:13px 24px;border-radius:4px;border:2px solid #0a0b11;text-decoration:none}.dl .btn:hover{background:#a6f7d9}.dl p{font-size:.93rem;margin:12px 0 4px}.dl a:not(.btn){font-size:.93rem}
 .hero img{display:block;width:100%;height:auto;image-rendering:auto;border:4px solid #0c0d14;border-bottom:0}
 .wrap{max-width:1240px;margin:auto;padding:0 28px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
 nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:44px 0;font-size:.93rem}
@@ -92,7 +93,10 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <header><nav class="langs" aria-label="Language"><a href="../" lang="en" hreflang="en" data-lang="en">English</a><a href="../tr/" lang="tr" hreflang="tr" data-lang="tr">Türkçe</a><a href="../pl/" lang="pl" hreflang="pl" data-lang="pl">Polski</a><a href="../de/" lang="de" hreflang="de" data-lang="de">Deutsch</a><a href="../fr/" lang="fr" hreflang="fr" data-lang="fr" aria-current="page">Français</a><a href="../it/" lang="it" hreflang="it" data-lang="it">Italiano</a><a href="../es/" lang="es" hreflang="es" data-lang="es">Español</a><a href="../pt/" lang="pt" hreflang="pt" data-lang="pt">Português</a></nav><div class="hero">
 <div class="text"><h1>Un bureau en pixels où des modèles d’IA travaillent ensemble</h1>
 <p>Pixel AI Orchestra est une application Windows qui réunit Claude, Gemini, GLM, Mistral, Grok et ChatGPT dans une seule équipe. Vous écrivez la tâche. Le responsable la divise, les membres la réalisent, un autre modèle l’audite et vous prenez la décision finale.</p>
-<p>Elle utilise les abonnements que vous payez déjà. Les connexions aux API payantes sont désactivées au départ.</p></div>
+<p>Elle utilise les abonnements que vous payez déjà. Les connexions aux API payantes sont désactivées au départ.</p>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.0/Pixel-AI-Orchestra-Setup-0.4.0.exe">Télécharger pour Windows</a>
+<p>Version 0.4.0, 115 Mo. Le programme d’installation n’est pas signé : Windows peut afficher un avertissement.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.0">Notes de version (en anglais)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Bureau en pixels : le responsable Astra est à son bureau, les autres se reposent dans le coin vert, un membre marche vers son bureau avec le travail qu’il vient de reprendre">
 </div></header>
 <div class="wrap">
@@ -191,7 +195,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="kota"><h2>Quota et relais</h2>
 <ul>
 <li><strong>La fenêtre la plus serrée l’emporte.</strong> Les limites de cinq heures, de la semaine et du mois sont suivies ensemble. Les mesures viennent le plus souvent de ClaWus, une application de la zone de notification ; certaines sont lues dans l’outil du fournisseur ou saisies à la main.</li>
-<li><strong>Une part est protégée.</strong> Par défaut, 12 % du quota est fermé aux nouveaux appels.</li>
+<li><strong>Le repos, c’est vous qui en décidez.</strong> Quand il reste moins de 5 % du quota d’un compte, le bureau demande s’il faut le mettre au repos. Le compte continue de travailler jusqu’à votre réponse.</li>
 <li><strong>Quand le quota est épuisé, le membre dort.</strong> Un membre disponible reçoit la dernière étape enregistrée et les informations sur les fichiers inachevés, puis continue. Les étapes terminées ne sont pas répétées.</li>
 <li><strong>Inconnu ne veut pas dire zéro.</strong> S’il n’y a pas de mesure, l’application le dit clairement.</li>
 <li><strong>Vous pouvez fixer un objectif de tokens.</strong> Si « S’arrêter et demander si l’objectif est dépassé » est activé, l’appel en cours se termine, puis la tâche s’arrête et vous interroge avant l’appel suivant. L’option est désactivée au départ.</li>
@@ -272,7 +276,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Comptabilité</td><td>Tokens et montant de chaque essai. Ces données restent même si la tâche est supprimée.</td></tr>
 <tr><td>Mémoire et apprentissage</td><td>Notes du projet et résultats des 30 derniers jours.</td></tr>
 </tbody></table></div>
-<p>Si l’application se ferme, les tâches inachevées reviennent en pause à la réouverture et les étapes terminées sont conservées. L’interface existe en huit langues : anglais, turc, polonais, allemand, français, italien, espagnol et portugais. Les modèles répondent aussi dans la langue choisie. Dans la version du 25 décembre 2026, tous les tests automatiques réussissent (total : 1 014).</p>
+<p>Si l’application se ferme, les tâches inachevées reviennent en pause à la réouverture et les étapes terminées sont conservées. L’interface existe en huit langues : anglais, turc, polonais, allemand, français, italien, espagnol et portugais. Les modèles répondent aussi dans la langue choisie. Dans la version du 25 décembre 2026, tous les tests automatiques réussissent (total : 1 033).</p>
 </section>
 
 <section id="olcum"><h2>Ce que nous avons mesuré</h2>

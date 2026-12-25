@@ -21,6 +21,7 @@ header{background:#1d1830;border-bottom:4px solid #0c0d14}
 h1{font-size:clamp(2.1rem,4.4vw,3.5rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
 .hero p{font-size:1.14rem;color:#d3d0e6;margin:0 0 18px;max-width:34em}
 .hero .text{padding-bottom:52px}
+.dl{margin-top:26px}.dl .btn{display:inline-block;background:var(--mint);color:#10221b;font-weight:700;font-size:1.1rem;padding:13px 24px;border-radius:4px;border:2px solid #0a0b11;text-decoration:none}.dl .btn:hover{background:#a6f7d9}.dl p{font-size:.93rem;margin:12px 0 4px}.dl a:not(.btn){font-size:.93rem}
 .hero img{display:block;width:100%;height:auto;image-rendering:auto;border:4px solid #0c0d14;border-bottom:0}
 .wrap{max-width:1240px;margin:auto;padding:0 28px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
 nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:44px 0;font-size:.93rem}
@@ -92,7 +93,10 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <header><nav class="langs" aria-label="Language"><a href="../" lang="en" hreflang="en" data-lang="en">English</a><a href="../tr/" lang="tr" hreflang="tr" data-lang="tr">Türkçe</a><a href="../pl/" lang="pl" hreflang="pl" data-lang="pl">Polski</a><a href="../de/" lang="de" hreflang="de" data-lang="de">Deutsch</a><a href="../fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a><a href="../it/" lang="it" hreflang="it" data-lang="it">Italiano</a><a href="../es/" lang="es" hreflang="es" data-lang="es">Español</a><a href="../pt/" lang="pt" hreflang="pt" data-lang="pt" aria-current="page">Português</a></nav><div class="hero">
 <div class="text"><h1>O escritório de pixels onde modelos de IA trabalham juntos</h1>
 <p>O Pixel AI Orchestra é um aplicativo para Windows que reúne Claude, Gemini, GLM, Mistral, Grok e ChatGPT em uma só equipe. Você escreve a tarefa. O gerente divide o trabalho, os integrantes executam, outro modelo audita e a decisão final é sua.</p>
-<p>Ele usa as assinaturas que você já paga. As conexões com APIs pagas vêm desativadas.</p></div>
+<p>Ele usa as assinaturas que você já paga. As conexões com APIs pagas vêm desativadas.</p>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.0/Pixel-AI-Orchestra-Setup-0.4.0.exe">Baixar para Windows</a>
+<p>Versão 0.4.0, 115 MB. O instalador não é assinado, então o Windows pode mostrar um aviso.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.0">Notas da versão (em inglês)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Escritório de pixels: o gerente Astra na mesa dele, os outros descansando no canto verde e um integrante indo para a mesa com o trabalho que assumiu">
 </div></header>
 <div class="wrap">
@@ -191,7 +195,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="kota"><h2>Cota e repasse</h2>
 <ul>
 <li><strong>Vale a janela mais apertada.</strong> Os limites de cinco horas, semanais e mensais são acompanhados juntos. A maioria das medições vem do ClaWus, um aplicativo da bandeja do sistema; algumas são lidas da ferramenta do próprio provedor ou digitadas à mão.</li>
-<li><strong>Uma parcela fica reservada.</strong> Na configuração padrão, 12% da cota não podem ser usados por novas chamadas.</li>
+<li><strong>Você decide sobre o descanso.</strong> Quando resta menos de 5% da cota de uma conta, o escritório pergunta se deve colocá-la em descanso. A conta continua trabalhando até você responder.</li>
 <li><strong>Quando a cota acaba, o integrante dorme.</strong> Alguém adequado recebe a última etapa salva e as informações dos arquivos inacabados e continua. As etapas concluídas não são repetidas.</li>
 <li><strong>O desconhecido não conta como zero.</strong> Se não há medição, o aplicativo diz isso claramente.</li>
 <li><strong>Você pode definir uma meta de tokens.</strong> Com “Parar e perguntar ao passar da meta” ativado, a chamada em andamento termina e a tarefa para e pergunta antes da próxima. Vem desativado.</li>
@@ -272,7 +276,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Contabilidade</td><td>Registro de tokens e custo de cada tentativa. Permanece mesmo que a tarefa seja excluída.</td></tr>
 <tr><td>Memória e aprendizado</td><td>Notas do projeto e resultados dos últimos 30 dias.</td></tr>
 </tbody></table></div>
-<p>Se o aplicativo for fechado, as tarefas inacabadas voltam em pausa na próxima abertura e as etapas concluídas são preservadas. A interface está em oito idiomas: inglês, turco, polonês, alemão, francês, italiano, espanhol e português. Os modelos também respondem no idioma escolhido. Na versão de 25 de dezembro de 2026, todos os 1.014 testes automatizados passam.</p>
+<p>Se o aplicativo for fechado, as tarefas inacabadas voltam em pausa na próxima abertura e as etapas concluídas são preservadas. A interface está em oito idiomas: inglês, turco, polonês, alemão, francês, italiano, espanhol e português. Os modelos também respondem no idioma escolhido. Na versão de 25 de dezembro de 2026, todos os 1.033 testes automatizados passam.</p>
 </section>
 
 <section id="olcum"><h2>O que medimos</h2>

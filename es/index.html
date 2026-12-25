@@ -21,6 +21,7 @@ header{background:#1d1830;border-bottom:4px solid #0c0d14}
 h1{font-size:clamp(2.1rem,4.4vw,3.5rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
 .hero p{font-size:1.14rem;color:#d3d0e6;margin:0 0 18px;max-width:34em}
 .hero .text{padding-bottom:52px}
+.dl{margin-top:26px}.dl .btn{display:inline-block;background:var(--mint);color:#10221b;font-weight:700;font-size:1.1rem;padding:13px 24px;border-radius:4px;border:2px solid #0a0b11;text-decoration:none}.dl .btn:hover{background:#a6f7d9}.dl p{font-size:.93rem;margin:12px 0 4px}.dl a:not(.btn){font-size:.93rem}
 .hero img{display:block;width:100%;height:auto;image-rendering:auto;border:4px solid #0c0d14;border-bottom:0}
 .wrap{max-width:1240px;margin:auto;padding:0 28px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
 nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:44px 0;font-size:.93rem}
@@ -92,7 +93,10 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <header><nav class="langs" aria-label="Language"><a href="../" lang="en" hreflang="en" data-lang="en">English</a><a href="../tr/" lang="tr" hreflang="tr" data-lang="tr">Türkçe</a><a href="../pl/" lang="pl" hreflang="pl" data-lang="pl">Polski</a><a href="../de/" lang="de" hreflang="de" data-lang="de">Deutsch</a><a href="../fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a><a href="../it/" lang="it" hreflang="it" data-lang="it">Italiano</a><a href="../es/" lang="es" hreflang="es" data-lang="es" aria-current="page">Español</a><a href="../pt/" lang="pt" hreflang="pt" data-lang="pt">Português</a></nav><div class="hero">
 <div class="text"><h1>La oficina de píxeles donde los modelos de IA trabajan juntos</h1>
 <p>Pixel AI Orchestra es una aplicación de Windows que reúne a Claude, Gemini, GLM, Mistral, Grok y ChatGPT en un solo equipo. Tú escribes el trabajo. El líder lo divide, los trabajadores lo hacen, otro modelo lo audita y la decisión final es tuya.</p>
-<p>Usa las suscripciones que ya pagas. Las conexiones de API de pago vienen desactivadas.</p></div>
+<p>Usa las suscripciones que ya pagas. Las conexiones de API de pago vienen desactivadas.</p>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.0/Pixel-AI-Orchestra-Setup-0.4.0.exe">Descargar para Windows</a>
+<p>Versión 0.4.0, 115 MB. El instalador no está firmado, por lo que Windows puede mostrar una advertencia.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.0">Notas de la versión (en inglés)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Oficina de píxeles: el líder, Astra, está en su mesa, los demás descansan en el rincón verde y un trabajador camina hacia su mesa con el trabajo del que toma el relevo">
 </div></header>
 <div class="wrap">
@@ -191,7 +195,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="kota"><h2>Cuota y relevo</h2>
 <ul>
 <li><strong>Cuenta la ventana más ajustada.</strong> Los límites de cinco horas, semanales y mensuales se vigilan a la vez. La mayoría de las lecturas llega de ClaWus, una aplicación de la bandeja del sistema; otras se leen con la herramienta del propio proveedor o se introducen a mano.</li>
-<li><strong>Se guarda una reserva.</strong> Con el ajuste predeterminado, el 12 % de la cuota no se puede usar en llamadas nuevas.</li>
+<li><strong>Tú decides sobre el descanso.</strong> Cuando a una cuenta le queda menos del 5 % de la cuota, la oficina pregunta si debe ponerla en descanso. La cuenta sigue trabajando hasta que respondas.</li>
 <li><strong>Cuando se agota la cuota, el trabajador duerme.</strong> Otro adecuado recibe el último paso guardado y la información de los archivos a medias, y continúa. Los pasos terminados no se repiten.</li>
 <li><strong>Lo desconocido no cuenta como cero.</strong> Si no hay lectura, la aplicación lo dice claramente.</li>
 <li><strong>Puedes fijar un objetivo de tokens.</strong> Si está activado «Parar y preguntar al superar el objetivo», la llamada en curso termina y el trabajo se para a preguntar antes de la siguiente. Viene desactivado.</li>
@@ -272,7 +276,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Contabilidad</td><td>El registro de tokens e importe de cada intento. Se conserva aunque se elimine el trabajo.</td></tr>
 <tr><td>Memoria y aprendizaje</td><td>Las notas del proyecto y los resultados de los últimos 30 días.</td></tr>
 </tbody></table></div>
-<p>Si la aplicación se cierra, los trabajos a medias aparecen en pausa al volver a abrirla y los pasos terminados se conservan. La interfaz está en ocho idiomas: inglés, turco, polaco, alemán, francés, italiano, español y portugués. Los modelos también responden en el idioma que elijas. En la versión del 25 de diciembre de 2026 se superan todas las pruebas automáticas (1.014).</p>
+<p>Si la aplicación se cierra, los trabajos a medias aparecen en pausa al volver a abrirla y los pasos terminados se conservan. La interfaz está en ocho idiomas: inglés, turco, polaco, alemán, francés, italiano, español y portugués. Los modelos también responden en el idioma que elijas. En la versión del 25 de diciembre de 2026 se superan todas las pruebas automáticas (1.033).</p>
 </section>
 
 <section id="olcum"><h2>Qué hemos medido</h2>
