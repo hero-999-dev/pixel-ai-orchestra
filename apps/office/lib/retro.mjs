@@ -150,10 +150,10 @@ export function jobRetro(job, calls, options) {
   return { members, notes, measured }
 }
 
-// Turkish sentence per note code (rule 10). `{adlar}` is replaced by the UI.
+// Turkish sentence per note code (rule 10). `{names}` is replaced by the UI.
 export const RETRO_TEXT = {
   'first-time': 'İlk seferde kabul edildi.',
-  'no-answer': 'Geçerli yanıt alınamayan üye: {adlar}.',
+  'no-answer': 'Geçerli yanıt alınamayan üye: {names}.',
   'audit-clean': 'Bağımsız denetim sorun bulmadı.',
   // PAO-27C 1: a contributor auditor can also ask for a fix; no independence claim.
   'audit-found': 'Denetim düzeltme istedi.',

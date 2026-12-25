@@ -1,7 +1,7 @@
 // docs/karar-PAO-25A.md: effort per stage. Pure, no I/O. The caller keeps
 // routing, quota, prompts and voting on the seat itself; only the process
 // that runs the turn receives the capped level (rules 1, 8).
-import { tx, isEnglish } from './i18n.mjs'
+import { tx, say } from './i18n.mjs'
 import { levelsFor, titles, mistralLevels, MISTRAL_LEVELS } from './catalog.mjs'
 import { hostedVariant, effortLabel } from './model-labels.mjs'
 
@@ -90,9 +90,10 @@ export function stageEffortNote(stage, result, name = '') {
       tx('Aşamaya göre düşünme') + ' · ' +
       title +
       ' · ' +
-      (isEnglish()
-        ? name + ' kept its own level (' + effortLabel(result.from) + '): no verified lower level.'
-        : name + ' kendi düzeyinde kaldı (' + effortLabel(result.from) + '): doğrulanmış daha düşük düzey yok.')
+      say('{name} kendi düzeyinde kaldı ({level}): doğrulanmış daha düşük düzey yok.', {
+        name,
+        level: effortLabel(result.from),
+      })
     )
   return ''
 }
@@ -112,9 +113,9 @@ export function stageEffortLine(stage, workers) {
   if (kept.length) {
     const names = kept.map((w) => w.name).join(', ')
     parts.push(
-      isEnglish()
-        ? names + (kept.length > 1 ? ' kept their own level' : ' kept its own level') + ': no verified lower level.'
-        : names + ' kendi düzeyinde kaldı: doğrulanmış daha düşük düzey yok.',
+      kept.length > 1
+        ? say('{names} kendi düzeylerinde kaldı: doğrulanmış daha düşük düzey yok.', { names })
+        : say('{name} kendi düzeyinde kaldı: doğrulanmış daha düşük düzey yok.', { name: names }),
     )
   }
   return tx('Aşamaya göre düşünme') + ' · ' + (titles[stage] || stage) + ' · ' + parts.join('; ')

@@ -1,4 +1,4 @@
-export { tx, language, isEnglish, setLanguage } from './i18n.mjs'
+export { tx, language, setLanguage } from './i18n.mjs'
 export { OfficeController } from './controller.mjs'
 export { Inbox, inboxAllowed } from './inbox.mjs'
 export { watchDisplay } from './display.mjs'

@@ -1,4 +1,4 @@
-import { tx, isEnglish, countLabel, intl } from './i18n.mjs'
+import { tx, say, countLabel, intl } from './i18n.mjs'
 import { randomUUID } from 'node:crypto'
 import {
   normalizeRules,
@@ -878,11 +878,14 @@ export class Workflow {
             ' → ' +
             label(j, id) +
             ' · ' +
-            (part?.title || titles[stage]) +
-            tx(' devredildi. ') +
-            (isEnglish()
-              ? countLabel(h.finished.length, '', 'completed step') + ' preserved.'
-              : h.finished.length + tx(' tamamlanmış adım korundu.')),
+            say('{work} devredildi.', { work: part?.title || titles[stage] }) +
+            ' ' +
+            countLabel(
+              h.finished.length,
+              'tamamlanmış adım korundu.',
+              'completed step preserved.',
+              'completed steps preserved.',
+            ),
           reason: h.reason,
         })
       }
@@ -1281,7 +1284,7 @@ export class Workflow {
       else j.steerLost = (j.steerLost || 0) + 1
       if (!source.sent && stop) j.steerTried = before.tried
       if (stop) throw e
-      this.mark(j, 'warning', { stage: 'fix', text: tx('Talimat adımı yapılamadı. ') + shortReason(e) })
+      this.mark(j, 'warning', { stage: 'fix', text: tx('Talimat adımı yapılamadı.') + ' ' + shortReason(e) })
     } finally {
       j.stage = before.stage
       this.save(j)
@@ -1721,8 +1724,8 @@ export class Workflow {
         actor: reply.agent,
         text: [
           tx('Lider kararı') + ' · ' + tx({ light: 'hafif iş', normal: 'olağan iş', risky: 'riskli iş' }[lead.load]),
-          lead.author && tx('yazar ') + name(lead.author),
-          lead.reviewer && tx('denetçi önerisi ') + name(lead.reviewer),
+          lead.author && tx('yazar') + ' ' + name(lead.author),
+          lead.reviewer && tx('denetçi önerisi') + ' ' + name(lead.reviewer),
           lead.why,
         ]
           .filter(Boolean)

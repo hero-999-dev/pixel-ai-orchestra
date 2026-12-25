@@ -1,4 +1,4 @@
-import { tx, labels, isEnglish } from '../lib/i18n.mjs'
+import { tx, say, labels, intl } from '../lib/i18n.mjs'
 import { testHeld } from '../lib/decide.mjs'
 import { useEffect, useRef, useState, createContext, useContext } from 'react'
 import { paintPortrait, tones } from 'pomo-stage'
@@ -42,10 +42,10 @@ export const roleNames = labels({
   lead: 'Kimin yapacağına karar veriyor',
 })
 export const shortTime = (stamp) =>
-  stamp ? new Date(stamp).toLocaleTimeString(tx('tr-TR'), { hour: '2-digit', minute: '2-digit' }) : '—'
+  stamp ? new Date(stamp).toLocaleTimeString(intl(), { hour: '2-digit', minute: '2-digit' }) : '—'
 export const dateTime = (stamp) =>
   stamp
-    ? new Date(stamp).toLocaleString(tx('tr-TR'), {
+    ? new Date(stamp).toLocaleString(intl(), {
         day: 'numeric',
         month: 'short',
         hour: '2-digit',
@@ -55,14 +55,13 @@ export const dateTime = (stamp) =>
 export const left = (until, now = Date.now()) => {
   const n = Math.max(Math.ceil((until - now) / 60000), 0)
   return (
-    (n >= 1440 ? Math.floor(n / 1440) + (isEnglish() ? 'd ' : 'g ') : '') +
-    (n >= 60 ? Math.floor((n % 1440) / 60) + (isEnglish() ? 'h ' : 'sa ') : '') +
-    (n % 60) +
-    (isEnglish() ? 'm' : 'dk')
+    (n >= 1440 ? say('{n}g', { n: Math.floor(n / 1440) }) + ' ' : '') +
+    (n >= 60 ? say('{n}sa', { n: Math.floor((n % 1440) / 60) }) + ' ' : '') +
+    say('{n}dk', { n: n % 60 })
   )
 }
 export const amount = (n) =>
-  '$' + (n || 0).toLocaleString(tx('tr-TR'), { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+  '$' + (n || 0).toLocaleString(intl(), { minimumFractionDigits: 2, maximumFractionDigits: 6 })
 export const accent = (a) => tones[a?.look ?? 0]
 export const size = (n) =>
   n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1024).toFixed(n < 10000 ? 1 : 0) + ' KB'
@@ -305,7 +304,7 @@ export function activity(s, p, j, a, now, named = [], boss = p?.boss, bench = fa
         ? shortTime(q.until)
         : left(q.until, now)
     return {
-      text: q.rechecking ? tx('Güncel ölçüm bekleniyor') : mark + left(q.until, now) + tx(' mola'),
+      text: q.rechecking ? tx('Güncel ölçüm bekleniyor') : say('{time} mola', { time: mark + left(q.until, now) }),
       state: 'sleep',
       action: 'sleep',
       wakeDetail: (q.rechecking ? tx('Tekrar kontrol') + ' · ' : mark) + dateTime(q.until),

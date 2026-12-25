@@ -26,6 +26,22 @@ const RISK = [
     /\b(?:odeme\w*|payment\w*|billing|fatura\w*|invoice\w*|kredi kart\w*|credit card\w*|checkout|refund\w*|iade\w*)\b/,
   ],
 ]
+// PAO-64A: the same three risks in the other interface languages. These only add checks.
+// Tested on the folded text with the Polish l and the German double s spelled out.
+const RISK_MORE = [
+  [
+    'risk_data',
+    /\b(?:\w*datenverlust\w*|(?:ge)?losch(?:e|en|t|ung|ungen)?|migrier\w*|unwiderruflich\w*|produktivsystem\w*|usun\w*|usuwa\w*|skasuj\w*|kasowa\w*|utrat\w* danych|migracj\w*|nieodwracaln\w*|produkcyjn\w*|supprim\w*|perte de donnees|efface[rz]?|perdita di dati|elimin(?:a|ar|are|e|en|i|o|ad\w*|at[oa]|acion|azione|acao)|cancella(?:re|zione)?|migrazion\w*|irreversibil\w*|in produzione|borr(?:a|ar|ad\w*|e|en)|perdida de datos|en produccion|migracion\w*|exclu(?:a|am|ir|sao)|apag(?:a|ar|ue|uem)|perda de dados|migracao|irreversive\w*|em producao)\b/,
+  ],
+  [
+    'risk_security',
+    /\b(?:\w*sicherheit\w*|\w*passwort\w*|\w*passworter\w*|kennwort\w*|\w*authentifizier\w*|autorisier\w*|\w*berechtigung\w*|\w*verschlussel\w*|\w*schwachstelle\w*|zugangsdaten|bezpieczen\w*|hasl(?:o|a|em|u|ami)|uwierzyteln\w*|autoryzac\w*|uprawnien\w*|szyfr\w*|podatnosc\w*|securite|mots? de passe|authentifi\w*|autorisation\w*|chiffre(?:r|ment)|faille\w*|sicurezza|autentica\w*|autorizza\w*|crittograf\w*|cifratura|permess[oi]|credenzial\w*|seguridad|contrasena\w*|autorizac\w*|cifrado|permisos?|credencia\w*|seguranca|senhas?|permiss(?:ao|oes)|criptograf\w*)\b/,
+  ],
+  [
+    'risk_payment',
+    /\b(?:\w*zahlung\w*|bezahl\w*|rechnung(?:en|s\w*)?|kreditkarte\w*|\w*erstattung\w*|platnos\w*|faktur\w*|kart\w* kredytow\w*|zwrot\w* (?:pieniedzy|srodkow)|paiement\w*|factur(?:e|es|er|ation|a|as|ar|acion)|cartes? (?:de credit|bancaires?)|rembours\w*|pagament\w*|fattur(?:a|e|azione)|cart[ae] di credito|rimbors\w*|pagos?|tarjetas? de credito|reembols\w*|cart(?:ao|oes) de credito)\b/,
+  ],
+]
 // PAO-50A: `seen.delete(key)` on a Map or Set the text itself creates empties
 // nothing the owner keeps. Any other delete stays a data risk.
 // Read before folding: `Cache.delete` is not `cache.delete`.
@@ -39,7 +55,8 @@ const dropped = (raw) => {
 }
 const risks = (raw) => {
   const t = fold(dropped(raw)).replace(/\s+/gu, ' ')
-  return RISK.filter(([, re]) => re.test(t)).map(([code]) => code)
+  const more = t.replace(/ł/g, 'l').replace(/ß/g, 'ss')
+  return RISK.filter(([, re], i) => re.test(t) || RISK_MORE[i][1].test(more)).map(([code]) => code)
 }
 const risky = (raw) => risks(raw).length > 0
 const DOMAINS = [

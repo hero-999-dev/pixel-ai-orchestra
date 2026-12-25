@@ -1,4 +1,4 @@
-import { tx, labels, isEnglish, percent, intl, countLabel } from '../lib/i18n.mjs'
+import { tx, say, labels, percent, intl, countLabel, LANGUAGES } from '../lib/i18n.mjs'
 import React, { useEffect, useEffectEvent, useState } from 'react'
 import { displayModel, effortLabel, hostedVariant, siblingEfforts, modelLabel } from '../lib/model-labels.mjs'
 import { tones } from 'pomo-stage'
@@ -174,10 +174,9 @@ export function Team({ close, bossOnly = false }) {
         ) : (
           <>
             <span className="muted expand">
-              {ids.length}
-              {tx(' üye · ')}
-              {n}
-              {tx(' uygun bağlantı')}
+              {countLabel(ids.length, 'üye', 'member')}
+              {' · '}
+              {countLabel(n, 'uygun bağlantı', 'available', 'available')}
             </span>
             <Save
               close={close}
@@ -289,7 +288,7 @@ export function Team({ close, bossOnly = false }) {
                     <Crown size={15} />
                   </Icon>
                   <Icon
-                    title={a.name + tx(' modelini ve görünümünü düzenle')}
+                    title={say('{name} modelini ve görünümünü düzenle', { name: a.name })}
                     onClick={() => open('person', { id: a.id })}
                   >
                     <Settings size={15} />
@@ -766,8 +765,7 @@ export function Rules({ close }) {
       {!p.smart && (
         <div className={'calc ' + (calls > next.maxCalls ? 'caution' : '')}>
           <Activity size={17} />
-          {tx('Hatasız akışta ')}
-          {countLabel(calls, 'çağrı', 'call')} ·{' '}
+          {say('Hatasız akışta {calls}', { calls: countLabel(calls, 'çağrı', 'call') })} ·{' '}
           {!p.direct && next.pair
             ? tx('Otomatik tekrar yok')
             : calls > next.maxCalls
@@ -1046,8 +1044,8 @@ export function QuotaRows({ q }) {
               <span>
                 {w.fresh
                   ? w.maximum
-                    ? w.maximum - w.count + ' / ' + w.maximum + tx(' çağrı')
-                    : percent(pct, 1) + tx(' kaldı')
+                    ? say('{used} / {max} çağrı', { used: w.maximum - w.count, max: w.maximum })
+                    : say('{value} kaldı', { value: percent(pct, 1) })
                   : w.expired
                     ? tx('Dönem bitti')
                     : tx('Eski ölçüm')}
@@ -1061,8 +1059,8 @@ export function QuotaRows({ q }) {
               {w.source === 'local' || w.source === 'ledger'
                 ? tx('Bu ofis')
                 : dateTime(w.observed) +
-                  (isEnglish() ? ' · Measured usage ' : ' · Ölçülen kullanım ') +
-                  percent(w.used, 1)}
+                  ' · ' +
+                  say('Ölçülen kullanım {value}', { value: percent(w.used, 1) })}
               {w.forecast && ' · ' + tx('Tahmin') + ' ' + w.forecast.points + ' ' + tx('puan')}
               {w.money &&
                 ' · ' +
@@ -1422,9 +1420,16 @@ export function Limits({ pool, close }) {
                     {account.plan ? tx('Coding Plan anahtarı') : tx('API anahtarı')}
                   </h3>
                   <p>
-                    {tx('Anahtar Windows korumasıyla bu kullanıcıya şifrelenir. Alternatif olarak ')}
-                    <code>{account.key}</code>
-                    {tx(' ortam değişkenini kullanabilirsin.')}
+                    {tx(
+                      'Anahtar Windows korumasıyla bu kullanıcıya şifrelenir. Alternatif olarak {key} ortam değişkenini kullanabilirsin.',
+                    )
+                      .split('{key}')
+                      .map((part, i) => (
+                        <React.Fragment key={i}>
+                          {i > 0 && <code>{account.key}</code>}
+                          {part}
+                        </React.Fragment>
+                      ))}
                   </p>
                   <Field
                     label={tx('Yeni anahtar')}
@@ -1536,14 +1541,18 @@ export function SettingsView({ close }) {
     >
       <div className="row split">
         <b>{tx('Arayüz dili')}</b>
-        <Tabs
+        <select
+          className="langselect"
+          aria-label={tx('Arayüz dili')}
           value={values.ui}
-          onChange={(v) => patch('ui', v)}
-          tabs={[
-            ['tr', 'Türkçe'],
-            ['en', 'English'],
-          ]}
-        />
+          onChange={(e) => patch('ui', e.target.value)}
+        >
+          {LANGUAGES.map(([id, name]) => (
+            <option key={id} value={id} lang={id}>
+              {name}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="rule" />
       <Toggle
@@ -1611,16 +1620,19 @@ export function SettingsView({ close }) {
       <Header>{tx('Ses algılama')}</Header>
       <div className="row split">
         <b>{tx('Dil')}</b>
-        <Tabs
+        <select
+          className="langselect"
+          aria-label={tx('Ses algılama') + ' · ' + tx('Dil')}
           value={values.language}
-          onChange={(v) => patch('language', v)}
-          tabs={[
-            ['tr', 'Türkçe'],
-            ['en', 'EN'],
-            ['de', 'DE'],
-            ['auto', tx('Otomatik')],
-          ]}
-        />
+          onChange={(e) => patch('language', e.target.value)}
+        >
+          <option value="auto">{tx('Otomatik')}</option>
+          {LANGUAGES.map(([id, name]) => (
+            <option key={id} value={id} lang={id}>
+              {name}
+            </option>
+          ))}
+        </select>
       </div>
       <Toggle
         label={tx('Konuşma bitince kaydı kapat')}

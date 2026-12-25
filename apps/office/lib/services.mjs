@@ -1,4 +1,4 @@
-import { tx } from './i18n.mjs'
+import { tx, isLanguage } from './i18n.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { OfficeError, normalizeSnapshot } from './capacity.mjs'
@@ -71,7 +71,7 @@ export async function collectUsage({ file, bridge }, manual, signal) {
 }
 export async function speech(script, buffer, language, signal) {
   if (
-    !['tr', 'de', 'en', 'auto', 'check'].includes(language) ||
+    !(isLanguage(language) || language === 'auto' || language === 'check') ||
     !buffer ||
     buffer.byteLength > 48 * 1024 * 1024
   )

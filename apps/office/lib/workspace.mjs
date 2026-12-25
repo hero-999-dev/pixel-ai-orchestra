@@ -1,5 +1,5 @@
 import { steerTexts } from './steer.mjs'
-import { tx, intl, language, percent, countLabel } from './i18n.mjs'
+import { tx, say, intl, language, percent, countLabel } from './i18n.mjs'
 import { auditorRoute, auditVersions, exampleResult, qualityLabel, qualityVerdict } from './quality.mjs'
 import { displayModel } from './model-labels.mjs'
 import fs from 'node:fs'
@@ -455,7 +455,7 @@ export function commitChanges(root, changes) {
     const p = under(root, file.name),
       prior = baseline(p)
     if ((prior?.hash || null) !== file.beforeHash)
-      forbid(file.name + tx(' değişmiş. Yeni içeriği inceleyerek tekrar çalıştır.'))
+      forbid(say('{file} değişmiş. Yeni içeriği inceleyerek tekrar çalıştır.', { file: file.name }))
     pending.push({ p, file, prior })
   }
   const done = []
@@ -504,7 +504,7 @@ export function undoChanges(root, changes) {
     const p = under(root, file.name),
       current = baseline(p)
     if ((current?.hash || null) !== appliedHash(file))
-      forbid(file.name + tx(' uygulandıktan sonra değişti. Üzerine yazılmadı.'))
+      forbid(say('{file} uygulandıktan sonra değişti. Üzerine yazılmadı.', { file: file.name }))
     targets.push({ file, p })
   }
   const done = []
@@ -662,7 +662,7 @@ export function changeJournal(root, job, changes, undo = false) {
         ? !f.applied || f.saved === undefined || (prior?.hash || null) !== appliedHash(f)
         : f.restricted || f.applied || (prior?.hash || null) !== f.beforeHash
     )
-      forbid(f.name + tx(' değişmiş. Yeni içeriği inceleyerek tekrar çalıştır.'))
+      forbid(say('{file} değişmiş. Yeni içeriği inceleyerek tekrar çalıştır.', { file: f.name }))
     return { id: f.id, ...(f.ids ? { ids: f.ids } : {}), before: prior?.hash || null, saved: undo ? f.saved : (prior?.text ?? null) }
   })
   return { id: job.id, project: job.projectId, undo, at: Date.now(), rows }

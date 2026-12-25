@@ -1,5 +1,17 @@
-// The same lessons power F1 in the app and the two standalone, offline guides.
-const copy = {
+import pl from './lang/pl.mjs'
+import de from './lang/de.mjs'
+import fr from './lang/fr.mjs'
+import it from './lang/it.mjs'
+import es from './lang/es.mjs'
+import pt from './lang/pt.mjs'
+// The same lessons power F1 in the app and the eight standalone, offline guides.
+export const copy = {
+  pl,
+  de,
+  fr,
+  it,
+  es,
+  pt,
   tr: {
     start: [
       'İlk görev',
@@ -627,7 +639,7 @@ const actions = {
   keys: 'settings',
 }
 export function lessons(ui = 'tr') {
-  return Object.entries(copy[ui] || copy.tr).map(([id, [title, intro, ...steps]]) => ({
+  return Object.entries(copy[ui] || copy.en).map(([id, [title, intro, ...steps]]) => ({
     id,
     title,
     intro,

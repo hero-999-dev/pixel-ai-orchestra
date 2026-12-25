@@ -1,4 +1,4 @@
-import { tx, isEnglish, countLabel } from '../lib/i18n.mjs'
+import { tx, say, countLabel } from '../lib/i18n.mjs'
 import { testHeld, testWarning } from '../lib/decide.mjs'
 import { STEER_CHARS, STEER_MAX, canTake, jobTitle, missed, noSpare, stepTitle } from '../lib/steer.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
@@ -78,9 +78,7 @@ function Welcome({ a, send, write, working }) {
         <Avatar a={a} size={62} mark />
       </div>
       <h2>
-        {isEnglish()
-          ? tx('ile başla') + ' ' + displayModel(a, { compact: true })
-          : displayModel(a, { compact: true }) + tx(' ile başla')}
+        {say('{name} ile başla', { name: displayModel(a, { compact: true }) })}
       </h2>
       <p>
         {p.smart
@@ -95,8 +93,10 @@ function Welcome({ a, send, write, working }) {
                 )
               : demo
                 ? tx('Ofiste bir görevin nasıl paylaşıldığını, devredildiğini ve oylamaya sunulduğunu izle.')
-                : a.name +
-                  tx(' görevi ekibe dağıtacak. Eleştirileri, oylamayı ve teslimi buradan izleyebilirsin.')}
+                : say(
+                    '{name} görevi ekibe dağıtacak. Eleştirileri, oylamayı ve teslimi buradan izleyebilirsin.',
+                    { name: a.name },
+                  )}
       </p>
       {demo ? (
         <>
@@ -415,10 +415,9 @@ export function RunActions() {
             {activeNames.length === 1 ? ' · ' + activeNames[0] : ''}
           </b>
           <small>
-            {j.used} / {j.rules.maxCalls}
-            {tx(' çağrı · ')}
-            {Object.keys(j.inflight).length}
-            {tx(' çalışan')}
+            {say('{used} / {max} çağrı', { used: j.used, max: j.rules.maxCalls })}
+            {' · '}
+            {countLabel(Object.keys(j.inflight).length, 'çalışan', 'active', 'active')}
           </small>
         </div>
         {canTake(j) && steering !== j.id && (
@@ -814,6 +813,7 @@ export function Chat() {
   return (
     <aside
       className={'chat ' + (drop ? 'drag' : '')}
+      data-drop={tx('Görselleri buraya bırak')}
       onDragOver={(e) => {
         e.preventDefault()
         drag(true)
@@ -1056,9 +1056,7 @@ export function Chat() {
                   ? tx('Sohbete bir mesaj yaz…')
                   : demo
                     ? tx('Prova için bir görev yaz…')
-                    : isEnglish()
-                      ? 'Enter a task for ' + a.name + '…'
-                      : a.name + tx(' için bir görev yaz…')
+                    : say('{name} için bir görev yaz…', { name: a.name })
               }
               rows={2}
               maxLength={10000}
@@ -1142,7 +1140,7 @@ export function Chat() {
                 ? tx('Sohbet')
                 : p.rules.pair
                   ? tx('Üret ve denetle · 2 çağrı')
-                  : p.rules.maxCalls + tx(' çağrı sınırı')}
+                  : say('{n} çağrı sınırı', { n: p.rules.maxCalls })}
           <span>{tx('Shift + Enter · Yeni satır')}</span>
         </div>
       </div>

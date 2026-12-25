@@ -1,6 +1,6 @@
 # Pixel AI Orchestra 0.4.0
 
-[Başlangıç kılavuzu](../../docs/office/guide/tr.html) · [English guide](../../docs/office/guide/en.html) · [Teknik kaynaklar](../../docs/office/sources.md)
+Kılavuz: [English](../../docs/office/guide/en.html) · [Türkçe](../../docs/office/guide/tr.html) · [Polski](../../docs/office/guide/pl.html) · [Deutsch](../../docs/office/guide/de.html) · [Français](../../docs/office/guide/fr.html) · [Italiano](../../docs/office/guide/it.html) · [Español](../../docs/office/guide/es.html) · [Português](../../docs/office/guide/pt.html) · [Teknik kaynaklar](../../docs/office/sources.md)
 
 Bu sürümde sol panelden proje ve ekip seçilir, orta alanda Pixel Pomo Engine ile çizilen stüdyo, sağda sohbet bulunur. Üst çubukta **EN** veya **TR** ile dili değiştir. Uygulama açıkken **F1** kılavuzu açar.
 

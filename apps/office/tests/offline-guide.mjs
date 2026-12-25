@@ -2,16 +2,18 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { lessons } from '../guide/topics.mjs'
-const sources = ['tr', 'en'].map((locale) => lessons(locale))
+import { LANGUAGES } from '../lib/i18n.mjs'
+const codes = LANGUAGES.map(([id]) => id)
+const sources = codes.map((locale) => lessons(locale))
 const structure = (guide) => guide.map((g) => [g.id, g.action, g.steps.length])
-assert.deepEqual(structure(sources[0]), structure(sources[1]))
+for (const one of sources) assert.deepEqual(structure(one), structure(sources[0]))
 const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-for (const lang of ['tr', 'en']) {
+for (const lang of codes) {
   const s = fs.readFileSync(new URL('../../../docs/office/guide/' + lang + '.html', import.meta.url), 'utf8')
   const guide = lessons(lang)
   const ids = guide.map((t) => t.id)
   assert.equal(new Set(ids).size, guide.length)
-  assert.ok(s.includes('href="' + (lang === 'tr' ? 'en' : 'tr') + '.html"'))
+  for (const other of codes) assert.equal(s.includes('href="' + other + '.html"'), other !== lang)
   assert.deepEqual(
     [...s.matchAll(/href="#([^"]+)"/g)].map((t) => t[1]),
     [...ids, 'top'],

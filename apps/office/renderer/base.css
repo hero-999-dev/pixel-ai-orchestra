@@ -1186,7 +1186,7 @@ button.btn,
   position: relative;
 }
 .chat.drag::before {
-  content: 'Görselleri buraya bırak';
+  content: attr(data-drop);
   inset: 12px;
   position: absolute;
   pointer-events: none;

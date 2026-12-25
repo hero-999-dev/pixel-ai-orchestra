@@ -1,6 +1,6 @@
 import { providers, titles } from './catalog.mjs'
 import { displayModel } from './model-labels.mjs'
-import { tx, intl, isEnglish } from './i18n.mjs'
+import { tx, say, intl } from './i18n.mjs'
 
 // A read-only view over public events and accounting records. Old records have
 // no ticket link, so consume each matching route in chronological order once.
@@ -110,11 +110,10 @@ export function terminalChoice({ view = '', active = null, job = null, choices =
 }
 export function duration(ms) {
   const tenths = Math.round(Math.max(0, Number.isFinite(ms) ? ms : 0) / 100)
-  const en = isEnglish()
   if (tenths < 600) {
-    const s = (tenths / 10).toLocaleString(intl(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-    return s + (en ? ' s' : ' sn')
+    const n = (tenths / 10).toLocaleString(intl(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    return say('{n} sn', { n })
   }
   const t = Math.round(ms / 1000)
-  return Math.floor(t / 60) + (en ? 'm ' : ' dk ') + String(t % 60).padStart(2, '0') + (en ? 's' : ' sn')
+  return say('{m} dk {s} sn', { m: Math.floor(t / 60), s: String(t % 60).padStart(2, '0') })
 }

@@ -1,4 +1,4 @@
-import { tx, isEnglish, intl, percent } from './i18n.mjs'
+import { tx, say, intl, percent, countLabel, language } from './i18n.mjs'
 // Windowed, project-independent reservations. JS runs this entire path synchronously before any await.
 import { fitEvidence, taskDomain } from './benchmarks.mjs'
 import { tierRow, tierFit, tierReasons, auditsSmall, auditsSmallWriter } from './tiers.mjs'
@@ -300,7 +300,7 @@ export function statusOf(a, ctx) {
     windows.push({ ...w, fresh, expired: !!expired, projected, forecast, reserveUnits })
     if (!expired && (fresh || w.reset) && projected + reserveUnits > 100 - (rules.reserve ?? 12)) {
       block(
-        periods[w.period] + tx(' rezervi') + (w.scope === 'all' ? '' : ' · ' + w.scope),
+        say('{window} rezervi', { window: periods[w.period] }) + (w.scope === 'all' ? '' : ' · ' + w.scope),
         w.reset || w.observed + life[w.period],
       )
     }
@@ -326,7 +326,7 @@ export function statusOf(a, ctx) {
       count,
       maximum,
     })
-    if (count >= maximum) block(tx('Yerel ') + periods[key].toLocaleLowerCase(intl()) + tx(' sınırı'), reset)
+    if (count >= maximum) block(say('Yerel {window} sınırı', { window: language() === 'de' ? periods[key] : periods[key].toLocaleLowerCase(intl()) }), reset)
   }
   let recheckAt = 0
   if (pendingWindows.length) {
@@ -531,11 +531,10 @@ export function reserve(ctx, job, call) {
     : job.mode === 'demo'
       ? tx('Prova dağılımı')
       : (q.known
-          ? (isEnglish() ? 'Tightest window · ' : 'Kalan en dar pencere ') + percent(q.rest)
+          ? say('Kalan en dar pencere {left}', { left: percent(q.rest) })
           : tx('Yerel dağıtım')) +
-        (isEnglish()
-          ? ' · ' + q.recent + (q.recent === 1 ? ' call' : ' calls') + ' in 5 hours'
-          : ' · 5 saatte ' + q.recent + ' çağrı')
+        ' · ' +
+        say('5 saatte {calls}', { calls: countLabel(q.recent, 'çağrı', 'call') })
   const preferred = call.prefer ? list.find((v) => v.agent.id === call.prefer && !v.q.ready) : null
   const allocation = {
     agent,

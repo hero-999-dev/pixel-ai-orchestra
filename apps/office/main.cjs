@@ -554,6 +554,8 @@ async function start() {
       ? null
       : path.join(app.getPath('appData'), 'Test Orchestra', '.orchestra', 'orchestra.sqlite'),
     fast: smoke,
+    // A first start follows the Windows language when Orchestra speaks it.
+    locale: isolated || smoke || preview ? null : app.getLocale().slice(0, 2).toLowerCase(),
     noLive: isolated,
     engine,
     snapshot: snapshot ? { ...snapshot, via: 'tray' } : undefined,

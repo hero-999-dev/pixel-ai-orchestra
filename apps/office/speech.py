@@ -35,7 +35,7 @@ def recognize(audio, lang):
         raise ValueError('Voice clip is too large or empty')
     model = WhisperModel(str(model_path()), device='cpu', compute_type='int8',
                          cpu_threads=min(4,os.cpu_count() or 2),local_files_only=True)
-    segments, info = model.transcribe(io.BytesIO(audio), language=lang if lang in ('tr','en','de') else None,
+    segments, info = model.transcribe(io.BytesIO(audio), language=lang if lang in ('en','tr','pl','de','fr','it','es','pt') else None,
                  vad_filter=True, vad_parameters={'min_silence_duration_ms':520, 'speech_pad_ms':320},
                  beam_size=3, condition_on_previous_text=False, without_timestamps=True,
                  initial_prompt='Astra, Fable, Opus, Claude, Gemini, Grok, Pixel Pomo, Pixel AI Orchestra.' if lang=='tr' else None)

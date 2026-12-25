@@ -1,4 +1,4 @@
-import { tx, setLanguage, language } from './i18n.mjs'
+import { tx, setLanguage, language, isLanguage } from './i18n.mjs'
 import { sameEndpoint, exhaustedCLI } from './drafts.mjs'
 import pkg from '../package.json' with { type: 'json' }
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -254,8 +254,8 @@ export class OfficeController {
     this.general = this.repo.get('general', {
       overrides: {},
       policies: {},
-      ui: 'tr',
-      language: 'tr',
+      ui: isLanguage(this.options.locale) ? this.options.locale : 'tr',
+      language: isLanguage(this.options.locale) ? this.options.locale : 'tr',
       labels: true,
       motion: true,
       speed: 1,
@@ -896,8 +896,8 @@ export class OfficeController {
         if (Object.keys(item).length) g.overrides[a.id] = item
         else delete g.overrides[a.id]
       }
-    if (o.ui === 'tr' || o.ui === 'en') g.ui = setLanguage(o.ui)
-    if (['tr', 'de', 'en', 'auto'].includes(o.language)) g.language = o.language
+    if (isLanguage(o.ui)) g.ui = setLanguage(o.ui)
+    if (o.language === 'auto' || isLanguage(o.language)) g.language = o.language
     for (const k of ['labels', 'motion', 'voiceAuto', 'separateAccounts', 'inbox', 'notifications'])
       if (typeof o[k] === 'boolean') g[k] = o[k]
     if ([0.5, 1, 1.5, 2, 3].includes(o.speed)) g.speed = o.speed
@@ -2222,7 +2222,7 @@ export class OfficeController {
         const task = { token, c, done: null }
         this.recording = task
         try {
-          const lang = ['tr', 'de', 'en', 'auto'].includes(o.language) ? o.language : this.general.language
+          const lang = o.language === 'auto' || isLanguage(o.language) ? o.language : this.general.language
           task.done = Promise.resolve(transcribe(this.options.speech, audio, lang, signal))
           const value = await task.done
           if (signal.aborted || project !== this.current) return { cancelled: true }

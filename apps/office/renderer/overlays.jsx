@@ -1,4 +1,4 @@
-import { tx, isEnglish, percent, countLabel } from '../lib/i18n.mjs'
+import { tx, say, percent, countLabel } from '../lib/i18n.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
 import {
   auditFiles,
@@ -259,7 +259,7 @@ function Feedback({ job, index }) {
       {rows.map((x) => (
         <section key={x.stage + '-' + x.round + '-' + x.index}>
           <small>
-            {isEnglish() ? 'Round ' + x.round : x.round + '. tur'} · {nameOf(job, x.agent)} →{' '}
+            {say('{n}. tur', { n: x.round })} · {nameOf(job, x.agent)} →{' '}
             {nameOf(job, x.to)}
           </small>
           <Answer text={x.answer} />
@@ -331,15 +331,12 @@ function Details({ close }) {
       <div className="row split">
         <Status j={j} />
         <small>
-          {dateTime(j.created)} · {j.mode === 'demo' ? tx('Prova') : tx('Canlı')} · {j.used}/
-          {j.rules.maxCalls}
-          {tx(' çağrı')}
+          {dateTime(j.created)} · {j.mode === 'demo' ? tx('Prova') : tx('Canlı')} ·{say('{used} / {max} çağrı', { used: j.used, max: j.rules.maxCalls })}
         </small>
       </div>
       <div className="row split sectiongap">
         <h3>
-          {nameOf(j, j.manager || j.boss)}
-          {tx(' yönetiyor')}
+          {say('{name} yönetiyor', { name: nameOf(j, j.manager || j.boss) })}
         </h3>
         {j.smart ? (
           <span>{kindName(j.smart.kind)}</span>
@@ -358,7 +355,7 @@ function Details({ close }) {
       {j.lead?.status === 'done' && (
         <p>
           {tx('Lider kararı')} · {reasonName('leader_' + j.lead.load)}
-          {j.lead.author ? ' · ' + tx('yazar ') + nameOf(j, j.lead.author) : ''}
+          {j.lead.author ? ' · ' + tx('yazar') + ' ' + nameOf(j, j.lead.author) : ''}
           {j.lead.why ? ' · ' + j.lead.why : ''}
         </p>
       )}
@@ -703,7 +700,7 @@ function Preview({ args, close }) {
               title={format === 'html' ? tx('Betiksiz HTML kopyası kaydet') : tx('Kopya kaydet')}
             >
               {saving ? <Spinner /> : <Download size={15} />}
-              {isEnglish() ? 'Save ' + format.toUpperCase() : format.toUpperCase() + ' kaydet'}
+              {say('{format} kaydet', { format: format.toUpperCase() })}
             </button>
           )}
           {apply && !editing && !changed && (
@@ -712,7 +709,7 @@ function Preview({ args, close }) {
               onClick={() =>
                 open('confirm', {
                   title: tx('Dosya uygulansın mı?'),
-                  body: file.name + tx(' için gösterilen içerik proje klasörüne yazılacak.'),
+                  body: say('{file} için gösterilen içerik proje klasörüne yazılacak.', { file: file.name }),
                   confirm: tx('Uygula'),
                   action: async () => {
                     await api('apply', { id: j.id, ids: [file.id] })
@@ -1265,11 +1262,10 @@ function Delivery({ close }) {
           <div key={kind} className="row">
             <button className="btn expand" onClick={() => report(kind)}>
               <FileText size={16} />
-              {label}
-              {tx(' görüntüle')}
+              {say('{format} görüntüle', { format: label })}
             </button>
             <Icon
-              title={isEnglish() ? 'Save ' + label : label + tx(' kaydet')}
+              title={say('{format} kaydet', { format: label })}
               onClick={() => save(label.toLowerCase())}
             >
               <Download size={16} />
@@ -1478,7 +1474,7 @@ function Resting({ close }) {
                         [
                           periods[w.period],
                           w.scope === 'all' ? tx('Ortak') : w.scope,
-                          percent(w.used, 2) + tx(' kullanıldı'),
+                          say('{value} kullanıldı', { value: percent(w.used, 2) }),
                         ].join(' · '),
                       )
                       .join(' / ')

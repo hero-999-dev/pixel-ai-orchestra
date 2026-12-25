@@ -279,7 +279,7 @@ test('rule 1 and 8: inputs unchanged, no prompt, path or answer in output', () =
 
 test('rule 10 and 27B 1-2: sentences and labels have English', () => {
   assert.equal(english[RETRO_TEXT['no-answer']], 'No valid answer received from: {names}.')
-  assert.equal(RETRO_TEXT['no-answer'], 'Geçerli yanıt alınamayan üye: {adlar}.')
+  assert.equal(RETRO_TEXT['no-answer'], 'Geçerli yanıt alınamayan üye: {names}.')
   for (const s of Object.values(RETRO_TEXT)) assert.ok(english[s], s)
   assert.deepEqual(
     Object.fromEntries(Object.entries(RETRO_ROLE).map(([k, v]) => [k, english[v]])),
@@ -292,7 +292,7 @@ test('rule 10 and 27B 1-2: sentences and labels have English', () => {
       'no-answer': 'no valid answer',
     },
   )
-  for (const old of ['sonuca girdi', 'sonuca girmedi', '{adlar} çağrıldı ama çıktısı sonuca girmedi.'])
+  for (const old of ['sonuca girdi', 'sonuca girmedi', '{names} çağrıldı ama çıktısı sonuca girmedi.'])
     assert.equal(english[old], undefined, old)
 })
 
@@ -466,8 +466,8 @@ test('27C 2: real state(): a revision opened from a finished task removes first-
 test('27C 3: no-answer covers a call that came back but was refused', () => {
   assert.equal(RETRO_ROLE['no-answer'], 'geçerli yanıt alınamadı')
   assert.equal(english['geçerli yanıt alınamadı'], 'no valid answer')
-  assert.equal(english['Geçerli yanıt alınamayan üye: {adlar}.'], 'No valid answer received from: {names}.')
-  for (const old of ['yanıt alınamadı', 'Yanıt alınamayan üye: {adlar}.']) assert.equal(english[old], undefined, old)
+  assert.equal(english['Geçerli yanıt alınamayan üye: {names}.'], 'No valid answer received from: {names}.')
+  for (const old of ['yanıt alınamadı', 'Yanıt alınamayan üye: {names}.']) assert.equal(english[old], undefined, old)
   // An answer that arrived but was rejected (measured tokens, outcome not ok).
   const r = jobRetro(job(), [call('opus', 'final'), call('fable', 'branch', 120, { outcome: 'invalid' })])
   assert.equal(roleOf(r, 'fable'), 'no-answer')

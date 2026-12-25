@@ -1,5 +1,5 @@
 import { jobTitle, stepTitle } from '../lib/steer.mjs'
-import { tx, isEnglish, percent, countLabel } from '../lib/i18n.mjs'
+import { tx, say, percent, countLabel, language, LANGUAGES } from '../lib/i18n.mjs'
 import { displayModel, hostLabel, deskLabels } from '../lib/model-labels.mjs'
 import { listing } from '../lib/catalog.mjs'
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -68,6 +68,34 @@ import {
   PreviewButton,
 } from './common.jsx'
 
+// The scene draws Turkish and English by itself; every other language is handed over.
+const sceneStates = {
+  work: 'Çalışıyor',
+  review: 'İnceliyor',
+  sleep: 'Dinleniyor',
+  think: 'Planlıyor',
+  paper: 'Teslim ediyor',
+  visit: 'Görüşme',
+  meet: 'Toplantı',
+  vote: 'Oy veriyor',
+  wait: 'Bekliyor',
+  idle: 'Hazır',
+  write: 'Yazıyor',
+  leisure: 'Boşta',
+}
+const scenePastimes = {
+  read: 'Kitap okuyor',
+  coffee: 'Kahve içiyor',
+  music: 'Müzik dinliyor',
+  news: 'Gazete okuyor',
+  phone: 'Telefona bakıyor',
+}
+const translated = (source) => Object.fromEntries(Object.entries(source).map(([k, v]) => [k, tx(v)]))
+export const sceneWords = () =>
+  ['tr', 'en'].includes(language())
+    ? null
+    : { states: translated(sceneStates), pastimes: translated(scenePastimes), walking: tx('Yolda') }
+
 export function Top() {
   const { s, open, tab, go, rail, setRail, chat, setChat, act, analyze } = useOffice()
   const measured = Object.entries(s.snapshot.providers).filter(([, v]) => v.windows?.length).length
@@ -108,14 +136,20 @@ export function Top() {
           <Dot status={measured ? 'ok' : 'sleep'} />
         </button>
         <div className="divider" />
-        <button
-          className="langbutton"
-          title={isEnglish() ? 'Türkçe arayüze geç' : 'Switch to English'}
-          onClick={() => act('settings', { ui: isEnglish() ? 'tr' : 'en' })}
-          aria-label={isEnglish() ? 'Türkçe' : 'English'}
-        >
-          {isEnglish() ? 'TR' : 'EN'}
-        </button>
+        <span className="langbutton" title={tx('Arayüz dili')}>
+          <span aria-hidden="true">{s.general.ui.toUpperCase()}</span>
+          <select
+            value={s.general.ui}
+            onChange={(e) => act('settings', { ui: e.target.value })}
+            aria-label={tx('Arayüz dili')}
+          >
+            {LANGUAGES.map(([id, name]) => (
+              <option key={id} value={id} lang={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </span>
         <Icon title={tx('Kılavuz') + ' · F1'} onClick={() => open('guide')}>
           <CircleHelp size={18} />
         </Icon>
@@ -374,6 +408,7 @@ function Stage() {
   useEffect(() => {
     const scene = engine.current
     scene.language = g.ui
+    scene.words = sceneWords()
     scene.labels = g.labels
     scene.speed = g.speed
     scene.motion = g.motion
@@ -563,7 +598,7 @@ function ActivityPanel() {
                 ]
               : [
                   ['Plan', ListTodo],
-                  ['' + p.rules.parts + tx(' iş kolu'), Layers],
+                  [countLabel(p.rules.parts, 'iş kolu', 'branch', 'branches'), Layers],
                   [tx('Eleştiri'), Users],
                   [tx('Oylama'), Vote],
                   [tx('Teslim'), FileCheck2],
@@ -590,14 +625,12 @@ function ActivityPanel() {
           {jobTitle(j)}
           {!j.direct && !j.rules.pair && j.smart?.kind !== 'solo' && (
             <span className="muted">
-              {n}/{j.rules.parts}
-              {tx(' kol')}
+              {say('{done}/{total} kol', { done: n, total: j.rules.parts })}
             </span>
           )}
         </button>
         <button className="link" onClick={() => open('details')}>
-          {j.used} / {j.rules.maxCalls}
-          {tx(' çağrı ')}
+          {say('{used} / {max} çağrı', { used: j.used, max: j.rules.maxCalls })}{' '}
           <ChevronRight size={13} />
         </button>
       </div>
@@ -762,8 +795,7 @@ export function Floor() {
               ) : (
                 <span className="chip">
                   <Dot />
-                  {p.members.length}
-                  {tx(' kişilik ekip')}
+                  {countLabel(p.members.length, 'kişilik ekip', 'team member')}
                 </span>
               )}
               <Icon title={tx('İş akışı ayarları')} onClick={() => open('rules')}>

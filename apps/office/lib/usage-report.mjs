@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { tx, intl, isEnglish, language, percent } from './i18n.mjs'
+import { tx, intl, language, percent } from './i18n.mjs'
 import { periods, providers, titles } from './catalog.mjs'
 import { OfficeError } from './capacity.mjs'
 import { chartMeasure, chartSelection } from './trends.mjs'
@@ -69,7 +69,7 @@ const titleOf = (x) =>
       ? tx('API tahmini')
       : esc(poolName(x.pool)) + ' · ' + periodName(x)
 function pointText(value) {
-  return units(value) + ' ' + (isEnglish() ? 'pp' : 'puan')
+  return units(value) + ' ' + tx('puan')
 }
 function quotaText(row) {
   const entries = []
@@ -212,7 +212,7 @@ function rowsFor(data, kind) {
     '</th><th style="width:10%">' +
     tx('Çağrı') +
     '</th><th style="width:18%">' +
-    (isEnglish() ? 'Tokens' : 'Token') +
+    tx('Token') +
     '</th><th style="width:13%">' +
     tx('Pay') +
     '</th>' +

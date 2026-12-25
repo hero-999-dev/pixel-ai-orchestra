@@ -17,7 +17,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
-import { tx, labels, intl, percent, countLabel, isEnglish } from '../lib/i18n.mjs'
+import { tx, say, labels, intl, percent, countLabel } from '../lib/i18n.mjs'
 import { titles, providers, periods } from '../lib/catalog.mjs'
 import { duration } from '../lib/console.mjs'
 import { RETRO_TEXT, RETRO_ROLE } from '../lib/retro.mjs'
@@ -57,8 +57,8 @@ const outcomes = labels({
   network: 'Yanıt yok',
 })
 const nfmt = (n, d = 0) => (n == null ? '—' : Number(n).toLocaleString(intl(), { maximumFractionDigits: d }))
-const tokensText = (n) => nfmt(n) + (isEnglish() && n !== 1 ? ' tokens' : ' token')
-const tokenTitle = () => (isEnglish() ? 'Tokens' : 'Token')
+const tokensText = (n) => countLabel(nfmt(n), 'token', 'token')
+const tokenTitle = () => tx('Token')
 const usd = (n, currency = 'USD') =>
   n == null
     ? '—'
@@ -269,7 +269,7 @@ export function Performance({ data }) {
         </span>
         <strong>{percent(passed * 100, 1)}</strong>
         <span>
-          {t.ok}/{t.finished} {tx('çağrı')}
+          {say('{used} / {max} çağrı', { used: t.ok, max: t.finished })}
         </span>
         <ChevronDown size={14} />
       </summary>

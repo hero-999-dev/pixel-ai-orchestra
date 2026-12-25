@@ -9,11 +9,11 @@
 
 ### Pixel AI Orchestra
 
-Pick a manager and type a task. Auto shows the recommended team and its call budget before you send. You can also choose one model, a producer with a reviewer or a full team. The office follows assignments, handoffs, meetings and quota breaks. Review proposed files, inspect a PDF or HTML report and apply selected changes. The analytics screen separates subscriptions, models, projects and conversations, including General chat. Take a filtered snapshot as an HTML or PDF usage report, or save the underlying rows as CSV. Use **F1** for the guide and **EN / TR** for language.
+Pick a manager and type a task. Auto shows the recommended team and its call budget before you send. You can also choose one model, a producer with a reviewer or a full team. The office follows assignments, handoffs, meetings and quota breaks. Review proposed files, inspect a PDF or HTML report and apply selected changes. The analytics screen separates subscriptions, models, projects and conversations, including General chat. Take a filtered snapshot as an HTML or PDF usage report, or save the underlying rows as CSV. Use **F1** for the guide and the language menu at the top for any of eight languages.
 
 **Ctrl + 4** compares the active time, reported tokens, successful responses and audit outcomes for each workflow. **Ctrl + 5** shows the current project’s CLI calls, status and recorded output. Send one follow-up to a chosen CLI from its own thread. A card shows the model version, reasoning level, host, quota and local measurements. Use the sleep list to identify a blocked account and its reset time. Click a person to see their public messages, current stage and any live draft. **Ctrl + 6** opens shared project memory. **Ctrl + 7** shows comparable performance on that project. GLM uses Mistral and Grok uses Cursor.
 
-- [Turkish guide](docs/office/guide/tr.html) · [English guide](docs/office/guide/en.html) · [Office setup](apps/office/README.md)
+- Guide: [English](docs/office/guide/en.html) · [Türkçe](docs/office/guide/tr.html) · [Polski](docs/office/guide/pl.html) · [Deutsch](docs/office/guide/de.html) · [Français](docs/office/guide/fr.html) · [Italiano](docs/office/guide/it.html) · [Español](docs/office/guide/es.html) · [Português](docs/office/guide/pt.html) · [Office setup](apps/office/README.md)
 - [Maintenance brief](prompt.md) · [Build and recovery](handover.md) · [Architecture](docs/ARCHITECTURE.md) · [Integration references](docs/office/sources.md)
 - Run `npm run office:check` for the Office suite and hidden desktop smoke test. Use `npm run dist:win:test` for the local installer at `release/test/office/Pixel-AI-Orchestra-Setup-0.4.0.exe`. The classic simulated canvas is available with `npm run app:test:legacy`.
 
