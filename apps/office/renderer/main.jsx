@@ -6,6 +6,7 @@ import { AppContext, Icon } from './common.jsx'
 import { Top, Rail, Floor } from './floor.jsx'
 import { Chat } from './chat.jsx'
 import { Overlays } from './overlays.jsx'
+import { RestAsk } from './team.jsx'
 import './app.css'
 class Boundary extends React.Component {
   state = { error: '' }
@@ -295,6 +296,7 @@ function App() {
           </button>
         </div>
       )}
+      {!s.unsaved && !stack.length && <RestAsk />}
       {alert && !stack.length && (
         <div className="toast" role="alert">
           <AlertCircle size={16} />

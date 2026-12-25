@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Part restante",
-      "Quand ClaWus fournit des données, la fenêtre applicable la plus serrée et les appels en cours sont pris en compte. Le quota protégé du flux de travail est la part que les nouveaux appels ne peuvent pas utiliser. Les comptes très sollicités sont moins prioritaires."
+      "Quand ClaWus fournit des données, la fenêtre applicable la plus serrée et les appels en cours sont pris en compte. Un abonnement ne se met au repos que s’il est épuisé ou si vous le décidez. Sous 5 % restants, le bureau vous pose la question. Le travail continue jusqu’à votre réponse, modifiable dans les limites. Les comptes très sollicités sont moins prioritaires."
     ],
     [
       "Si aucune mesure n’arrive",

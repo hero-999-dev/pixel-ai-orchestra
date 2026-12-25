@@ -17,10 +17,11 @@ import {
   providers,
   supportedImage,
 } from './catalog.mjs'
+import { REST_BELOW, isLow, restAnswer, restEnd, restKey } from './rest.mjs'
 const H = 3600000,
   life = { h5: H, week: 12 * H, month: 24 * H }
 const bounded = (n, a, b) => Math.max(a, Math.min(b, n))
-export const blankBook = () => ({ calls: [], sleeps: {}, rates: {} })
+export const blankBook = () => ({ calls: [], sleeps: {}, rates: {}, rests: {}, asked: {} })
 export function nextMonth(at) {
   const d = new Date(at)
   return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime()
@@ -297,13 +298,20 @@ export function statusOf(a, ctx) {
     const reserveUnits = Number(prefs.perCall) || Math.max(1, forecast?.points || 0)
     const extra = (current?.pending.get(w) || 0) + (previous?.pending.get(w) || 0)
     const projected = Math.min(100, w.used + extra)
-    windows.push({ ...w, fresh, expired: !!expired, projected, forecast, reserveUnits })
-    if (!expired && (fresh || w.reset) && projected + reserveUnits > 100 - (rules.reserve ?? 12)) {
+    // PAO-65A: the measured share decides, and only the owner's answer or a
+    // quota that is entirely used puts the account to rest.
+    const restId = restKey(a.pool, w)
+    const low = isLow(w, now)
+    const answer = low ? restAnswer(book, restId, now) : ''
+    windows.push({ ...w, fresh, expired: !!expired, projected, forecast, reserveUnits, key: restId, low, answer })
+    if (low && (answer === 'rest' || (w.used >= 100 && answer !== 'use')))
       block(
-        say('{window} rezervi', { window: periods[w.period] }) + (w.scope === 'all' ? '' : ' · ' + w.scope),
-        w.reset || w.observed + life[w.period],
+        (answer === 'rest'
+          ? say('{window} · senin kararınla molada', { window: periods[w.period] })
+          : say('{window} kotası bitti', { window: periods[w.period] })) +
+          (w.scope === 'all' ? '' : ' · ' + w.scope),
+        restEnd(w),
       )
-    }
   }
   // Manual local call limits are independent constraints, never made-up provider percentages.
   for (const [key, n] of Object.entries(hours)) {
@@ -347,7 +355,6 @@ export function statusOf(a, ctx) {
       ? planPace(
           windows.filter((w) => w.source !== 'local' && w.source !== 'ledger'),
           now,
-          rules.reserve,
         )
       : null
   const rest = known.length ? Math.min(...known.map((w) => 100 - w.projected)) : practice ? 100 : 43
@@ -364,7 +371,7 @@ export function statusOf(a, ctx) {
   // Keep the full cost of low headroom and heavy use. A completely unused
   // monthly plan should not win every branch over a healthy shorter window
   // solely because its reset is further along in the billing cycle.
-  const healthy = ((rules.reserve ?? 12) + 100) / 2
+  const healthy = (REST_BELOW + 100) / 2
   const surplus = known.length ? Math.max(0, rest - healthy) * 0.63 + Math.max(0, density - 10) * 0.23 : 0
   const readyAt =
     reasons.length && reasons.every((r) => r.until > now) ? Math.max(...reasons.map((r) => r.until)) : 0

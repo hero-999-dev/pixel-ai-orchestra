@@ -67,11 +67,11 @@ test('Quota summary is cautious about missing or stale readings', () => {
   assert.equal(quotaSummary(null), 'blocked')
   assert.equal(quotaSummary([{ ready: false, known: true, rest: 90 }]), 'blocked')
   assert.equal(quotaSummary([{ ready: true, known: false, rest: 43 }]), 'unknown')
-  assert.equal(quotaSummary([{ ready: true, known: true, rest: 10 }], 12), 'low')
-  assert.equal(quotaSummary([{ ready: true, known: true, rest: 12 }], 12), 'low')
+  assert.equal(quotaSummary([{ ready: true, known: true, rest: 4.9 }]), 'low')
+  assert.equal(quotaSummary([{ ready: true, known: true, rest: 5 }]), 'ok')
   assert.equal(
     quotaSummary([
-      { ready: true, known: true, rest: 10 },
+      { ready: true, known: true, rest: 2 },
       { ready: true, known: true, rest: 70 },
     ]),
     'ok',

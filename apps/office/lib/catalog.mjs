@@ -148,7 +148,6 @@ export const rules = {
   reviewers: 2,
   rounds: 1,
   maxCalls: 24,
-  reserve: 12,
   autoHandoff: true,
   strict: false,
   includeContext: true,
@@ -188,7 +187,6 @@ export function normalizeRules(raw = {}) {
     ['reviewers', 1, 4],
     ['rounds', 1, 3],
     ['maxCalls', 2, 96],
-    ['reserve', 0, 80],
   ]) {
     const value = Number(raw[k])
     if (Number.isFinite(value)) o[k] = Math.max(min, Math.min(max, Math.floor(value)))

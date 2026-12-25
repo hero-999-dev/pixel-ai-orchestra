@@ -1,9 +1,10 @@
 // docs/karar-PAO-61A.md: which finished run deserves a Windows notification and
 // what it may say. Pure: the desktop shell only shows what this returns.
-import { tx } from './i18n.mjs'
+import { say, tx } from './i18n.mjs'
 import { redact } from './workspace.mjs'
 import { testWarning } from './decide.mjs'
 import { missed } from './steer.mjs'
+import { providers } from './catalog.mjs'
 
 const line = (value, max) => {
   const text = redact(String(value || ''))
@@ -38,4 +39,13 @@ export function noticeFor(j, { enabled = true, focused = false, project = '' } =
   // The name of the job and its project, never an answer, a problem text or a file path.
   const body = [line(j.title, 90), line(project, 40)].filter(Boolean).join('\n')
   return { title, body, project: j.projectId, job: j.id }
+}
+// docs/karar-PAO-65A.md: the question itself is answered inside the office.
+export function restNotice(asks, { enabled = true, focused = false } = {}) {
+  if (!asks?.length || !enabled || focused) return null
+  const names = [...new Set(asks.map((x) => providers[x.pool]?.name || x.pool))]
+  return {
+    title: say('{name} · kota %5’in altında', { name: names.join(', ') }),
+    body: tx('Molaya alalım mı? Yanıt verene kadar çalışmaya devam eder.'),
+  }
 }

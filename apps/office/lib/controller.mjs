@@ -32,6 +32,7 @@ import {
   levelsFor,
 } from './catalog.mjs'
 import { REACHES } from './reach.mjs'
+import { isLow, restAsks, restEnd, restKey, tidyRests } from './rest.mjs'
 import { auditFiles, independentOfFinal, qualityVerdict, reviewStamp } from './quality.mjs'
 import {
   OfficeError,
@@ -250,6 +251,8 @@ export class OfficeController {
     this.snapshot = options.snapshot || normalizeSnapshot(null)
     this.ledger = this.repo.ledger
     this.book = this.ledger.loadBook(this.repo.get('book', blankBook()))
+    // Books saved before PAO-65A hold no answers.
+    this.book.rests ??= {}
     this.book.calls = this.book.calls.filter((x) => x.busy || x.at > Date.now() - 34 * 86400000)
     this.general = this.repo.get('general', {
       overrides: {},
@@ -289,6 +292,10 @@ export class OfficeController {
     this.current = this.projects.find((p) => p.id === last)?.id || this.projects[0].id
     this.tasks = new Map()
     this.waiting = new Map()
+    // Changes with every "keep using" answer; a run compares it when it falls asleep.
+    this.restTurn = 0
+    // Restored waits were timed by an earlier reading, maybe by an earlier rule.
+    this.restored = new Set()
     this.tests = new Map()
     this.unsaved = new Map()
     this.saveSettings(false)
@@ -305,6 +312,7 @@ export class OfficeController {
     for (const j of this.repo.active()) {
       if (j.status === 'waiting' && j.wake) {
         this.waiting.set(j.id, j)
+        this.restored.add(j.id)
         continue
       }
       // PAO-59A rule 2: a writer was at work, and its change record died with the app.
@@ -565,28 +573,105 @@ export class OfficeController {
     const snap = withCursorQuota({ ...incoming, providers: { ...incoming.providers } }, this.cursorShare)
     this.ledger.observe(snap, now, this.book)
     this.snapshot = snap
-    if (this.waiting.size && !this.unsaved.size) {
-      // A newer reading may confirm an early reset. Never bypass an explicit
-      // cooldown or wake a paused or manually blocked task.
-      const before = withCapacity({ ...this.context(), snapshot: previous, mode: 'live' }, now)
-      const after = withCapacity({ ...this.context(), mode: 'live' }, now)
-      let earlier = false
-      for (const j of this.waiting.values()) {
-        if (j.mode !== 'live' || j.wake <= now + 300) continue
-        const opened = j.team.some((a) => {
-          if (!a.enabled || !statusOf(a, { ...before, rules: j.rules }).until) return false
-          const next = statusOf(a, { ...after, rules: j.rules })
-          return next.ready && next.known
-        })
-        if (opened) {
-          j.wake = now + 200
-          earlier = true
-        }
-      }
-      if (earlier) this.arm()
+    const rests = this.book.rests
+    this.book.rests = tidyRests(rests, snap, now)
+    const asked = this.book.asked
+    this.book.asked = tidyRests(asked, snap, now)
+    if (this.book.rests !== rests || (asked && this.book.asked !== asked)) this.keepRests()
+    // A newer reading may confirm an early reset.
+    this.reopen({ snapshot: previous, book: { ...this.book, rests } }, now, true)
+    for (const id of this.restored) {
+      const j = this.waiting.get(id)
+      if (!j || this.recheck(j, now)) this.restored.delete(id)
     }
+    this.announceRests()
     this.notify()
     return true
+  }
+  // Wakes tasks whose account opened since `earlier`. Never bypasses an explicit
+  // cooldown and never wakes a paused or manually blocked task.
+  reopen(earlier, now, measured) {
+    if (!this.waiting.size || this.unsaved.size) return
+    const before = withCapacity({ ...this.context(), ...earlier, mode: 'live' }, now)
+    const after = withCapacity({ ...this.context(), mode: 'live' }, now)
+    let sooner = false
+    for (const j of this.waiting.values()) {
+      if (j.mode !== 'live' || j.wake <= now + 300) continue
+      for (const a of j.team) {
+        const until = a.enabled && statusOf(a, { ...before, rules: j.rules }).until
+        if (!until) continue
+        const next = statusOf(a, { ...after, rules: j.rules })
+        if (measured && !next.known) continue
+        // Still blocked, but for a shorter time: a cooldown may outlive the rest.
+        const wake = next.ready ? now + 200 : next.until < until ? next.until : 0
+        if (wake && wake < j.wake) {
+          j.wake = wake
+          sooner = true
+        }
+      }
+    }
+    if (sooner) this.arm()
+  }
+  // Judges one sleeping task by the present state instead of by a change. Callers
+  // use it once per answer or start, so a wait statusOf cannot see never loops.
+  recheck(j, now) {
+    if (j.mode !== 'live' || !(j.wake > now + 300) || this.unsaved.size) return false
+    const ctx = withCapacity({ ...this.context(), mode: 'live' }, now)
+    const wakes = j.team
+      .filter((a) => a.enabled)
+      .map((a) => statusOf(a, { ...ctx, rules: j.rules }))
+      .filter((q) => q.known)
+      .map((q) => (q.ready ? now + 200 : q.until || Infinity))
+    const wake = Math.min(...wakes)
+    if (!(wake < j.wake)) return false
+    j.wake = wake
+    this.arm()
+    return true
+  }
+  // An answer that could not be written still holds until the office closes.
+  keepRests() {
+    try {
+      this.repo.saveBook(this.book)
+    } catch (e) {
+      this.options.log?.('rest', e?.code)
+    }
+  }
+  // PAO-65A: the open project's team and every live task that is not over yet.
+  restAsks() {
+    const p = this.project()
+    const ctx = withCapacity({ ...this.context(), mode: 'live' })
+    const rows = this.roster(p).map((a) => [a, p.rules])
+    for (const j of [...[...this.tasks.values()].map((t) => t.j), ...this.waiting.values(), ...this.queue])
+      if (j?.mode === 'live') for (const a of j.team) rows.push([a, j.rules])
+    return restAsks(rows.filter(([a]) => a.enabled).map(([a, rules]) => [a, statusOf(a, { ...ctx, rules })]))
+  }
+  // One notice for each window and renewal, not one for each reading.
+  announceRests() {
+    if (!this.options.asked) return
+    const asked = this.book.asked || {}
+    const fresh = this.restAsks().filter((x) => !(asked[x.key]?.until > Date.now()))
+    if (!fresh.length) return
+    this.book.asked = { ...asked, ...Object.fromEntries(fresh.map((x) => [x.key, { until: x.until }])) }
+    this.keepRests()
+    try {
+      this.options.asked(fresh)
+    } catch (e) {
+      this.options.log?.('notice', e?.code)
+    }
+  }
+  rest({ key, answer }) {
+    if (!['rest', 'use'].includes(answer)) fail(tx('İşlem tanınmıyor.'))
+    const now = Date.now()
+    const pool = String(key || '').split('/')[0]
+    const list = Object.hasOwn(this.snapshot.providers, pool) ? this.snapshot.providers[pool]?.windows : null
+    const w = list?.find((x) => restKey(pool, x) === key)
+    if (!w || !isLow(w, now)) fail(tx('Bu kota artık %5’in altında değil.'))
+    const rests = this.book.rests
+    this.book.rests = { ...rests, [key]: { answer, until: restEnd(w), at: now } }
+    if (answer === 'use') this.restTurn++
+    this.keepRests()
+    this.reopen({ book: { ...this.book, rests } }, now, false)
+    this.notify()
   }
   async refresh(manual = false) {
     this.listenToTray()
@@ -726,6 +811,7 @@ export class OfficeController {
       // PAO-45A rule 13: counted over the whole ledger, not these 150 rows.
       unusual: Object.fromEntries(roster.map((a) => [a.id, this.ledger.unusual(a)])),
       sleeps: this.book.sleeps,
+      asks: this.restAsks(),
       moreHistory,
       runCount: this.repo.count(p.id),
       historyRevision: this.repo.historyRevision,
@@ -1231,7 +1317,7 @@ export class OfficeController {
       )
         continue
       this.queue.splice(this.queue.indexOf(j), 1)
-      const task = { j, c: new AbortController(), readers: new Map() }
+      const task = { j, c: new AbortController(), readers: new Map(), restTurn: this.restTurn }
       this.tasks.set(j.id, task)
       // The routing cache covers the last 34 days, but an interrupted project
       // may be resumed months later. Count any older holds exactly once.
@@ -1295,7 +1381,11 @@ export class OfficeController {
         })
         .finally(() => {
           this.tasks.delete(j.id)
-          if (j.status === 'waiting' && j.wake) this.waiting.set(j.id, j)
+          if (j.status === 'waiting' && j.wake) {
+            this.waiting.set(j.id, j)
+            // The owner answered while another branch was still running.
+            if (task.restTurn !== this.restTurn) this.recheck(j, Date.now())
+          }
           this.arm()
           this.notify()
           // PAO-61A: the run is over and its status is final. A notice never affects the job.
@@ -1439,7 +1529,6 @@ export class OfficeController {
         j.boss = p.boss
         j.rules.strict = p.rules.strict
         j.rules.autoHandoff = p.rules.autoHandoff
-        j.rules.reserve = p.rules.reserve
         j.rules.apiLimit = p.rules.apiLimit
         j.rules.apiRouting = p.rules.apiRouting
         event(j, 'note', { text: tx('Güncel ekip, yönetici ve limit kuralları kalan adımlara uygulandı.') })
@@ -1483,7 +1572,6 @@ export class OfficeController {
       const next = {
         ...j.rules,
         strict: p.rules.strict,
-        reserve: p.rules.reserve,
         benchmarks: p.rules.benchmarks,
         maxCalls: Math.max(j.rules.maxCalls, j.used + 1),
       }
@@ -2172,6 +2260,8 @@ export class OfficeController {
       }
       case 'settings':
         return this.settings(o)
+      case 'rest':
+        return this.rest(o)
       case 'refresh':
         return this.refresh(true)
       case 'files':

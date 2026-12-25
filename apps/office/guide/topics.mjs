@@ -158,7 +158,7 @@ export const copy = {
       ],
       [
         'Kalan pay',
-        'ClaWus veri sağladığında en dar geçerli pencere ve devam eden çağrılar hesaba katılır. İş akışındaki korunan kota yeni çağrıların kullanamayacağı paydır. Yoğun kullanılan hesaplar daha az öncelik alır.',
+        'ClaWus veri sağladığında en dar geçerli pencere ve devam eden çağrılar hesaba katılır. Bir abonelik ancak tamamen bitince veya sen karar verince molaya girer. Kalan pay %5’in altına inince ofis sana sorar. Yanıt verene kadar çalışmaya devam eder, kararını limitler penceresinde değiştirebilirsin. Yoğun kullanılan hesaplar daha az öncelik alır.',
       ],
       [
         'Ölçüm gelmiyorsa',
@@ -465,7 +465,7 @@ export const copy = {
       ],
       [
         'Remaining capacity',
-        'When ClaWus reports usage, the office considers the tightest applicable window and outstanding calls. Set aside a protected share under Workflow. Accounts with heavy recent use receive lower priority.',
+        'When ClaWus reports usage, the office considers the tightest applicable window and outstanding calls. A subscription rests only when it is used up or when you decide so. Below 5% left, the office asks you. Work continues until you answer, and you can change the answer under Limits. Accounts with heavy recent use receive lower priority.',
       ],
       [
         'Missing readings',

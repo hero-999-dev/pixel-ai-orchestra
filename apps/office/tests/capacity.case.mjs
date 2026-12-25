@@ -31,7 +31,7 @@ const job = (team = ['astra', 'sol', 'fable', 'neon', 'mistral']) => ({
 })
 const branch = { stage: 'branch' }
 const apiConfig = { inputRate: 2, outputRate: 12, budget: 4, useApi: true }
-test('normalization clamps parallel work, reviews, retries and protected quota', () => {
+test('normalization clamps parallel work, reviews, and retries, and drops the old reserve', () => {
   const r = normalizeRules({
     parts: 80,
     reviewers: 0,
@@ -40,7 +40,7 @@ test('normalization clamps parallel work, reviews, retries and protected quota',
     reserve: -15,
     maxCalls: 1234,
   })
-  assert.deepEqual([r.parts, r.reviewers, r.parallel, r.rounds, r.reserve, r.maxCalls], [5, 1, 5, 3, 0, 96])
+  assert.deepEqual([r.parts, r.reviewers, r.parallel, r.rounds, r.reserve, r.maxCalls], [5, 1, 5, 3, undefined, 96])
   assert.equal(estimateCalls(rules), 14)
   assert.equal(estimateCalls({ ...rules, parts: 1, reviewers: 4, rounds: 3 }), 23)
 })
@@ -86,29 +86,25 @@ test('only the newest applicable Neon group counts for this period', () => {
 })
 test('a provider-specific weekly Fable limit does not put Sonnet to sleep', () => {
   const c = ctx()
-  c.snapshot = snap('claude', win(13), win(97, { scope: 'fable', period: 'week', reset: now + 48 * H }))
+  c.snapshot = snap('claude', win(13), win(100, { scope: 'fable', period: 'week', reset: now + 48 * H }))
   assert.equal(statusOf(agent('fable'), c).until, now + 48 * H)
   assert.equal(statusOf(agent('sonnet'), c).ready, true)
 })
-test('hard remaining threshold includes in-flight reservations across projects', () => {
+test('a used-up quota stops every project, calls in flight never do', () => {
   const c = ctx()
-  c.snapshot = snap('codex', win(87))
+  c.snapshot = snap('codex', win(99))
   const a = job(['astra', 'sol'])
   const b = { ...job(['sol']), id: 'other', projectId: 'elsewhere' }
-  const { ticket } = reserve(c, a, { ...branch, force: 'astra' })
+  for (let i = 0; i < 6; i++) reserve(c, a, { ...branch, force: 'astra' })
+  assert.equal(statusOf(agent('sol'), c).ready, true)
+  c.snapshot = snap('codex', win(100, { observed: now + 500 }))
+  c.now = now + 1000
   assert.equal(statusOf(agent('sol'), c).ready, false)
   assert.throws(
     () => reserve(c, b, branch),
     (e) => e.code === 'waiting' && e.until === now + H,
   )
   assert.equal(b.used, 0)
-  c.snapshot = snap('codex', win(87, { observed: now + 500 }))
-  c.now = now + 1000
-  assert.equal(statusOf(agent('sol'), c).ready, false)
-  settle(c, ticket, { in: 20, out: 30 })
-  assert.equal(statusOf(agent('sol'), c).ready, false)
-  c.snapshot = snap('codex', win(85, { observed: now + 1001 }))
-  assert.equal(statusOf(agent('sol'), c).ready, true)
 })
 test('local call limit reopens exactly at the start of the next five-hour window', () => {
   const c = ctx(),

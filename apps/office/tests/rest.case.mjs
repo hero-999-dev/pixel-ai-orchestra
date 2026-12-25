@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { agent, office, opts, snap, windowOf } from './helpers.mjs'
+import { rules } from '../lib/catalog.mjs'
+import { statusOf } from '../lib/capacity.mjs'
+import { restAsks, tidyRests } from '../lib/rest.mjs'
+import { restNotice } from '../lib/notice.mjs'
+
+// docs/karar-PAO-65A.md: nobody rests without the owner, and only under 5% is there a question.
+const HOUR = 36e5
+const KEY = 'claude/week/all'
+const week = (used, m = {}) => snap('claude', windowOf(used, { period: 'week', reset: Date.now() + 48 * HOUR, ...m }))
+const limit = (c, id = 'opus') => c.state().limits[id]
+const live = (t, used, options = {}) => {
+  const c = office(t, { snapshot: week(used), ...options })
+  c.updateProject({ mode: 'live', members: ['opus', 'fable', 'neon'], boss: 'opus' })
+  return c
+}
+
+test('an account works and asks nothing down to exactly 5% left', () => {
+  for (const [used, low] of [[88, false], [95, false], [95.1, true], [99.9, true]]) {
+    const c = opts()
+    c.snapshot = week(used)
+    const q = statusOf(agent('opus'), c)
+    assert.equal(q.ready, true, String(used))
+    assert.equal(q.windows[0].low, low, String(used))
+    assert.equal(restAsks([[agent('opus'), q]]).length, low ? 1 : 0)
+  }
+})
+test('a reading that is out of date and has no renewal time asks nothing', () => {
+  const c = opts()
+  c.snapshot = week(99, { reset: null, observed: Date.now() - 20 * HOUR })
+  assert.equal(statusOf(agent('opus'), c).windows[0].low, false)
+  c.snapshot = week(99, { reset: Date.now() - 1000, observed: Date.now() - HOUR })
+  assert.equal(statusOf(agent('opus'), c).windows[0].low, false)
+})
+test('one question for each account window, answered either way and changeable', async (t) => {
+  const c = live(t, 97)
+  assert.deepEqual(c.state().asks.map((x) => x.key), [KEY])
+  assert.equal(limit(c).ready, true)
+  await c.dispatch('rest', { key: KEY, answer: 'rest' })
+  assert.equal(c.state().asks.length, 0)
+  assert.equal(limit(c).ready, false)
+  assert.equal(limit(c, 'fable').ready, false)
+  assert.equal(limit(c, 'neon').ready, true)
+  assert.equal(limit(c).until, c.snapshot.providers.claude.windows[0].reset)
+  await c.dispatch('rest', { key: KEY, answer: 'use' })
+  assert.equal(limit(c).ready, true)
+  assert.equal(c.state().asks.length, 0)
+  assert.equal(c.repo.get('book').rests[KEY].answer, 'use')
+})
+test('a used-up quota rests without a question, unless the owner insists', async (t) => {
+  const c = live(t, 100)
+  assert.equal(limit(c).ready, false)
+  assert.equal(c.state().asks.length, 0)
+  await c.dispatch('rest', { key: KEY, answer: 'use' })
+  assert.equal(limit(c).ready, true)
+})
+test('answers for a healthy or unknown window and unknown answers are refused', async (t) => {
+  const c = live(t, 50)
+  for (const o of [
+    { key: KEY, answer: 'rest' },
+    { key: '__proto__/week/all', answer: 'rest' },
+    { key: 'codex/week/all', answer: 'rest' },
+    { key: KEY, answer: '' },
+    {},
+  ])
+    await assert.rejects(async () => c.dispatch('rest', o))
+  assert.deepEqual(c.book.rests, {})
+})
+test('an answer ends with the renewal, and the next low week asks again', (t) => {
+  const c = live(t, 97)
+  c.rest({ key: KEY, answer: 'rest' })
+  c.applyUsage(week(3, { reset: Date.now() + 160 * HOUR }))
+  assert.deepEqual(c.book.rests, {})
+  assert.equal(limit(c).ready, true)
+  c.applyUsage(week(98))
+  assert.equal(c.state().asks.length, 1)
+})
+test('an answer follows a renewal time that moves, and survives a missing reading', () => {
+  const now = Date.now()
+  const saved = { [KEY]: { answer: 'rest', until: now + HOUR, at: now } }
+  assert.equal(tidyRests(saved, week(97, { reset: now + 2 * HOUR }), now)[KEY].until, now + 2 * HOUR)
+  assert.equal(tidyRests(saved, { providers: {} }, now), saved)
+  assert.deepEqual(tidyRests(saved, { providers: {} }, now + 2 * HOUR), {})
+})
+test('one notice for each window until it renews', (t) => {
+  const seen = []
+  const c = live(t, 50, { asked: (x) => seen.push(x.map((y) => y.key)) })
+  c.applyUsage(week(96))
+  c.applyUsage(week(97))
+  c.applyUsage(week(98))
+  assert.deepEqual(seen, [[KEY]])
+})
+test('waking an account wakes the task that waited for it', (t) => {
+  const c = live(t, 97)
+  c.rest({ key: KEY, answer: 'rest' })
+  const far = Date.now() + 40 * HOUR
+  const j = { id: 'w', mode: 'live', wake: far, rules: { ...rules }, team: [agent('opus')] }
+  c.waiting.set('w', j)
+  c.rest({ key: KEY, answer: 'use' })
+  assert.ok(j.wake < Date.now() + 1000)
+  c.waiting.delete('w')
+  clearTimeout(c.alarm)
+})
+const asleep = (c, wake = Date.now() + 40 * HOUR) => {
+  const j = { id: 'w', mode: 'live', wake, rules: { ...rules }, team: [agent('opus')] }
+  c.waiting.set('w', j)
+  return j
+}
+const calm = (c) => {
+  c.waiting.delete('w')
+  clearTimeout(c.alarm)
+}
+test('a wait restored from an earlier run is judged by the first reading', (t) => {
+  const c = live(t, 90)
+  const j = asleep(c)
+  c.restored.add('w')
+  c.applyUsage(week(90))
+  assert.ok(j.wake < Date.now() + 1000)
+  assert.equal(c.restored.size, 0)
+  calm(c)
+})
+test('a restored wait stays while the account is still used up', (t) => {
+  const c = live(t, 100)
+  const wake = Date.now() + 40 * HOUR
+  const j = asleep(c, wake)
+  c.restored.add('w')
+  c.applyUsage(week(100))
+  assert.equal(j.wake, wake)
+  calm(c)
+})
+test('keep using during a cooldown waits for the cooldown, not for the renewal', (t) => {
+  const c = live(t, 97)
+  c.rest({ key: KEY, answer: 'rest' })
+  const until = Date.now() + HOUR
+  c.book.sleeps['live:claude'] = { until, reason: 'x' }
+  const j = asleep(c, c.snapshot.providers.claude.windows[0].reset)
+  c.rest({ key: KEY, answer: 'use' })
+  assert.equal(limit(c).ready, false)
+  assert.equal(j.wake, until)
+  calm(c)
+})
+test('only a keep-using answer marks the runs that are still going', (t) => {
+  const c = live(t, 97)
+  c.rest({ key: KEY, answer: 'rest' })
+  assert.equal(c.restTurn, 0)
+  c.rest({ key: KEY, answer: 'use' })
+  assert.equal(c.restTurn, 1)
+  const j = asleep(c)
+  assert.equal(c.recheck(j, Date.now()), true)
+  assert.equal(c.recheck(j, Date.now()), false)
+  calm(c)
+})
+test('the notice mark is saved, ends with an early renewal and follows a window without one', (t) => {
+  const seen = []
+  const c = live(t, 97, { asked: (x) => seen.push(x.length) })
+  c.applyUsage(week(97))
+  assert.ok(c.repo.get('book').asked[KEY].until > Date.now())
+  c.applyUsage(week(1, { reset: Date.now() + 160 * HOUR }))
+  c.applyUsage(week(98, { reset: Date.now() + 160 * HOUR }))
+  assert.equal(seen.length, 2)
+  const now = Date.now()
+  const open = (at) => week(97, { reset: null, observed: at })
+  const mark = tidyRests({ [KEY]: { until: now + HOUR } }, open(now), now)
+  assert.equal(mark[KEY].until, now + 12 * HOUR)
+})
+test('an account that is switched off or signed out is not asked about', (t) => {
+  const c = live(t, 97)
+  c.settings({ policies: { claude: { off: true } } })
+  assert.equal(c.state().asks.length, 0)
+})
+test('the notice names the account and never a task', () => {
+  const asks = [{ key: KEY, pool: 'claude' }, { key: 'claude/h5/all', pool: 'claude' }]
+  const n = restNotice(asks)
+  assert.equal(n.title.match(/Claude/g).length, 1)
+  assert.equal(restNotice(asks, { focused: true }), null)
+  assert.equal(restNotice(asks, { enabled: false }), null)
+  assert.equal(restNotice([]), null)
+})

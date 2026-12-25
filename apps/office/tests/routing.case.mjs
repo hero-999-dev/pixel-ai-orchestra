@@ -78,14 +78,14 @@ test('a healthy shorter allowance can take the main coding branch over an empty 
   assert.equal(rank(c, j, work)[0].agent.id, 'grok')
   assert.equal(c.book.calls.length, 0)
 })
-test('low remaining capacity, busy workers and protected reserves take precedence over a stronger score', () => {
+test('low remaining capacity, busy workers and a used-up quota take precedence over a stronger score', () => {
   const c = context(65),
     j = sample()
   assert.equal(rank(c, j, work)[0].agent.id, 'grok')
   const fresh = context()
   assert.equal(reserve(fresh, j, work).agent.id, 'neon')
   assert.equal(reserve(fresh, j, work).agent.id, 'grok')
-  const exhausted = context(88)
+  const exhausted = context(100)
   assert.equal(rank(exhausted, j, work).find((x) => x.agent.id === 'neon').q.ready, false)
   assert.throws(() => reserve(exhausted, j, { ...work, force: 'neon' }), { code: 'waiting' })
   assert.equal(exhausted.book.calls.length, 0)
@@ -97,7 +97,7 @@ test('remaining quota is monotonic for fixed time and score. Unknown benchmarks 
     const c = context(used)
     const row = rank(c, j, work).find((x) => x.agent.id === 'neon')
     assert.ok(row.score <= prev + 0.00001)
-    assert.equal(row.q.ready, used <= 87)
+    assert.equal(row.q.ready, used < 100)
     prev = row.score
   }
   for (const a of j.team) a.model = 'unknown-' + a.id

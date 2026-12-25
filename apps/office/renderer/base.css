@@ -50,6 +50,33 @@ body,
   line-height: 1.55;
   z-index: 90;
 }
+.toast.restask {
+  display: grid;
+  gap: 10px;
+  top: 66px;
+  bottom: auto;
+  width: max-content;
+  max-width: min(95vw, 680px);
+  max-height: 60vh;
+  overflow-y: auto;
+  line-height: 1.55;
+  z-index: 90;
+}
+.restchoice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.restchoice > :first-child {
+  flex: 1 1 200px;
+}
+.restask .restchoice small {
+  display: block;
+}
+.restchoice .btn {
+  flex: none;
+}
 .toast.storage-error .btn {
   flex: none;
 }

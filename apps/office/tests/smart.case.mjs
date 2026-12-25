@@ -39,12 +39,12 @@ test('scope: squad, crew and no data leak', () => {
 
 test('pace: encourages when idle near reset', () => {
   const r = planPace([{ period: 'week', fresh: true, projected: 10, reset: now + DAY }], now)
-  assert.deepEqual(r, { points: 8, period: 'week', daily: 78, days: 1 })
+  assert.deepEqual(r, { points: 8, period: 'week', daily: 85, days: 1 })
 })
 
 test('pace: slows down when spent fast', () => {
   const r = planPace([{ period: 'week', fresh: true, projected: 70, reset: now + 6 * DAY }], now)
-  assert.deepEqual(r, { points: -8, period: 'week', daily: 3, days: 6 })
+  assert.deepEqual(r, { points: -8, period: 'week', daily: 4.17, days: 6 })
 })
 
 test('pace: a tight other window blocks positive bonus', () => {
@@ -94,8 +94,7 @@ test('Neon review: an unused renewing week is not masked by a healthy monthly pl
     const x = planPace(a, now)
     assert.ok(x.points > 0)
     assert.equal(x.period, 'week')
-    assert.equal(planPace([...a, { ...near, period: 'h5', projected: 85, reset: now + 36e5 }], now).points, 0)
+    assert.equal(planPace([...a, { ...near, period: 'h5', projected: 93, reset: now + 36e5 }], now).points, 0)
   }
-  assert.equal(planPace([near], now, 80).daily, 10)
   assert.equal(planPace([{ ...near, reset: now + DAY * 7 + 36e5 }], now).period, 'week')
 })

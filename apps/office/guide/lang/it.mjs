@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Capacità residua",
-      "Quando ClaWus fornisce dati, si considerano la finestra valida più stretta e le chiamate in corso. La quota riservata nel flusso di lavoro è la parte che le nuove chiamate non possono usare. Gli account molto usati hanno una priorità più bassa."
+      "Quando ClaWus fornisce dati, si considerano la finestra valida più stretta e le chiamate in corso. Un abbonamento va in pausa solo se è esaurito o se lo decidi tu. Quando resta meno del 5%, l'ufficio te lo chiede. Continua a lavorare finché non rispondi e puoi cambiare la risposta nei limiti. Gli account molto usati hanno una priorità più bassa."
     ],
     [
       "Se la misurazione non arriva",

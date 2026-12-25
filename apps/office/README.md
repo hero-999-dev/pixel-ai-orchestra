@@ -45,7 +45,7 @@ Bir çalışana tıkla. Solda ayarlar, sağda o çalışanın istekleri, görevl
 
 ## İş akışı ve kontrol
 
-Kotalar yeterliyken boş bir aylık hesaba verilen ek öncelik azalır. Böylece iş kolunun konusu ve bağımsız kontrol için modelin becerisi daha fazla önem taşır. Korunan kota, devam eden işlemler, bağlantı durumu ve ücretli API kuralları geçerliliğini korur. Kıyaslama, proje geçmişinden öğrenme ve yenilemeye göre dağıtma ayrı ayrı kapatılabilir.
+Kotalar yeterliyken boş bir aylık hesaba verilen ek öncelik azalır. Böylece iş kolunun konusu ve bağımsız kontrol için modelin becerisi daha fazla önem taşır. Mola kararların, devam eden işlemler, bağlantı durumu ve ücretli API kuralları geçerliliğini korur. Kıyaslama, proje geçmişinden öğrenme ve yenilemeye göre dağıtma ayrı ayrı kapatılabilir.
 
 Aynı model birden fazla hesapta açıkken masada hesap adı görünür. Mola etiketinde **Opus C** Claude Code, **Opus G** Google, **Opus Cu** Cursor anlamına gelir. Abonelikler arasında devir yapılabilir. Aynı modelin farklı hesapları ve düşünme seviyeleri bağımsız oy oluşturmaz. Son denetçi teslimin yazarından farklı bir modeldir. Mümkün olduğunda iş kollarını yazmamış bir model tercih edilir.
 

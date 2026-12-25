@@ -35,7 +35,6 @@ for (const [modeIndex, kind] of modes.entries()) {
       const c = opts(now),
         active = new Set(stations.map((a) => a.pool))
       const mix = i % 16
-      const reserve = [5, 12, 25, 35][i % 4]
       const settings = {
         ...rules,
         strict: true,
@@ -46,7 +45,6 @@ for (const [modeIndex, kind] of modes.entries()) {
         reviewAll: i % 7 === 0,
         reviewPlan: i % 9 === 1,
         maxCalls: i % 10 === 1 ? 6 : 36,
-        reserve,
         benchmarks: i % 3 !== 0,
       }
       const p = {
@@ -62,7 +60,7 @@ for (const [modeIndex, kind] of modes.entries()) {
         if (!c.connections[pool]) throw Error('Missing fixture connection ' + pool)
         c.connections[pool].ready = mix !== 0 && (mix === 1 || random() > 0.1)
         const windows = ['h5', 'week', 'month'].map((period, n) => {
-          const used = mix === 1 ? 2 : mix === 2 ? 100 - reserve : Math.round(random() * 1000) / 10
+          const used = mix === 1 ? 2 : mix === 2 ? 100 : Math.round(random() * 1000) / 10
           const hours = [5, 168, 720][n]
           const reset =
             now + (mix > 2 && random() < 0.05 ? -HOUR : Math.max(1, Math.floor(random() * hours + 1)) * HOUR)
@@ -83,7 +81,7 @@ for (const [modeIndex, kind] of modes.entries()) {
       assert.equal(JSON.stringify([p, stations, c]), saved, point + ' changed source state')
       assert.equal(f.used, f.steps.length, point)
       assert.ok(f.used <= f.ceiling && f.ceiling <= settings.maxCalls, point)
-      if (!mix || mix === 2) assert.equal(f.used, 0, point + ' all sources unavailable or at reserve')
+      if (!mix || mix === 2) assert.equal(f.used, 0, point + ' all sources unavailable or used up')
       const occupied = new Map(),
         votes = new Set()
       let author
@@ -98,7 +96,7 @@ for (const [modeIndex, kind] of modes.entries()) {
           stats.checks++
           assert.ok(window.reset > now, point + ' expired')
           occupied.set(window, (occupied.get(window) || 0) + 1)
-          assert.ok(window.used + occupied.get(window) + reserve <= 100 + 1e-8, point + ' reserve')
+          assert.ok(window.used < 100, point + ' used up')
         }
         const identity = contributorIdentity(a)
         if (step.stage === 'vote') {
@@ -135,22 +133,22 @@ for (const [modeIndex, kind] of modes.entries()) {
   })
 }
 
-test('a shared 25% weekly reserve blocks both Codex seats, including the selected manager', async () => {
+test('a used-up week blocks both Codex seats, including the selected manager', async () => {
   const people = ['astra', 'sol', 'opus', 'vibeGlm', 'neon'].map(agent)
   const project = {
-    id: 'reserve',
+    id: 'week',
     dir: true,
     boss: 'astra',
     smart: true,
     direct: false,
-    rules: { ...rules, strict: true, autoHandoff: true, apiRouting: 'off', reserve: 25 },
+    rules: { ...rules, strict: true, autoHandoff: true, apiRouting: 'off' },
   }
-  for (const used of [73, 74, 74.001, 75, 92]) {
+  for (const used of [73, 92, 99.9, 100]) {
     for (const alternative of [true, false]) {
       const c = opts(now)
       c.snapshot = { schema: 1, at: now, providers: {} }
       for (const pool of ['codex', 'claude', 'mistral', 'google']) {
-        const points = pool === 'codex' ? used : alternative ? 2 : 75
+        const points = pool === 'codex' ? used : alternative ? 2 : 100
         c.snapshot.providers[pool] = {
           status: 'ok',
           windows: [
@@ -161,16 +159,16 @@ test('a shared 25% weekly reserve blocks both Codex seats, including the selecte
       }
       const f = await forecast(project, people, c, { scope: { kind: 'pair', code: true }, code: true }, now)
       const count = f.steps.filter((step) => step.pool === 'codex').length
-      assert.equal(count, used > 74 ? 0 : alternative || used === 74 ? 1 : 2)
+      assert.equal(count, used === 100 ? 0 : alternative ? 1 : 2)
       if (alternative) {
         assert.equal(f.status, 'ready')
         assert.deepEqual(
           f.steps.map((step) => step.stage),
           ['final', 'quality'],
         )
-      } else if (used >= 74) {
+      } else if (used === 100) {
         assert.equal(f.status, 'waiting')
-        assert.equal(f.used, used === 74 ? 1 : 0)
+        assert.equal(f.used, 0)
       }
       assert.equal(c.book.calls.length, 0)
     }
@@ -186,15 +184,15 @@ test('hosted accounts use only their actual subscription windows, including mana
     boss: 'grok',
     smart: true,
     direct: false,
-    rules: { ...rules, strict: true, autoHandoff: true, apiRouting: 'off', reserve: 25 },
+    rules: { ...rules, strict: true, autoHandoff: true, apiRouting: 'off' },
   }
   const row = (used) => ({
     status: 'ok',
     windows: [windowOf(used, { period: 'month', observed: now - 1000, reset: now + 24 * HOUR })],
   })
   for (const managed of [true, false]) {
-    for (const cursor of [5, 74, 75, 99]) {
-      for (const mistral of [5, 74, 75, 99]) {
+    for (const cursor of [5, 75, 99, 100]) {
+      for (const mistral of [5, 75, 99, 100]) {
         const c = opts(now)
         const providers = {
           mistral: row(mistral),
@@ -214,8 +212,8 @@ test('hosted accounts use only their actual subscription windows, including mana
           if (step.id === 'grok') assert.equal(step.pool, 'cursor')
           if (step.id === 'vibeGlm') assert.equal(step.pool, 'mistral')
         }
-        assert.ok(calls('mistral') <= Math.max(0, 75 - mistral))
-        assert.ok(calls('cursor') <= (managed ? 0 : Math.max(0, 75 - cursor)))
+        if (mistral === 100) assert.equal(calls('mistral'), 0)
+        if (managed || cursor === 100) assert.equal(calls('cursor'), 0)
         assert.equal(f.status, 'ready')
         assert.equal(c.book.calls.length, 0)
       }

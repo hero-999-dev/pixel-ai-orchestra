@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Capacidad restante",
-      "Cuando ClaWus aporta datos, se tienen en cuenta la ventana aplicable más ajustada y las llamadas en curso. La cuota reservada del flujo de trabajo es la parte que las llamadas nuevas no pueden usar. Las cuentas con mucho uso tienen menos prioridad."
+      "Cuando ClaWus aporta datos, se tienen en cuenta la ventana aplicable más ajustada y las llamadas en curso. Una suscripción solo descansa si se agota o si tú lo decides. Cuando queda menos del 5 %, la oficina te pregunta. Sigue trabajando hasta que respondas y puedes cambiar la respuesta en los límites. Las cuentas con mucho uso tienen menos prioridad."
     ],
     [
       "Si no llegan lecturas",

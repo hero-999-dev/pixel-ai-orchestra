@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Verbleibender Anteil",
-      "Liefert ClaWus Daten, zählen das knappste geltende Zeitfenster und die laufenden Aufrufe. Das geschützte Kontingent im Ablauf ist der Anteil, den neue Aufrufe nicht nutzen dürfen. Stark genutzte Konten bekommen weniger Vorrang."
+      "Liefert ClaWus Daten, zählen das knappste geltende Zeitfenster und die laufenden Aufrufe. Ein Abo macht nur Pause, wenn es aufgebraucht ist oder du es so entscheidest. Fällt der Rest unter 5 %, fragt das Büro dich. Bis zu deiner Antwort wird weitergearbeitet, und unter Limits lässt sie sich ändern. Stark genutzte Konten bekommen weniger Vorrang."
     ],
     [
       "Wenn ein Messwert fehlt",

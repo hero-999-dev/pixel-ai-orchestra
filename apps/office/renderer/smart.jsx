@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { tx, intl, countLabel, percent } from '../lib/i18n.mjs'
 import { planPace } from '../lib/pace.mjs'
+import { REST_BELOW } from '../lib/rest.mjs'
 import { providers, periods, titles } from '../lib/catalog.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
 import { duration } from '../lib/console.mjs'
@@ -531,7 +532,7 @@ function PaceTable() {
       if (seen.has(k)) continue
       seen.add(k)
       const usable = w.fresh && Number.isFinite(w.projected)
-      const pace = p.rules.pacing ? planPace([w], now, p.rules.reserve) : null
+      const pace = p.rules.pacing ? planPace([w], now) : null
       rows.push({ k, pool: a.pool, w, usable, pace })
     }
   }
@@ -545,13 +546,13 @@ function PaceTable() {
             {tx('Yenileme takvimi')}
           </b>
           <span>
-            {tx('Korunan kota')} · {percent(p.rules.reserve)}
+            {tx('Mola sınırı')} · {percent(REST_BELOW)}
           </span>
         </div>
         <p>
           {p.rules.pacing
             ? tx(
-                'Günlük pay, rezerv çıkarıldıktan sonra yenilemeye kalan sürede kullanılabilecek ortalama yüzde puandır. Bir günden az kaldığında kullanılabilir payın tamamı gösterilir.',
+                'Günlük pay, son %5 ayrıldıktan sonra yenilemeye kalan sürede kullanılabilecek ortalama yüzde puandır. Bir günden az kaldığında kullanılabilir payın tamamı gösterilir.',
               )
             : tx('Yenilemeye göre model seçimi kapalı.')}
         </p>
@@ -577,8 +578,8 @@ function PaceTable() {
             </span>
             <Progress
               pct={usable ? w.projected : 0}
-              base={100 - p.rules.reserve}
-              color={w.projected >= 100 - p.rules.reserve ? 'var(--warning)' : 'var(--mint)'}
+              base={100 - REST_BELOW}
+              color={w.projected > 100 - REST_BELOW ? 'var(--warning)' : 'var(--mint)'}
             />
           </div>
           <div>

@@ -76,7 +76,7 @@ test('real quota rejection hands off, preserving prior answers, then lets the or
 test('a job never contacts a known exhausted seat. A fresh worker gets handoff context', async (t) => {
   const actors = []
   const c = office(t, {
-    snapshot: snap('google', windowOf(96)),
+    snapshot: snap('google', windowOf(100)),
     turn: async (r) => {
       actors.push(r.agent.id)
       return fixture(r)

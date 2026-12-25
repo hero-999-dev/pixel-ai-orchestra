@@ -1434,12 +1434,18 @@ function Delivery({ close }) {
   )
 }
 function Resting({ close }) {
-  const { s, p, j, now, choose } = useOffice()
+  const { s, p, j, now, choose, act } = useOffice()
   const demo = s.cliWork ? s.cliWork.mode === 'demo' : rehearsing(j)
   const rows = (j && !['review', 'done', 'cancelled'].includes(j.status) ? j.team : s.roster)
     .filter((a) => a.enabled && activity(s, p, j, a, now).state === 'sleep')
     .map((a) => ({ a, q: (demo ? s.simulated : s.limits)[a.id] }))
     .sort((l, r) => l.q.until - r.q.until)
+  // Several models share one account, so its button appears once.
+  const wakes = new Map()
+  for (const { a, q } of rows)
+    for (const w of q.windows)
+      if (w.low && w.answer === 'rest')
+        wakes.set(w.key, [providers[a.pool].name, periods[w.period], w.scope === 'all' ? '' : w.scope].filter(Boolean).join(' · '))
   return (
     <Modal
       title={tx('Moladaki ekip')}
@@ -1457,12 +1463,23 @@ function Resting({ close }) {
           )}
         </p>
       )}
+      {[...wakes].map(([key, window]) => (
+        <button
+          type="button"
+          key={key}
+          className="btn"
+          onClick={() => act('rest', { key, answer: 'use' })}
+        >
+          <Play size={14} />
+          {say('Uyandır · {window}', { window })}
+        </button>
+      ))}
       {rows.map(({ a, q }) => {
         const windows = q.windows.filter(
-          (w) => w.reset === q.until && w.projected >= 100 - p.rules.reserve - (w.reserveUnits ?? 1),
+          (w) => w.low && (w.answer === 'rest' || (w.used >= 100 && w.answer !== 'use')),
         )
         return (
-          <button type="button" key={a.id} className="rest-card" onClick={() => choose(a.id)}>
+          <button key={a.id} type="button" className="rest-card" onClick={() => choose(a.id)}>
             <Avatar a={a} size={34} />
             <div>
               <b>{displayModel(a)}</b>

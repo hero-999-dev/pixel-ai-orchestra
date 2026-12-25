@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Pozostała część limitu",
-      "Gdy ClaWus dostarcza dane, liczą się najciaśniejsze obowiązujące okno i trwające wywołania. Chroniony limit w przebiegu pracy to część niedostępna dla nowych wywołań. Mocno obciążone konta mają niższy priorytet."
+      "Gdy ClaWus dostarcza dane, liczą się najciaśniejsze obowiązujące okno i trwające wywołania. Subskrypcja robi przerwę tylko wtedy, gdy się wyczerpie albo gdy tak zdecydujesz. Gdy zostaje mniej niż 5%, biuro pyta ciebie. Do odpowiedzi praca trwa, a decyzję można zmienić w limitach. Mocno obciążone konta mają niższy priorytet."
     ],
     [
       "Gdy brakuje odczytu",

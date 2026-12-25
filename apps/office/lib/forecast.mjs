@@ -155,7 +155,6 @@ export async function forecast(project, team, source, options = {}, now = Date.n
         enabled
           .filter((a) => (rules.autoHandoff || a.id === project.boss) && (!photos || supportedImage(a)))
           .map((a) => before.get(a.id)),
-        rules.reserve,
       ),
     })
     // Exercise the post-approval path without recording a real approval.

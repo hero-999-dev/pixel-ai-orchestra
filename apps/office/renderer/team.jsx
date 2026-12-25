@@ -27,6 +27,7 @@ import {
   ChevronDown,
   Settings,
   UsersRound,
+  X,
 } from 'lucide-react'
 import {
   titles,
@@ -740,15 +741,10 @@ export function Rules({ close }) {
           ['parallel', tx('Eşzamanlı iş'), 1, 5],
           ['rounds', tx('Eleştiri turu'), 1, 3],
           ['reviewers', next.reviewAll ? tx('Bağımsız oy') : tx('İnceleyen ve oy'), 1, 4],
-          ['reserve', tx('Korunan kota (%)'), 0, 80],
           ['maxCalls', tx('Çağrı tavanı'), 2, 96],
         ]
           .filter(([k]) =>
-            p.smart
-              ? k !== 'rounds'
-              : !p.direct && next.pair
-                ? k === 'reserve'
-                : !p.direct || ['reserve', 'maxCalls'].includes(k),
+            p.smart ? k !== 'rounds' : p.direct ? k === 'maxCalls' : !next.pair,
           )
           .map(([k, label, min, max]) => (
             <Field
@@ -1026,7 +1022,93 @@ const sourceLabels = labels({
   ledger: 'API bütçesi',
   manual: 'Elle',
 })
-export function QuotaRows({ q }) {
+// docs/karar-PAO-65A.md: the answer for a window under 5%, open to change until it renews.
+export function RestChoice({ w, ready }) {
+  const { act } = useOffice()
+  return (
+    <div className="restchoice">
+      <small>
+        {w.answer === 'rest'
+          ? tx('Yenilenene kadar molada')
+          : w.answer === 'use'
+            ? tx('Yenilenene kadar kullanılacak')
+            : w.used >= 100
+              ? tx('Kota bitti, yenilenene kadar molada')
+              : ready
+                ? tx('Kararını bekliyor, şimdilik çalışıyor')
+                : tx('Henüz karar verilmedi')}
+      </small>
+      <RestButtons id={w.key} answer={w.answer} act={act} />
+    </div>
+  )
+}
+function RestButtons({ id, answer, act }) {
+  return (
+    <>
+      <button
+        type="button"
+        className="btn"
+        disabled={answer === 'rest'}
+        onClick={() => act('rest', { key: id, answer: 'rest' })}
+      >
+        <Moon size={14} />
+        {tx('Molaya al')}
+      </button>
+      <button
+        type="button"
+        className="btn"
+        disabled={answer === 'use'}
+        onClick={() => act('rest', { key: id, answer: 'use' })}
+      >
+        {tx('Kullanmaya devam et')}
+      </button>
+    </>
+  )
+}
+// Closed cards stay closed until that window is no longer asked about.
+const closedAsks = new Set()
+export function RestAsk() {
+  const { s, act } = useOffice()
+  const [, redraw] = useState(0)
+  const all = s.asks || []
+  for (const key of closedAsks) if (!all.some((x) => x.key === key)) closedAsks.delete(key)
+  const asks = all.filter((x) => !closedAsks.has(x.key))
+  if (!asks.length) return null
+  const close = () => {
+    for (const x of asks) closedAsks.add(x.key)
+    redraw((n) => n + 1)
+  }
+  return (
+    <div className="toast restask" role="alert">
+      <div className="row split">
+        <b>{tx('Kota %5’in altına indi. Molaya alalım mı?')}</b>
+        <Icon title={tx('Kapat')} onClick={close}>
+          <X size={16} />
+        </Icon>
+      </div>
+      {asks.map((x) => (
+        <div key={x.key} className="restchoice">
+          <span>
+            <b>{providers[x.pool]?.name}</b>
+            <small>
+              {[
+                periods[x.period],
+                x.scope === 'all' ? '' : x.scope,
+                say('{value} kaldı', { value: percent(Math.floor(x.left * 10) / 10, 1) }),
+                x.reset ? tx('Yenileme') + ' ' + dateTime(x.reset) : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
+          </span>
+          <RestButtons id={x.key} answer="" act={act} />
+        </div>
+      ))}
+      <small>{tx('Yanıt verene kadar çalışmaya devam eder.')}</small>
+    </div>
+  )
+}
+export function QuotaRows({ q, decide }) {
   return (
     <div>
       {q.windows.map((w, i) => {
@@ -1071,6 +1153,7 @@ export function QuotaRows({ q }) {
                   w.money.currency}
               {w.reset ? tx(' · Yenilenme ') + dateTime(w.reset) : ''}
             </small>
+            {decide && w.low && <RestChoice w={w} ready={q.ready} />}
           </div>
         )
       })}
@@ -1322,7 +1405,7 @@ export function Limits({ pool, close }) {
                 </div>
               )}
               {groups.length ? (
-                <QuotaRows q={{ windows: groups }} />
+                <QuotaRows q={{ windows: groups, ready: agents.some((a) => s.limits[a.id]?.ready) }} decide />
               ) : (
                 <div className="blanknote">
                   <Gauge size={21} />

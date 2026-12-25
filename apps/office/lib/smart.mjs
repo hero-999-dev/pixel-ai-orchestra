@@ -3,6 +3,7 @@ import { estimateCalls, normalizeRules, distinctModels } from './catalog.mjs'
 import { taskDomain } from './benchmarks.mjs'
 import { tx } from './i18n.mjs'
 import { nextStep } from './next-step.mjs'
+import { REST_BELOW } from './rest.mjs'
 
 // A draft never has to leave the chat to get a forecast. Discard arbitrary strings
 // before using its hints. Live work is classified again in the trusted process.
@@ -248,28 +249,31 @@ export const stepReasons = Object.freeze({
   quota: 'Uygun hesapların kotası dolu',
   unmeasured: 'Güncel ölçüm yok',
   no_calls: 'Çağrı tavanı yetmiyor',
-  reserve: 'Kota yedeğe yakın',
+  reserve: 'Kotanın %5’inden azı kaldı',
   budget: 'Token bütçesi yetmiyor',
 })
 export const stepName = (step) => (Object.hasOwn(stepLabels, step) ? tx(stepLabels[step]) : '')
 export const stepReasonName = (reason) => (Object.hasOwn(stepReasons, reason) ? tx(stepReasons[reason]) : '')
 
-// A measured ready account within this many points above the reserve is low.
-export const LOW_MARGIN = 10
 const ledgerMeasured = (q) =>
   Array.isArray(q.windows) && q.windows.some((w) => w?.source === 'ledger' && w.fresh === true)
 // Summary of the accounts that could take the first call. None ready is
 // blocked, unless at least one waits only for a strict reading (unknown).
-// No measured ready account is unknown. Every measured one at or below
-// reserve + LOW_MARGIN is low. A paid API measured by the ledger counts.
-export function quotaSummary(statuses, reserve = 12) {
+// No measured ready account is unknown. Every measured one under REST_BELOW is
+// low, unless the owner chose to keep using it. A paid API measured by the ledger counts.
+export function quotaSummary(statuses) {
   const list = (Array.isArray(statuses) ? statuses : []).filter((q) => q && typeof q === 'object')
   const ready = list.filter((q) => q.ready === true)
   if (!ready.length) return list.some((q) => q.unmeasured === true) ? 'unknown' : 'blocked'
   const measured = ready.filter((q) => (q.known === true || ledgerMeasured(q)) && Number.isFinite(q.rest))
   if (!measured.length) return 'unknown'
-  const floor = Number.isFinite(reserve) ? reserve : 12
-  return measured.every((q) => q.rest <= floor + LOW_MARGIN) ? 'low' : 'ok'
+  // The measured share decides, as in the question itself. Estimates and this
+  // office's own call limits do not count; only a paid budget goes by `rest`.
+  const low = (q) =>
+    !Array.isArray(q.windows) || ledgerMeasured(q)
+      ? q.rest < REST_BELOW
+      : q.windows.some((w) => w?.low === true && w.answer !== 'use')
+  return measured.every(low) ? 'low' : 'ok'
 }
 
 // The owner's explicit choices recorded on a smart plan. Shared by the preview

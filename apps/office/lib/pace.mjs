@@ -1,4 +1,5 @@
 // Preference only: real limits are enforced elsewhere.
+import { REST_BELOW } from './rest.mjs'
 const HOUR = 36e5
 const DAY = 24 * HOUR
 const LEN = { week: 7 * DAY, month: 31 * DAY }
@@ -17,9 +18,9 @@ function valid(w, now, len) {
   )
 }
 
-export function planPace(windows, now, reserve = 12) {
+export function planPace(windows, now) {
   if (!Array.isArray(windows) || !Number.isFinite(now)) return neutral()
-  const budget = 100 - (Number.isFinite(reserve) ? clamp(reserve, 0, 80) : 12)
+  const budget = 100 - REST_BELOW
   let best = null
   // A near-empty shorter or overlapping scope takes precedence over an expiring surplus.
   let tight = false

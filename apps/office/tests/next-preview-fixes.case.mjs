@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { office, opts, agent, snap, windowOf } from './helpers.mjs'
-import { previewStep, quotaSummary, localScope, LOW_MARGIN } from '../lib/smart.mjs'
+import { previewStep, quotaSummary, localScope } from '../lib/smart.mjs'
 import { statusOf } from '../lib/capacity.mjs'
 import { costBound } from '../lib/capacity.mjs'
 
@@ -43,7 +43,7 @@ test('statusOf marks a strict missing reading without changing the ready decisio
   const both = statusOf(agent('opus'), paused)
   assert.equal(both.ready, false)
   assert.equal(both.unmeasured, false)
-  const full = statusOf(agent('opus'), { ...base, snapshot: snap('claude', windowOf(95)) })
+  const full = statusOf(agent('opus'), { ...base, snapshot: snap('claude', windowOf(100)) })
   assert.equal(full.ready, false)
   assert.equal(full.unmeasured, false)
 })
@@ -73,23 +73,20 @@ test('Strict forecast without any reading waits as unmeasured', async (t) => {
 })
 
 // 2. "low" is reachable.
-test('Quota summary low uses reserve plus the named margin', () => {
-  assert.equal(LOW_MARGIN, 10)
-  const one = (rest, reserve) => quotaSummary([{ ready: true, known: true, rest }], reserve)
-  assert.equal(one(22, 12), 'low')
-  assert.equal(one(23, 12), 'ok')
-  assert.equal(one(22), 'low')
-  assert.equal(one(23), 'ok')
-  assert.equal(one(10, 0), 'low')
-  assert.equal(one(11, 0), 'ok')
-  assert.equal(one(22, NaN), 'low')
-  assert.equal(one(23, NaN), 'ok')
-  assert.equal(one(22, null), 'low')
-  assert.equal(one(23, null), 'ok')
+test('Quota summary is low only under 5%, and not once the owner chose to go on', () => {
+  const one = (rest, answer = '') => quotaSummary([{ ready: true, known: true, rest, windows: [{ low: rest < 5, answer }] }])
+  assert.equal(one(4.9), 'low')
+  assert.equal(one(5), 'ok')
+  assert.equal(one(2, 'use'), 'ok')
+  // Calls in flight and local call limits lower `rest`, not the measured share.
+  const q = (...windows) => quotaSummary([{ ready: true, known: true, rest: 3, windows }])
+  assert.equal(q({ low: false, answer: '' }), 'ok')
+  // One accepted window does not hide another that is still open.
+  assert.equal(q({ low: true, answer: 'use' }, { low: true, answer: '' }), 'low')
 })
 
 test('Forecast reaches low through real statusOf windows', async (t) => {
-  const expected = { 87: reserveAsk, 80: reserveAsk, 70: produce }
+  const expected = { 98: reserveAsk, 95: produce, 87: produce }
   for (const [used, next] of Object.entries(expected)) {
     const { c, calls } = noTurn(t, { snapshot: snap('claude', windowOf(Number(used))) })
     c.updateProject({
@@ -97,7 +94,7 @@ test('Forecast reaches low through real statusOf windows', async (t) => {
       mode: 'live',
       members: ['opus', 'fable'],
       boss: 'opus',
-      rules: { apiRouting: 'off', reserve: 12 },
+      rules: { apiRouting: 'off' },
     })
     const f = await c.dispatch('forecast')
     assert.equal(f.eligible, 2, used)
@@ -115,7 +112,7 @@ test('Quota summary counts a fresh ledger window as measured', () => {
     windows: [{ period: 'month', scope: 'all', source: 'ledger', fresh }],
   })
   assert.equal(quotaSummary([api(90)]), 'ok')
-  assert.equal(quotaSummary([api(16)]), 'low')
+  assert.equal(quotaSummary([api(4)]), 'low')
   assert.equal(quotaSummary([api(90, false)]), 'unknown')
   assert.equal(quotaSummary([{ ...api(90), windows: [{ source: 'local', fresh: true }] }]), 'unknown')
 })
@@ -125,8 +122,8 @@ test('Forecast rates a ready paid API by its budget share without spending', asy
   const amount = costBound(pricing)
   for (const [budget, next] of [
     [10, produce],
-    // amount / budget ≈ 84 %, so 16 % is left and the call still fits.
-    [Math.ceil((amount / 0.84) * 1e6) / 1e6, reserveAsk],
+    // amount / budget ≈ 97 %, so 3 % is left and the call still fits.
+    [Math.ceil((amount / 0.97) * 1e6) / 1e6, reserveAsk],
   ]) {
     const { c, calls } = noTurn(t)
     // Smart mode needs a team; both paid APIs share the same budget share.
@@ -148,14 +145,14 @@ test('Forecast rates a ready paid API by its budget share without spending', asy
 // 4. Only accounts that can take the first step.
 test('Forecast summary covers image capable accounts and only the manager without handoff', async (t) => {
   const run = async (rules, photos) => {
-    const claude = snap('claude', windowOf(87))
+    const claude = snap('claude', windowOf(97))
     const { c } = noTurn(t, {
       snapshot: { ...claude, providers: { ...claude.providers, ...snap('google', windowOf(10)).providers } },
     })
     c.updateProject({ smart: true, mode: 'live', members: ['neon', 'opus'], boss: 'opus', rules: { apiRouting: 'off', ...rules } })
     return (await c.dispatch('forecast', { photos })).next
   }
-  // Neon has room but no image support; Opus is near its reserve.
+  // Neon has room but no image support; Opus has less than 5% left.
   assert.deepEqual(await run({}, 0), produce)
   assert.deepEqual(await run({}, 1), reserveAsk)
   // Without handoff only the manager (Opus) counts.
@@ -225,10 +222,10 @@ test('Quota summary ignores malformed entries and unmeasured ready accounts', ()
     'ready',
     { ready: false, known: true, rest: 90 },
     { ready: true, known: false, rest: 43 },
-    { ready: true, known: true, rest: 15 },
+    { ready: true, known: true, rest: 3 },
   ]
-  assert.equal(quotaSummary(list, 12), 'low')
-  assert.equal(quotaSummary([...list, { ready: true, known: true, rest: 60 }], 12), 'ok')
+  assert.equal(quotaSummary(list), 'low')
+  assert.equal(quotaSummary([...list, { ready: true, known: true, rest: 60 }]), 'ok')
   assert.equal(quotaSummary([null, 'x', 3]), 'blocked')
   assert.equal(quotaSummary([{ ready: true, known: true, rest: NaN }, { ready: true, known: false, rest: 90 }]), 'unknown')
 })

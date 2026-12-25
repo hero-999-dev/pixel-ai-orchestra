@@ -125,7 +125,7 @@ test('Manual modes and direct CLI ignore smart hints, preview has no text', asyn
   const pair = await finish(c, c.newRun({ request: tasks.crew }))
   assert.ok(!pair.smart && pair.rules.pair && pair.used === 2)
 })
-test('Calendar bias never bypasses a reserve, a direct choice or a disabled policy', () => {
+test('Calendar bias never bypasses a used-up quota, a direct choice or a disabled policy', () => {
   const now = 1800000000000
   const person = agent('astra')
   const job = {
@@ -138,7 +138,7 @@ test('Calendar bias never bypasses a reserve, a direct choice or a disabled poli
   }
   const ctx = {
     ...opts(now),
-    snapshot: snap('codex', windowOf(88, { period: 'week', reset: now + 86400000, observed: now })),
+    snapshot: snap('codex', windowOf(100, { period: 'week', reset: now + 86400000, observed: now })),
   }
   assert.equal(rank(ctx, job, { stage: 'branch' })[0].q.ready, false)
   ctx.snapshot = snap('codex', windowOf(12, { period: 'week', reset: now + 86400000, observed: now }))

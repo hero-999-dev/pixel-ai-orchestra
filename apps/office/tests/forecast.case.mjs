@@ -133,7 +133,7 @@ test('an image handoff, a measured-only policy and a call ceiling have distinct 
 })
 test('a full quota shows its actual reset, a fallback starts immediately on another plan', async (t) => {
   const reset = Date.now() + 3 * 3600000
-  const c = office(t, { snapshot: snap('codex', windowOf(90, { reset })) })
+  const c = office(t, { snapshot: snap('codex', windowOf(100, { reset })) })
   c.updateProject({ members: ['sol', 'astra'], boss: 'astra', direct: true })
   const wait = await c.dispatch('forecast')
   assert.equal(wait.status, 'waiting')

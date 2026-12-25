@@ -229,15 +229,25 @@ function showWindow() {
   shell.show()
   shell.focus()
 }
+const silent = () =>
+  smoke || isolated || ending || !shell || shell.isDestroyed() || !Notification.isSupported()
+const attention = () => ({
+  enabled: office.general.notifications !== false,
+  // Windows keeps a minimized window active, so isFocused() alone stays true.
+  focused: shell.isFocused() && !shell.isMinimized(),
+})
 function settled(j, project) {
-  if (smoke || isolated || ending || !shell || shell.isDestroyed() || !Notification.isSupported()) return
-  const notice = lib.noticeFor(j, {
-    enabled: office.general.notifications !== false,
-    // Windows keeps a minimized window active, so isFocused() alone stays true.
-    focused: shell.isFocused() && !shell.isMinimized(),
-    project,
-  })
-  if (!notice) return
+  if (silent()) return
+  const notice = lib.noticeFor(j, { ...attention(), project })
+  if (notice) post(notice)
+}
+// docs/karar-PAO-65A.md: a subscription fell under 5% and the office needs an answer.
+function asked(asks) {
+  if (silent()) return
+  const notice = lib.restNotice(asks, attention())
+  if (notice) post(notice)
+}
+function post(notice) {
   const n = new Notification({ title: notice.title, body: notice.body, icon: path.join(__dirname, 'office.png') })
   // Without a reference the click handler is collected together with the object.
   notices.add(n)
@@ -246,7 +256,7 @@ function settled(j, project) {
     notices.delete(n)
     if (ending) return
     showWindow()
-    if (!shell.isDestroyed()) shell.webContents.send('office:reveal', { project: notice.project, job: notice.job })
+    if (notice.job && !shell.isDestroyed()) shell.webContents.send('office:reveal', { project: notice.project, job: notice.job })
   })
   n.on('failed', () => notices.delete(n))
   n.show()
@@ -547,6 +557,7 @@ async function start() {
     secure,
     changed: change,
     settled,
+    asked,
     speech: speechFile,
     signal: controller.signal,
     folder: smoke ? path.join(profile, 'probe') : isolated ? null : appFolder,

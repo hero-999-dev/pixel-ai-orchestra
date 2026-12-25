@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Saldo restante",
-      "Quando o ClaWus fornece dados, são consideradas a janela válida mais apertada e as chamadas em andamento. A cota reservada no fluxo de trabalho é a parcela que novas chamadas não podem usar. As contas muito usadas têm menos prioridade."
+      "Quando o ClaWus fornece dados, são consideradas a janela válida mais apertada e as chamadas em andamento. Uma assinatura só entra em descanso se acabar ou se você decidir. Quando resta menos de 5%, o escritório pergunta a você. O trabalho continua até a resposta, que pode ser mudada nos limites. As contas muito usadas têm menos prioridade."
     ],
     [
       "Se não chegam medições",
