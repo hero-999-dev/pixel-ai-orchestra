@@ -1,11 +1,13 @@
 import { tx, isEnglish, countLabel } from '../lib/i18n.mjs'
 import { testHeld, testWarning } from '../lib/decide.mjs'
+import { STEER_CHARS, STEER_MAX, canTake, jobTitle, missed, noSpare, stepTitle } from '../lib/steer.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
 import { taskDomain } from '../lib/benchmarks.mjs'
 import { localScope, decide, kindName, reasonName } from '../lib/smart.mjs'
 import { selectedNotes } from '../lib/memory.mjs'
 import { DeliveryRating, NoteHint, useDecision } from './smart.jsx'
 import { qualityVerdict, qualityLabel } from '../lib/quality.mjs'
+import { intl } from '../lib/i18n.mjs'
 import React, { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import {
   ChartColumnIncreasing,
@@ -42,7 +44,7 @@ import {
   Vote,
   X,
 } from 'lucide-react'
-import { titles, supportedImage, caps, distinctModels } from '../lib/catalog.mjs'
+import { supportedImage, caps, distinctModels } from '../lib/catalog.mjs'
 import {
   useOffice,
   Avatar,
@@ -157,7 +159,7 @@ function Welcome({ a, send, write, working }) {
     </div>
   )
 }
-function Message({ m, prior }) {
+export function Message({ m, prior }) {
   const { s, j: current, open, choose } = useOffice()
   const j = prior ? { ...current, ...prior } : current
   const actor = (id) => j.team.find((a) => a.id === id) || s.roster.find((a) => a.id === id)
@@ -184,6 +186,15 @@ function Message({ m, prior }) {
         <time>
           {tx('Sen · ')}
           {shortTime(m.at)}
+        </time>
+      </div>
+    )
+  if (m.type === 'steer')
+    return (
+      <div className="mine steer">
+        <div className="bubble">{m.text}</div>
+        <time>
+          {tx('Çalışırken eklenen talimat')} · {steerState(j, m.steer)} · {shortTime(m.at)}
         </time>
       </div>
     )
@@ -229,7 +240,7 @@ function Message({ m, prior }) {
               <b title={displayModel(actor(m.to))}>{displayModel(actor(m.to), { compact: true })}</b>
             </>
           )}
-          <span>{titles[m.stage]}</span>
+          <span>{stepTitle(m)}</span>
           <time>{shortTime(m.at)}</time>
         </button>
         <CopyText label={tx('Yanıtı kopyala')} text={m.text} />
@@ -292,9 +303,84 @@ function Thumb({ f, job }) {
     <Spinner size={13} />
   )
 }
+// docs/karar-PAO-63A.md rule 12: "given" says a step had it in its prompt, not that it obeyed.
+const steerState = (j, number) =>
+  number <= (j.steered || 0)
+    ? tx('Adıma verildi')
+    : j.qualityPending || ['review', 'done', 'cancelled'].includes(j.status)
+      ? tx('Karşılanmadı')
+      : tx('Sırada')
+export const steerKey = (j) => 'steer|' + j.id
+export function SteerBox({ close }) {
+  const { j, api, safe, drafts } = useOffice()
+  const key = steerKey(j)
+  const [text, type] = useState(drafts.get(key)?.text || '')
+  const [busy, wait] = useState(false)
+  const open = canTake(j)
+  const full = (j.steers?.length || 0) >= STEER_MAX
+  const write = (value) => {
+    type(value)
+    if (value.trim()) drafts.set(key, { text: value, photos: [], names: [] })
+    else drafts.delete(key)
+  }
+  const send = () => {
+    if (busy || !open || full || !text.trim()) return
+    wait(true)
+    safe(async () => {
+      await api('control', { id: j.id, op: 'steer', text })
+      drafts.delete(key)
+      close()
+    }).finally(() => wait(false))
+  }
+  return (
+    <div className="notebox steerbox">
+      <textarea
+        autoFocus
+        maxLength={STEER_CHARS}
+        rows={3}
+        aria-label={tx('Çalışan işe talimat')}
+        placeholder={tx('Ne değişsin ya da neye dikkat edilsin?')}
+        value={text}
+        disabled={busy}
+        onChange={(e) => write(e.target.value)}
+      />
+      <small>
+        {!open
+          ? tx('Bu iş artık talimat almıyor. Bitince Düzeltme iste ile gönder.')
+          : full
+            ? tx('Bir işe en çok 5 talimat eklenir. Kalanını Düzeltme iste ile gönder.')
+            : noSpare(j)
+              ? tx('Bu işte boş çağrı yok. Talimat yetişmezse uyarı görürsün ve düzeltme isteğine eklenir.')
+              : tx('Çalışan adım bunu görmez, sonraki adım görür.')}
+      </small>
+      <div className="row">
+        <small>
+          {text.length} / {STEER_CHARS.toLocaleString(intl())}
+        </small>
+        <span className="expand" />
+        <button
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={() => {
+            // Given up on purpose: it must not come back in a revision request.
+            drafts.delete(key)
+            close()
+          }}
+        >
+          {tx('Vazgeç')}
+        </button>
+        <button type="button" className="btn primary" disabled={busy || !open || full || !text.trim()} onClick={send}>
+          {tx('Talimatı gönder')}
+        </button>
+      </div>
+    </div>
+  )
+}
 export function RunActions() {
   const { j, open, act, api, now, s, p, drafts } = useOffice()
   const decision = useDecision()
+  const [steering, steer] = useState(null)
   if (!j) return null
   const spent = exhaustedCLI(j)
   const target = spent && s.roster.find((a) => a.id === j.consoleSeat)
@@ -319,11 +405,13 @@ export function RunActions() {
     .filter(Boolean)
   if (busy)
     return (
+      <>
+      {steering === j.id && <SteerBox key={j.id} close={() => steer(null)} />}
       <div className="runline">
         <Spinner size={15} />
         <div className="expand">
           <b className="activeauthor" title={activeNames.join(', ')}>
-            {j.status === 'running' ? titles[j.stage] : states[j.status]}
+            {j.status === 'running' ? jobTitle(j) : states[j.status]}
             {activeNames.length === 1 ? ' · ' + activeNames[0] : ''}
           </b>
           <small>
@@ -333,6 +421,11 @@ export function RunActions() {
             {tx(' çalışan')}
           </small>
         </div>
+        {canTake(j) && steering !== j.id && (
+          <button type="button" className="btn" onClick={() => steer(j.id)}>
+            {tx('Talimat ekle')}
+          </button>
+        )}
         <Icon title={tx('Duraklat')} disabled={j.status === 'stopping'} onClick={() => control('pause')}>
           <Pause size={15} />
         </Icon>
@@ -340,6 +433,7 @@ export function RunActions() {
           <Square size={14} />
         </Icon>
       </div>
+      </>
     )
   if (['waiting', 'paused', 'planReview', 'blocked', 'limit'].includes(j.status))
     return (
@@ -400,9 +494,10 @@ export function RunActions() {
     )
   if (!previousOK(j) || j.direct) return <UndoJob />
   const verdict = qualityVerdict(j)
-  const warning = (verdict && verdict !== 'pass') || testWarning(j)
+  const late = missed(j).length > 0
+  const warning = (verdict && verdict !== 'pass') || testWarning(j) || late
   const held = testHeld(j)
-  const revise = verdict === 'revise' || held
+  const revise = verdict === 'revise' || held || late
   return (
     <>
       {verdict && (
@@ -415,6 +510,12 @@ export function RunActions() {
         <button className="auditstrip held" onClick={() => open('delivery')}>
           <TriangleAlert size={14} />
           {tx('Yerel test geçmedi. Teslim hazır değil.')}
+        </button>
+      )}
+      {late && (
+        <button className="auditstrip held" onClick={() => open('delivery')}>
+          <TriangleAlert size={14} />
+          {tx('Bir talimat bu işe yetişmedi.')}
         </button>
       )}
       {decision.preview}

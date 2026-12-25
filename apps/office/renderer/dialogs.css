@@ -1091,3 +1091,9 @@ button.note.revision span {
 .auditstrip:hover {
   filter: brightness(1.2);
 }
+.steerbox {
+  margin: 0 12px 8px;
+}
+.steerbox textarea {
+  min-height: 64px;
+}

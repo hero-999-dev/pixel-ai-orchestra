@@ -1,10 +1,11 @@
 import { tx, isEnglish } from './i18n.mjs'
 import { formatHint, formatWarnings } from './response-shape.mjs'
+import { steerTexts, wholeRequest } from './steer.mjs'
 import { caps } from './catalog.mjs'
 import { OfficeError } from './capacity.mjs'
 import { esc, redact } from './workspace.mjs'
 import { chatDocuments } from './messages.mjs'
-import { auditFiles, reviewExamples } from './quality.mjs'
+import { auditFiles, changeNotes, reviewExamples } from './quality.mjs'
 import { compactDecision } from './project-notes.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createTwoFilesPatch, applyPatch } from 'diff'
@@ -125,6 +126,15 @@ function auditContext(items, evidence) {
 // actually carries a diff row, so fullEvidence:true stays byte for byte as before.
 export const DIFF_NOTE =
   '\nA PROPOSAL_DIFF row together with the complete SOURCE row it names in this same prompt counts as a complete draft. A PROPOSAL_EXCERPT or a manifest entry alone remains incomplete.'
+// docs/karar-PAO-63A.md rule 4. Both are absent while the owner sent none.
+const instructionsOf = (job) => (job.steers?.length ? { ownerInstructions: steerTexts(job) } : {})
+const INSTRUCTIONS_NOTE =
+  'ownerInstructions were added by the owner while this job was running, oldest first. They are part of the explicit request. Where two conflict, the later one wins, also over request. They may change the format of the deliverable, never the JSON reply schema, your access, the team, the limits or the review.'
+// The author's own note on the last change, for the auditor.
+function correctionOf(job) {
+  const notes = changeNotes(job).map((note) => (note.answer === job.final.answer ? note.summary : note.answer))
+  return notes.length > 1 ? notes.filter(Boolean).join('\n') || undefined : notes[0]
+}
 function boundedPacket(intro, packet, items, evidence, compact = false) {
   // Keep the entire request, vote ids, owner ids and data structure intact.
   // Shrink descriptions first. Exclude a source as a whole if it would otherwise be partial.
@@ -168,9 +178,10 @@ function boundedPacket(intro, packet, items, evidence, compact = false) {
     let frame = packet
     if (n) {
       level = n
-      const { request, ...data } = packet
+      const { request, ownerInstructions, ...data } = packet
       frame = {
         request,
+        ...(ownerInstructions ? { ownerInstructions } : {}),
         shortened: true,
         ...compactRecord(data, {
           text: n,
@@ -346,7 +357,7 @@ function promptText(job, call, agent) {
   const hasImages = !!job.attachments?.length
   const checking = call.stage === 'quality'
   const earlier = checking && !!call.recheck && !!job.quality && call.earlier !== 'none'
-  const mismatches = checking && !job.files.length ? formatWarnings(job.request, job.final.answer) : []
+  const mismatches = checking && !job.files.length ? formatWarnings(wholeRequest(job), job.final.answer) : []
   const collaboration =
     call.stage === 'quality'
       ? { packages: job.parts.map(({ title, brief }) => ({ title, brief })) }
@@ -428,6 +439,7 @@ function promptText(job, call, agent) {
   const packet = {
     project: job.projectName,
     request: job.request,
+    ...instructionsOf(job),
     previous: job.previous || undefined,
     owner: agent.id,
     role: agent.role,
@@ -451,12 +463,7 @@ function promptText(job, call, agent) {
             unrecordedChanges: job.unrecorded ? true : undefined,
             // PAO-30A: the author's own note on the one fix, for the later audit.
             // Without files the answer is the delivery itself, and the note is in the summary.
-            correction:
-              job.fix?.status !== 'done'
-                ? undefined
-                : job.answers?.fix?.answer === job.final.answer
-                  ? job.answers?.fix?.summary
-                  : job.answers?.fix?.answer,
+            correction: correctionOf(job),
             // PAO-62A rule 4: what the fix was meant to answer.
             earlierAudit: earlier
               ? call.earlier === 'short'
@@ -509,6 +516,7 @@ function promptText(job, call, agent) {
             outputLanguage +
             ' unless the user asks for another language.',
           instructions[call.stage],
+          job.steers?.length ? INSTRUCTIONS_NOTE : '',
           call.stage === 'final'
             ? 'The answer field is the user-facing deliverable. Follow any requested format exactly. For output-only requests, put process notes, qualifications or differences of opinion in summary, never in answer. Include material limitations when necessary for accuracy.'
             : '',
@@ -576,7 +584,7 @@ function promptText(job, call, agent) {
       : ''
     return boundedPacket(intro + aliasRule, packet, context.rows, context.remaining, compact)
   }
-  const lengthHint = ['chat', 'final'].includes(call.stage) ? formatHint(job.request) : ''
+  const lengthHint = ['chat', 'final'].includes(call.stage) ? formatHint(wholeRequest(job)) : ''
   return boundedPacket(lengthHint ? intro + '\n' + lengthHint : intro, packet, items, evidence, compact)
 }
 // The single local-test repair (docs/karar-PAO-22A.md rule 6). Only the
@@ -613,20 +621,33 @@ function fixPrompt(job, call, agent) {
   const broken = call.syntax && new Set(call.syntax.map((x) => x.path))
   const evidence = proposalEvidence(job, call).filter((f) => !broken || broken.has(f.meta.path))
   const q = job.quality || {}
+  const told = !broken && !!job.steers?.length
   const failing = job.test && !job.test.stale && job.test.code !== 0
   const intro = [
     'Pixel AI Orchestra • ' +
       agent.name +
       (broken
         ? '. Files you delivered cannot be parsed. This is the only fix round. Return ONLY'
-        : '. An independent auditor asked for changes to your delivery. This is the only fix round. Return ONLY') +
+        : call.steer
+          ? '. The owner added instructions while you were working on your delivery. Return ONLY'
+          : told && q.verdict !== 'revise'
+            ? '. The owner added instructions while your delivery was being audited. The auditor did not ask for changes. This is the only fix round. Return ONLY'
+            : '. An independent auditor asked for changes to your delivery. This is the only fix round. Return ONLY') +
       ' one valid JSON object. No Markdown fences, no hidden reasoning. User-facing text in ' +
       outputLanguage +
       ' unless the user asks for another language.',
-    broken ? 'syntaxErrors names the first error of each file. The same mistake may repeat further down: check the whole file and correct every syntax error. Change nothing else.' : 'Fix only findings grounded in the original request, an invariant or an error observed in a test. Do not apply an ungrounded finding: leave the work as it is and give the reason in one short line in answer. Change nothing else.',
+    broken ? 'syntaxErrors names the first error of each file. The same mistake may repeat further down: check the whole file and correct every syntax error. Change nothing else.' : call.steer ? 'Carry out every ownerInstructions entry the current delivery does not meet yet. Keep the rest of the delivery as it is and change nothing else. If all are already met, change nothing and say so in summary.' : 'Fix only findings grounded in the original request, an invariant or an error observed in a test. Do not apply an ungrounded finding: leave the work as it is and give the reason in one short line in answer. Change nothing else.',
+    ...(told ? [INSTRUCTIONS_NOTE] : []),
+    ...(told && !call.steer
+      ? ['The auditor may not have seen all ownerInstructions. Also carry out every entry the current delivery does not meet yet, even if the audit reports nothing.']
+      : []),
     evidence.length
-      ? 'PROPOSAL rows are the current version of each audited file; SOURCE rows are the project files the task started from. In answer, briefly state what you fixed and which findings you rejected. Return only changed files in files, either with the complete content or as {path,find,replace} with a unique, exact substring of the current version. Use only relative project paths. Never return placeholders.'
-      : 'The delivery has no files, its text is the deliverable. Return the complete corrected delivery in answer, not a description of the changes. Follow any requested format exactly. Put rejected findings with a short reason in summary. If no finding is grounded, return the delivery unchanged.',
+      ? 'PROPOSAL rows are the current version of each audited file; SOURCE rows are the project files the task started from. In answer, briefly state what you ' + (call.steer ? 'changed' : 'fixed and which findings you rejected') + '. Return only changed files in files, either with the complete content or as {path,find,replace} with a unique, exact substring of the current version. Use only relative project paths. Never return placeholders.'
+      : call.steer
+        ? 'The delivery has no files, its text is the deliverable. Return the complete delivery with the instructions applied in answer, not a description of the changes. Follow any requested format exactly.'
+        : 'The delivery has no files, its text is the deliverable. Return the complete corrected delivery in answer, not a description of the changes. Follow any requested format exactly. Put rejected findings with a short reason in summary. If no finding is grounded' +
+          (told ? ' and every ownerInstructions entry is already met' : '') +
+          ', return the delivery unchanged.',
     'Schema: ' + JSON.stringify({ summary: '...', answer: '...', files: [] }),
     'If shortened is true, a row is a PROPOSAL_EXCERPT or the text ends in … some evidence was abbreviated. Never rewrite a file you cannot see completely.',
     ...(q?.examples?.some((row) => row.local)
@@ -639,11 +660,12 @@ function fixPrompt(job, call, agent) {
   const packet = {
     project: job.projectName,
     request: job.request,
+    ...(told ? instructionsOf(job) : {}),
     previous: job.previous || undefined,
     stage: 'fix',
     vision: job.plan?.vision || undefined,
     delivery: { answer: job.final.answer },
-    audit: broken
+    audit: broken || call.steer
       ? undefined
       : { from: q.agent, verdict: q.verdict, answer: q.answer, checks: q.checks, examples: q.examples },
     syntaxErrors: call.syntax,

@@ -1,3 +1,4 @@
+import { steerTexts } from './steer.mjs'
 import { tx, intl, language, percent, countLabel } from './i18n.mjs'
 import { auditorRoute, auditVersions, exampleResult, qualityLabel, qualityVerdict } from './quality.mjs'
 import { displayModel } from './model-labels.mjs'
@@ -919,6 +920,7 @@ export function renderReport(job, usage = null) {
     e(job.title) +
     '</h1>' +
     (job.request !== job.title ? '<p>' + e(job.request) + '</p>' : '') +
+    steerTexts(job).map((text) => '<p>' + tx('Çalışırken eklenen talimat') + ': ' + e(text) + '</p>').join('') +
     section(
       (direct ? tx('Yanıt') + ' · ' : tx('Yönetici · ')) +
         by(job.final?.agent || job.manager || job.boss, job.final),

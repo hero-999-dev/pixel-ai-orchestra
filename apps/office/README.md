@@ -59,6 +59,7 @@ Aynı model birden fazla hesapta açıkken masada hesap adı görünür. Mola et
 - Aynı projedeki işler sıraya alınır. Aynı anda en fazla üç proje çalışır. Kotasını bekleyen görev bir çalışma yeri tutmaz. Uygulama kapalıyken çağrı yapılmaz.
 - Tahmini molalarda **≈** görünür. Kesin süre gelmezse ilk kontrol 15 dakika sonra yapılır. Gerekli birden çok pencere kapalıysa ilgili hesabın bütün engelleri hesaba katılır.
 - Ofiste yürüyüş, ziyaret, kâğıt teslimi, ortak toplantı ve dinlenme durumları kaydedilen olayları izler. Görsel oynatma hızını ayarlamak çalışma hızını değiştirmez. Çalışana tıklayarak ayrıntısını aç.
+- Çalışan canlı ekip işine **Talimat ekle** ile ek yapılabilir. O anda çalışan adım talimatı görmez, sonraki adım görür. Yetişmeyen talimat uyarı olarak kalır ve düzeltme isteğine hazır gelir.
 - Teslimi onaylamak proje dosyalarını değiştirmez. Değişikliği ayrıca seçip uygulamak gerekir. Geri alma yalnızca dosya uygulamadan sonra değişmediyse mümkündür. Test komutu proje kodu çalıştırır. Yalnızca güvendiğin projelerde, komutu inceleyerek başlat.
 
 **Ücretli bağlantılar** için üç dağıtım seçeneği vardır. Varsayılan olarak uygun abonelikler önceliklidir. Dağılımı API’lerle dengeleyebilir veya proje için ücretli bağlantıları kapatabilirsin. Doğrudan seçilen uygun yönetici ve yanıtı düzelten yazar tercih edilir. Görev başına USD tavanı sıfırsa ayrıca görev sınırı uygulanmaz. Aylık tavan ve ayrılmış çağrı tutarları her zaman hesaba katılır. Canlı dağılım tahmininde ölçüm zorunluluğunu ve tüm kollarda incelemeyi geçici olarak karşılaştırabilirsin.

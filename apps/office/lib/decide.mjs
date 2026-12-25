@@ -1,4 +1,5 @@
 import { cleanChecks } from './efficiency.mjs'
+import { missed } from './steer.mjs'
 import { qualityVerdict, reviewStamp, testEvidence } from './quality.mjs'
 
 export const DECIDE_MAX = 200
@@ -23,7 +24,7 @@ export const testHeld = (j) =>
 // and no failed local check. A failed check or any non-pass audit is a warning
 // the owner must read before deciding.
 export function decideState(j) {
-  if (testWarning(j)) return 'warn'
+  if (testWarning(j) || missed(j).length) return 'warn'
   const verdict = qualityVerdict(j)
   if (verdict === null) return 'unchecked'
   return verdict === 'pass' ? 'pass' : 'warn'

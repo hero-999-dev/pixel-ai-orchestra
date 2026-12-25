@@ -59,6 +59,7 @@ import { Forecast } from './forecast.jsx'
 import { Answer } from './answer.jsx'
 import { AuditEvidence, JumpBar } from './evidence.jsx'
 import { testHeld, testWarning } from '../lib/decide.mjs'
+import { missed } from '../lib/steer.mjs'
 const testLabel = (kind) =>
   kind === 'failed' ? tx('Yerel test geçmedi.') : tx('Yerel test sonuç vermedi. Teslim test edilmemiş sayılır.')
 const nameOf = (j, id, row) =>
@@ -71,6 +72,21 @@ const failedTestText = (j) =>
     ? tx('Yerel test geçmedi. Nedenini bul ve kodu düzelt; testi zayıflatma.') +
       (j.test?.output ? '\n\n' + (j.test.command || '') + '\n' + j.test.output.trim().slice(-1500) : '')
     : ''
+// Instructions the job ended without, and one still being typed when it ended.
+const lateText = (j, drafts) => {
+  const typed = drafts?.get('steer|' + j.id)?.text?.trim()
+  const rows = [...missed(j).map((s) => s.text), ...(typed ? [typed] : [])]
+  return rows.length ? tx('Bu işe yetişmeyen talimatlar:') + '\n' + rows.join('\n') : ''
+}
+// An instruction that came during the audit makes it stale, but its findings still
+// describe this delivery while no fix has answered them.
+const openFindings = (j) =>
+  qualityVerdict(j) === 'revise' ||
+  (missed(j).length > 0 &&
+    j.fix?.status !== 'done' &&
+    !j.fix?.wrote &&
+    !!j.quality &&
+    qualityVerdict({ ...j, quality: { ...j.quality, superseded: false } }) === 'revise')
 function Resume({ close }) {
   const { j, api, safe } = useOffice()
   const [team, set] = useState(j.status === 'blocked'),
@@ -419,13 +435,15 @@ function Details({ close }) {
             <small>{shortTime(e.at)}</small>
             <div className="expand">
               <b>
-                {nameOf(j, e.actor, e)}
+                {e.type === 'steer' ? tx('Sen') : nameOf(j, e.actor, e)}
                 {e.to ? ' → ' + nameOf(j, e.to) : ''} ·{' '}
                 {e.type === 'route'
                   ? tx('Atama')
                   : e.type === 'handoff'
                     ? tx('Devir')
-                    : titles[e.stage] || tx('Kayıt')}
+                    : e.type === 'steer'
+                      ? tx('Çalışırken eklenen talimat')
+                      : titles[e.stage] || tx('Kayıt')}
               </b>
               <p>{e.text}</p>
               {e.why && <small>{e.why}</small>}
@@ -794,15 +812,16 @@ function Preview({ args, close }) {
 }
 
 function Revision({ close }) {
-  const { s, p, j, api, safe, dismiss, go, setChat } = useOffice()
-  const [request, type] = useState(() =>
-      qualityVerdict(j) === 'revise' ? revisionText(j.quality, failedTestText(j)) : failedTestText(j),
-    ),
+  const { s, p, j, api, safe, dismiss, go, setChat, drafts } = useOffice()
+  const [request, type] = useState(() => {
+      const tail = [lateText(j, drafts), failedTestText(j)].filter(Boolean).join('\n\n')
+      return openFindings(j) ? revisionText(j.quality, tail) : tail
+    }),
     [selected, set] = useState([]),
     [names, include] = useState([]),
     [skipNotes, skip] = useState(true),
     [pair, setPair] = useState(
-      !!p.rules.pair || (!!p.smart && qualityVerdict(j) === 'revise' && !p.rules.reviewPlan),
+      !!p.rules.pair || (!!p.smart && openFindings(j) && !p.rules.reviewPlan),
     ),
     [writer, setWriter] = useState(''),
     [reviewer, setReviewer] = useState(''),
@@ -868,6 +887,7 @@ function Revision({ close }) {
         previewNotes: matches.map((n) => n.id),
         pair: pair ? { author: author.id, checker: checker.id } : undefined,
       })
+      drafts.delete('steer|' + j.id)
       dismiss()
       setChat(true)
       go('office')
@@ -1127,12 +1147,22 @@ function Delivery({ close }) {
       dismiss()
     }
     const tested = testWarning(j)
-    if ((verdict && verdict !== 'pass') || tested)
+    const late = missed(j)
+    if ((verdict && verdict !== 'pass') || tested || late.length)
       open('confirm', {
-        title: verdict && verdict !== 'pass' ? qualityLabel(verdict) : testLabel(tested),
+        title:
+          verdict && verdict !== 'pass'
+            ? qualityLabel(verdict)
+            : tested
+              ? testLabel(tested)
+              : tx('Bir talimat bu işe yetişmedi.'),
         body: (
           <>
             {tested && <p>{testLabel(tested)}</p>}
+            {!!late.length && <p>{tx('Bu işe yetişmeyen talimatlar:')}</p>}
+            {late.map((row) => (
+              <p key={row.id}>{row.text}</p>
+            ))}
             {j.quality?.answer}
             <p>{tx('Bu uyarıyla birlikte teslimi kabul etmek istiyor musun?')}</p>
           </>

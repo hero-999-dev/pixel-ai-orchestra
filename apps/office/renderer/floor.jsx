@@ -1,3 +1,4 @@
+import { jobTitle, stepTitle } from '../lib/steer.mjs'
 import { tx, isEnglish, percent, countLabel } from '../lib/i18n.mjs'
 import { displayModel, hostLabel, deskLabels } from '../lib/model-labels.mjs'
 import { listing } from '../lib/catalog.mjs'
@@ -47,7 +48,7 @@ import {
   Users,
   Vote,
 } from 'lucide-react'
-import { titles, providers, shortModel, teamSort } from '../lib/catalog.mjs'
+import { providers, shortModel, teamSort } from '../lib/catalog.mjs'
 import {
   useOffice,
   Avatar,
@@ -586,7 +587,7 @@ function ActivityPanel() {
       <div className="underhead">
         <button className="title" onClick={() => open('details')}>
           <Activity size={15} />
-          {titles[j.stage]}
+          {jobTitle(j)}
           {!j.direct && !j.rules.pair && j.smart?.kind !== 'solo' && (
             <span className="muted">
               {n}/{j.rules.parts}
@@ -611,7 +612,7 @@ function ActivityPanel() {
             <time>{shortTime(e.at)}</time>
             <span style={{ color: accent(actor(e.actor)) }}>{actor(e.actor)?.name || tx('Ofis')}</span>
             <small>
-              {e.type === 'route' && titles[e.stage] !== e.text ? titles[e.stage] + ' · ' : ''}
+              {e.type === 'route' && stepTitle(e) !== e.text ? stepTitle(e) + ' · ' : ''}
               {e.short || e.text}
               {e.until ? ' · ' + dateTime(e.until) : ''}
             </small>

@@ -13,6 +13,15 @@ export function auditFiles(job) {
   return [...rows.values()]
 }
 
+// The author's own records on the changes after the delivery: the fix, or before it
+// every follow-up step (docs/karar-PAO-63A.md).
+export function changeNotes(job) {
+  if (job.fix?.status === 'done') return job.answers?.fix ? [job.answers.fix] : []
+  return Object.keys(job.answers || {})
+    .filter((key) => key.startsWith('steer-'))
+    .map((key) => job.answers[key])
+}
+
 // docs/karar-PAO-47A.md rule 1: the characters of the delivery the auditor is given:
 // the answer, the author's note on a fix and the audited files. The same text
 // counts once. Null when a part has no known size.
@@ -20,8 +29,8 @@ export function auditSize(job) {
   const files = auditFiles(job)
   // A deletion is offered as an empty row: what went missing is not in it.
   if (files.some((f) => f.deleted)) return null
-  const fixed = job.fix?.status === 'done' ? job.answers?.fix?.answer : undefined
-  const texts = [job.final?.answer, ...(fixed === undefined ? [] : [fixed]), ...files.map((f) => f.content)]
+  const notes = changeNotes(job).map((note) => note.answer).filter((text) => text !== undefined)
+  const texts = [job.final?.answer, ...notes, ...files.map((f) => f.content)]
   if (texts.some((t) => typeof t !== 'string')) return null
   return [...new Set(texts)].reduce((n, t) => n + t.length, 0)
 }

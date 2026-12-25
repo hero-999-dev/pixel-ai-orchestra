@@ -61,6 +61,8 @@ export function applyLeader(job, reply, seats) {
 export function addAudit(job, cap) {
   const { smart } = job
   if (smart.kind !== 'solo') return
+  // PAO-63A rule 5: the audit is now part of the plan and no longer gives way to an instruction.
+  delete job.steerAudit
   // Extra calls the owner granted meanwhile are never taken back.
   const upTo = (now, add) => Math.max(now, Math.min(cap, now + add))
   const maxCalls = upTo(job.rules.maxCalls, 1)

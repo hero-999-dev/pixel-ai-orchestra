@@ -164,6 +164,10 @@ const copy = {
         'Ofis sırası',
         'Görevler içindeki Ofis sırası tüm projelerdeki açık işleri listeler. Üç proje aynı anda çalışabilir. Aynı projedeki görevler sırayla ilerler. Kota bekleyen bir görev zamanı geldiğinde uygulama açıksa yeniden değerlendirilir. Duraklatırsan otomatik sürmez.',
       ],
+      [
+        'Çalışan işe talimat',
+        'Canlı bir ekip işi sürerken sohbetteki **Talimat ekle** ile isteğe ek yapabilirsin. İş durmaz. O anda çalışan adım talimatı görmez, sonraki adım görür. Tam erişimli uzun bir adımda bu 30 dakikayı bulabilir. Hemen durdurmak için Duraklat’ı kullan. Teslimden sonra gelen talimat, işin çağrı sınırında yer varsa yazan modele bir ek adım olarak verilir. Yer yoksa iş uyarıyla biter ve **Düzeltme iste** metni hazır getirir. **Adıma verildi** talimatın modele iletildiğini söyler, uygulandığını kanıtlamaz. Doğrudan CLI mesajları ve denemeler talimat almaz.',
+      ],
     ],
     input: [
       'Sohbet ve ses',
@@ -466,6 +470,10 @@ const copy = {
       [
         'Office queue',
         'Open Tasks and select Office queue to see open work across projects. Up to three projects can run at once. Tasks in one project run in order. With the app open, a waiting task is checked again when its time comes. Pausing prevents automatic resumption.',
+      ],
+      [
+        'Instructions for a running job',
+        'While a live team job runs, use **Add instruction** in the chat to add to your request. The job does not stop. The step running at that moment does not see the instruction, the next one does. In a long full-access step this can take up to 30 minutes. To stop at once, use Pause. An instruction that arrives after the delivery goes to the author as one extra step if the job’s call limit has room. If not, the job ends with a warning and **Request revision** has the text ready. **Given to a step** says the model received the instruction, not that it was carried out. Direct CLI messages and rehearsals take no instructions.',
       ],
     ],
     input: [

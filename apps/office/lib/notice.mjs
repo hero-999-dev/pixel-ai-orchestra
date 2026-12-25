@@ -3,6 +3,7 @@
 import { tx } from './i18n.mjs'
 import { redact } from './workspace.mjs'
 import { testWarning } from './decide.mjs'
+import { missed } from './steer.mjs'
 
 const line = (value, max) => {
   const text = redact(String(value || ''))
@@ -16,7 +17,7 @@ function headline(j) {
       return {
         failed: tx('Test kaldı, teslim hazır değil'),
         missing: tx('İş bitti, test sonuç vermedi'),
-      }[testWarning(j)] || tx('İş bitti, onayını bekliyor')
+      }[testWarning(j)] || (missed(j).length ? tx('İş bitti, bir talimat yetişmedi') : tx('İş bitti, onayını bekliyor'))
     case 'planReview':
       return tx('Plan onayını bekliyor')
     case 'done':

@@ -33,6 +33,7 @@ import { publicStream } from './visible.mjs'
 import { markTargetCrossing, jobCalls, targetPause, targetNote } from './token-target.mjs'
 import { stageEffort, stageEffortLine } from './stage-effort.mjs'
 import { canCap, ceilingFor, spentOf } from './ceiling.mjs'
+import { callRoom, hasRoom, missed, stepTitle, stepWrote, uncovered } from './steer.mjs'
 
 const label = (j, id) => {
   const seat = j.team.find((a) => a.id === id)
@@ -294,7 +295,7 @@ const UNPLANNED = new Set(['syntax', 'repair', 'fix', 'recheck'])
 export function roomForHeir(j) {
   if (j.smart) return j.rules.maxCalls < 96
   const parts = j.parts.length || j.rules.parts
-  const planned = (o) => Object.keys(o).filter((key) => !UNPLANNED.has(key)).length
+  const planned = (o) => Object.keys(o).filter((key) => !UNPLANNED.has(key) && !key.startsWith('steer-')).length
   const left = Math.max(0, estimateCalls({ ...j.rules, parts }) - planned(j.answers) - planned(j.inflight))
   const room = j.rules.maxCalls - j.used - 1 - left
   return Number.isFinite(room) && room >= 0
@@ -894,7 +895,7 @@ export class Workflow {
         key,
         index: call.index,
         round: call.round,
-        text: part?.title || titles[stage],
+        text: part?.title || stepTitle({ key, stage }),
         why,
         evidence: allocation.evidence,
         alternatives,
@@ -921,6 +922,8 @@ export class Workflow {
       try {
         const notes = j.noteRefs?.length && !j.qualityPending ? this.notes(j) : []
         const prepared = preparePrompt(j, call, agent, notes)
+        // PAO-63A: what this very prompt holds. An instruction sent later waits for the next one.
+        const told = j.steers?.length || 0
         if (prepared.shared && j.memoryStats) {
           priorStats = { ...j.memoryStats }
           j.memoryStats.uses += prepared.shared
@@ -1011,6 +1014,11 @@ export class Workflow {
           ticket.verdict = answer.verdict
         }
         this.receive(j, call, key, agent, answer)
+        if (told) {
+          // The delivery and the audit are this same record (receive).
+          j.answers[key].told = told
+          if (key === 'final' || key === 'fix') j.steered = told
+        }
         if (j.halts?.[key]) {
           j.halts = { ...j.halts }
           delete j.halts[key]
@@ -1041,6 +1049,7 @@ export class Workflow {
           // Saved with the change log below, so a restart still knows it.
           if (stage === 'fix' && j.fix) j.fix.wrote = true
         }
+        if (source.steer) this.steerSettled(j, key, source)
         access?.release?.()
         this.readers?.delete(ticket.id)
         delete j.inflight[key]
@@ -1236,6 +1245,68 @@ export class Workflow {
     }
     this.syntaxNote(j)
   }
+  // docs/karar-PAO-63A.md rule 5: the author follows the instructions no producing
+  // call has seen, inside the calls the job already has.
+  canSteer(j) {
+    if (j.mode !== 'live' || j.direct || !j.final || j.qualityPending || j.quality || j.fix) return null
+    if ((j.steers?.length || 0) <= Math.max(j.steered || 0, j.steerTried || 0) || !hasRoom(j)) return null
+    const author = j.team.find((a) => a.id === j.final.agent && a.enabled)
+    return author && !j.unavailable[author.id] && !j.poolsOff[author.pool] ? author : null
+  }
+  // True when a step was tried. `steerTried` is the checkpoint: it is stored in the
+  // write that books the call, and a sent step is never sent again after a stop.
+  async steerStep(j, signal) {
+    const author = this.canSteer(j)
+    if (!author) return false
+    this.askTarget(j)
+    const before = { tried: j.steerTried, maxCalls: j.rules.maxCalls, stage: j.stage }
+    const source = {
+      stage: 'fix',
+      steer: true,
+      force: author.id,
+      single: true,
+      noRetry: true,
+      usePhotos: supportedImage(author),
+    }
+    const number = Object.keys(j.answers).filter((k) => k.startsWith('steer-')).length + (j.steerLost || 0) + 1
+    j.steerTried = j.steers.length
+    j.rules.maxCalls = Math.max(j.rules.maxCalls, Math.min(callRoom(j), j.used + 1 + (j.rules.quality ? 1 : 0)))
+    j.stage = 'fix'
+    try {
+      await this.call(j, 'steer-' + number, source, signal)
+    } catch (e) {
+      // A step whose booking could not be saved was never sent: it stays due.
+      const stop = signal.aborted || !(e instanceof OfficeError) || (!source.sent && e.code === 'storage')
+      if (!source.sent) j.rules.maxCalls = before.maxCalls
+      else j.steerLost = (j.steerLost || 0) + 1
+      if (!source.sent && stop) j.steerTried = before.tried
+      if (stop) throw e
+      this.mark(j, 'warning', { stage: 'fix', text: tx('Talimat adımı yapılamadı. ') + shortReason(e) })
+    } finally {
+      j.stage = before.stage
+      this.save(j)
+    }
+    return true
+  }
+  // Runs in the write that ends the call, so a restart finds the job consistent.
+  steerSettled(j, key, source) {
+    const done = j.answers[key],
+      offered = j.files.some((f) => f.key === key)
+    if (offered && j.checks) delete j.checks.proof
+    if (source.wrote) stepWrote(j)
+    if (!done) return
+    // A delivery without files is the answer itself.
+    if (!source.wrote && !auditFiles(j).length) j.final = { ...j.final, answer: done.answer }
+    if (!this.unselected(j, key)) j.steered = done.told
+  }
+  // Did this step offer a file while another version is applied? That needs the owner's choice.
+  unselected(j, key) {
+    const current = new Set(auditFiles(j).map((f) => f.id))
+    // The same content written to disk by the same step is not a pending choice.
+    const written = (f) =>
+      j.files.some((x) => x.key === key && x.applied && x.name.toLowerCase() === f.name.toLowerCase() && x.content === f.content)
+    return j.files.some((f) => f.key === key && !f.applied && !current.has(f.id) && !written(f))
+  }
   // The owner must not read "ready" over a file that cannot run.
   syntaxNote(j) {
     const text = deliveredErrors(j)
@@ -1279,7 +1350,10 @@ export class Workflow {
         this.save(j)
       }
       // A repair answer needs exactly one more run, also after a restart.
-      if (j.answers.repair && !j.checkSteps.retested && hook.allowed(j)) {
+      // So does an instruction step that wrote after the repair, even a failed one.
+      if ((j.answers.repair ? !j.checkSteps.retested : j.checkSteps.retested === false) && hook.allowed(j)) {
+        // Stopped during the repair: its writes may be unrecorded.
+        if (!j.answers.repair && !j.checkSteps.repairFailed) j.unrecorded = true
         const guard = this.testGuard(j)
         if (guard) return this.guardSkip(j, guard)
         const test = await hook.run(j, signal)
@@ -1391,7 +1465,7 @@ export class Workflow {
     check(signal)
     if (!proof || !whole() || (!proof.ran && !proof.failing?.length)) return false
     // An audit the owner asked for always runs; the trial only informs it.
-    const complete = !j.qualityPending && proof.ran && proof.caught === proof.total
+    const complete = !j.qualityPending && !j.steers?.length && proof.ran && proof.caught === proof.total
     j.checks ??= { auto: false, status: 'none', repaired: false, skippedQuality: false }
     j.checks.proof = { ran: proof.ran, tests: proof.tests, caught: proof.caught, total: proof.total, ...(proof.failing?.length ? { failing: proof.failing } : {}) }
     if (before !== JSON.stringify(j.checks.proof))
@@ -1446,7 +1520,9 @@ export class Workflow {
   // proposal files, so a missing full access alone does not stop the fix.
   fixAuthor(j) {
     if (!j.smart || j.smart.kind === 'solo' || j.direct || j.mode !== 'live' || !j.final) return null
-    if (j.quality?.verdict !== 'revise' || j.quality.manual || smartExplicit(j.smart, j.rules.reviewPlan).solo) return null
+    // PAO-63A rule 9: an instruction sent during the audit rides on the same one fix.
+    const late = uncovered(j).length && ['pass', 'uncertain'].includes(j.quality?.verdict)
+    if ((j.quality?.verdict !== 'revise' && !late) || j.quality.manual || smartExplicit(j.smart, j.rules.reviewPlan).solo) return null
     if (j.used + 1 > Math.max(j.rules.maxCalls, j.smart.ceiling || 0)) return null
     const author = j.team.find((a) => a.id === j.final.agent && a.enabled)
     return author && !j.unavailable[author.id] && !j.poolsOff[author.pool] ? author : null
@@ -1491,7 +1567,9 @@ export class Workflow {
     if (!q.refuted) {
       q.refuted = true
       this.mark(j, 'note', { stage: 'quality', text: tx(
-        j.fix
+        uncovered(j).length && !j.fix
+          ? 'Bildirilen sorunlar yerelde görülmedi · düzeltme yalnız talimat için yapılıyor'
+          : j.fix
           ? 'İkinci denetimin bildirdiği sorunlar yerelde görülmedi · karar sende'
           : 'Bildirilen sorunlar yerelde görülmedi · düzeltme çağrısı yapılmadı, karar sende',
       ) })
@@ -1505,7 +1583,8 @@ export class Workflow {
     const prior = j.stage
     if (!j.fix) {
       const author = this.fixAuthor(j)
-      if (!author || (await this.probeAudit(j, signal))) return
+      if (!author) return
+      if ((await this.probeAudit(j, signal)) && !uncovered(j).length) return
       this.askTarget(j)
       // An author without image support delivered from the plan's description, and can fix from it.
       const source = {
@@ -1578,7 +1657,8 @@ export class Workflow {
     }
     // PAO-62A rule 2: ordinary work pays for a second look only when something changed.
     const ordinary = !j.smart.risk && !smartExplicit(j.smart, j.rules.reviewPlan).review
-    if (ordinary && !fix.wrote && !fix.changed) return
+    // PAO-63A rule 9: an audit that never saw an instruction is not current either.
+    if (ordinary && !fix.wrote && !fix.changed && (j.quality.told || 0) >= (j.steers?.length || 0)) return
     if (fix.recheck) {
       if (fix.recheck === 'running') {
         fix.recheck = j.answers.recheck ? 'done' : 'interrupted'
@@ -1595,11 +1675,7 @@ export class Workflow {
     }
     // An applied file stays the version to audit. A proposal beside it needs the
     // owner's choice first, so a second audit would only read the old text again.
-    const current = new Set(auditFiles(j).map((f) => f.id))
-    // The same content written to disk by the fix is not a pending choice.
-    const written = (f) =>
-      j.files.some((x) => x.key === 'fix' && x.applied && x.name.toLowerCase() === f.name.toLowerCase() && x.content === f.content)
-    if (j.files.some((f) => f.key === 'fix' && !f.applied && !current.has(f.id) && !written(f)))
+    if (this.unselected(j, 'fix'))
       return skipped('unselected', tx('İkinci denetim yapılmadı · düzeltme önerisi henüz seçilmedi'))
     // PAO-62A rule 3: the failed test already holds the delivery, a model adds nothing yet.
     if (ordinary && fix.tested && testEvidence(j.test)?.status === 'failed')
@@ -1899,13 +1975,24 @@ export class Workflow {
         await this.call(j, 'final', { stage: 'final', force: j.boss }, signal)
       }
       check(signal)
-      await this.syntaxCheck(j, signal)
-      check(signal)
-      await this.localCheck(j, signal)
-      check(signal)
-      const due = (j.rules.quality || j.qualityPending) && !j.answers.quality
-      const covered = due && this.skipsQuality(j)
-      const skip = covered || (due && (await this.provesTests(j, signal)))
+      let covered, skip
+      for (;;) {
+        // Instructions first: the checks below then look at the version that follows them.
+        while (await this.steerStep(j, signal)) check(signal)
+        await this.syntaxCheck(j, signal)
+        check(signal)
+        await this.localCheck(j, signal)
+        check(signal)
+        if (this.canSteer(j)) continue
+        const due = (j.rules.quality || j.qualityPending) && !j.answers.quality
+        // PAO-63A rule 8: local tests do not speak for an instruction.
+        covered = due && !j.steers?.length && this.skipsQuality(j)
+        skip = covered || (due && (await this.provesTests(j, signal)))
+        // One may have arrived during the trial.
+        if (this.canSteer(j)) continue
+        skip &&= !j.steers?.length
+        break
+      }
       if (skip && !j.checks.skippedQuality) {
         j.checks.skippedQuality = true
         if (!covered) this.save(j)
@@ -1947,8 +2034,14 @@ export class Workflow {
       if (!manual) await this.auditFix(j, signal)
       check(signal)
       if (j.mode === 'live' && !j.direct && j.final) this.syntaxNote(j)
+      // PAO-63A rule 10. Nothing is awaited from here on, so no instruction slips in between.
+      if (j.quality && (j.quality.told || 0) < (j.steers?.length || 0)) j.quality.superseded = true
       j.status = 'review'
       j.finished = Date.now()
+      if (missed(j).length)
+        this.mark(j, 'warning', {
+          text: tx('Talimat bu işe yetişmedi. Düzeltme iste: metin hazır gelir.') + '\n' + missed(j).map((s) => s.text).join('\n'),
+        })
       const tested = testWarning(j)
       this.mark(j, 'note', {
         text:
@@ -1956,7 +2049,9 @@ export class Workflow {
             ? tx('Teslim hazır değil: yerel test geçmedi. Düzeltme iste veya uyarıyı okuyup karar ver.')
             : tested
               ? tx('İş bitti ama yerel test sonuç vermedi. Karar vermeden önce kontrol et.')
-              : tx('Teslim hazır. Dosyalar ve testler için karar sende.'),
+              : missed(j).length
+                ? tx('İş bitti ama verilemeyen talimat var. Karar vermeden önce kontrol et.')
+                : tx('Teslim hazır. Dosyalar ve testler için karar sende.'),
       })
     } catch (error) {
       if (signal.aborted || error.code === 'cancelled') j.status = j.cancelRequested ? 'cancelled' : 'paused'

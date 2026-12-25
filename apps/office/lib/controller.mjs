@@ -18,6 +18,8 @@ import { memoryRefs, resolveNotes, proposedDecision } from './memory.mjs'
 import { Repository, legacyProjects } from './repository.mjs'
 import { createJob, Workflow, event, extraNeeded } from './workflow.mjs'
 import { smallRequest } from './small-writer.mjs'
+import { assessTask } from './scope.mjs'
+import { STEER_BYTES, STEER_CHARS, STEER_MAX, canTake, missed, steerBytes, steerTexts, stepWrote, uncovered } from './steer.mjs'
 import {
   cast,
   providers,
@@ -182,6 +184,9 @@ export function publicJob(j) {
     'suggestNote',
     'reaches',
     'answerDelivery',
+    'steers',
+    'steered',
+    'steerAudit',
     'via',
     'from',
   ]
@@ -306,6 +311,7 @@ export class OfficeController {
       for (const [key, v] of Object.entries(j.inflight || {}))
         if (v.reach === 'full') {
           j.unrecorded = true
+          if (key.startsWith('steer-')) stepWrote(j)
           j.halts = { ...j.halts, [key]: { names: j.halts?.[key]?.names || [], unknown: true } }
           event(j, 'warning', {
             stage: v.stage,
@@ -1054,6 +1060,7 @@ export class OfficeController {
       last && last.final && last.mode === p.mode && (p.rules.includeContext || revision)
         ? {
             request: last.request.slice(0, 1400),
+            ...(last.steers?.length ? { instructions: steerTexts(last).join('\n').slice(0, 1400) } : {}),
             result: last.final.answer.slice(0, 3400),
             changed: last.files.filter((f) => f.applied).map((f) => f.name),
           }
@@ -1328,12 +1335,49 @@ export class OfficeController {
     )
     this.alarm.unref?.()
   }
+  // docs/karar-PAO-63A.md: never touches the call that is running.
+  steer(j, task, raw) {
+    if (!task || task.c.signal.aborted || !canTake(j))
+      fail(tx('Bu iş artık talimat almıyor. Bitince Düzeltme iste ile gönder.'))
+    const text = typeof raw === 'string' ? raw.trim() : ''
+    if (!text) fail(tx('Talimatı yaz.'))
+    if (text.length > STEER_CHARS) fail(tx('Talimat en çok 2.000 karakter olabilir.'))
+    const sent = steerTexts(j)
+    if (sent.length >= STEER_MAX) fail(tx('Bir işe en çok 5 talimat eklenir. Kalanını Düzeltme iste ile gönder.'))
+    if (uncovered(j).some((s) => s.text === text)) fail(tx('Bu talimat zaten sırada.'))
+    if (redact(text) !== text) fail(tx('Talimatta gizli bilgiye benzeyen bir metin var. Çıkarıp yeniden gönder.'))
+    if (steerBytes([...sent, text]) > STEER_BYTES) fail(tx('Bu işin talimatları toplam sınırı aşıyor. Kısalt.'))
+    const before = { steers: j.steers, smart: j.smart, rules: j.rules, steerAudit: j.steerAudit },
+      events = j.events.length
+    j.steers = [...(j.steers || []), { id: randomUUID(), at: Date.now(), text }]
+    // Rule 11: the wording can only tighten the job, never raise a limit.
+    const found = j.smart ? assessTask(text) : null
+    if (found?.risk && !j.smart.risk) {
+      const codes = found.reasons.filter((code) => code.startsWith('risk_'))
+      j.smart = { ...j.smart, risk: true, reasons: [...new Set([...(j.smart.reasons || []), ...codes])] }
+      if (j.smart.kind === 'solo' && !j.rules.quality && !j.smart.reasons.includes('one_model')) {
+        j.rules = { ...j.rules, quality: true }
+        j.steerAudit = true
+      }
+    }
+    event(j, 'steer', { text, steer: j.steers.length })
+    try {
+      this.persist(j)
+    } catch (e) {
+      Object.assign(j, before)
+      for (const key of ['steers', 'steerAudit']) if (before[key] === undefined) delete j[key]
+      j.events.length = events
+      this.options.log?.('checkpoint', e.code)
+      throw new OfficeError('storage', writeIssue())
+    }
+  }
   command(o) {
     const j = this.getJob(o.id),
       p = this.project(),
       op = o.op
     if (!this.tasks.has(j.id) && this.unsaved.size) this.retryWrites()
     const task = this.tasks.get(j.id)
+    if (op === 'steer') return this.steer(j, task, o.text)
     if (task) {
       if (!['pause', 'cancel'].includes(op)) fail(tx('Önce işi durdur.'))
       j.cancelRequested = op === 'cancel'
@@ -1474,7 +1518,7 @@ export class OfficeController {
       if (o.rating === null) delete j.rating
       else j.rating = o.rating
     } else if (op === 'accept' && j.status === 'review' && !this.tests.has(j.id)) {
-      if (((j.quality && qualityVerdict(j) !== 'pass') || testWarning(j)) && o.acknowledge !== true)
+      if (((j.quality && qualityVerdict(j) !== 'pass') || testWarning(j) || missed(j).length) && o.acknowledge !== true)
         fail(tx('Onaylamadan önce kalite uyarısını incele.'))
       if (o.remember) {
         const notes = loadMemory(this.repo, j.projectId)
