@@ -1570,6 +1570,15 @@ export function SettingsView({ close }) {
         </p>
       )}
       <div className="rule" />
+      <Toggle
+        label={tx('Windows bildirimleri')}
+        on={values.notifications !== false}
+        onChange={(v) => patch('notifications', v)}
+        description={tx(
+          'Pencere önde değilken bir iş bitince, durunca veya onayını bekleyince haber verir. Yalnız işin ve projenin adı görünür.',
+        )}
+      />
+      <div className="rule" />
       <Header>{tx('Çalışanların erişimi')}</Header>
       <div className="row split">
         <b>{tx('Tüm çalışanlar')}</b>

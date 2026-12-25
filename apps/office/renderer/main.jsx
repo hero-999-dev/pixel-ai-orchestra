@@ -1,5 +1,5 @@
 import { tx, setLanguage } from '../lib/i18n.mjs'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AlertCircle, RefreshCw, X } from 'lucide-react'
 import { AppContext, Icon } from './common.jsx'
@@ -110,6 +110,22 @@ function App() {
       clearTimeout(timeout.current)
     }
   }, [])
+  // A click on a Windows notification opens its job. An open dialog may hold
+  // unsaved input or a decision about another job, so it is never replaced.
+  const reveal = useEffectEvent(async (target) => {
+    if (!s || !target) return
+    if (stack.length) return toast(tx('Bildirimdeki işi açmak için önce açık pencereyi kapat.'))
+    const done = await safe(async () => {
+      await window.office.call('select', { project: target.project, job: target.job })
+      await sync()
+      return true
+    })
+    if (!done) return
+    setWide(false)
+    setChat(true)
+    go('office')
+  })
+  useEffect(() => window.office?.onReveal?.((target) => reveal(target)), [])
   const painted = () => {
     if (!reported.current) {
       reported.current = true

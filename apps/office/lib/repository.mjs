@@ -1,6 +1,6 @@
 import { Ledger } from './ledger.mjs'
 import { PerformanceIndex } from './performance.mjs'
-import { prepareHistory, historyPage } from './history.mjs'
+import { prepareHistory, historyPage, markHeld } from './history.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -114,11 +114,12 @@ export class Repository {
     return this.db.prepare('SELECT child FROM consoleRetries WHERE source=?').get(id)?.child
   }
   workItems() {
-    return this.db
+    const rows = this.db
       .prepare(
         "SELECT id,project as projectId,created,status,title,mode,steps,json_extract(data,'$.via') as via,json_extract(data,'$.from') as \"from\" FROM jobs WHERE status NOT IN ('done','cancelled') AND NOT EXISTS (SELECT 1 FROM consoleRetries r WHERE r.source=jobs.id) ORDER BY created DESC,rowid DESC",
       )
       .all()
+    return markHeld(this.db, rows)
   }
   reviews() {
     return this.db

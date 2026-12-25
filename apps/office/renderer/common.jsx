@@ -1,4 +1,5 @@
 import { tx, labels, isEnglish } from '../lib/i18n.mjs'
+import { testHeld } from '../lib/decide.mjs'
 import { useEffect, useRef, useState, createContext, useContext } from 'react'
 import { paintPortrait, tones } from 'pomo-stage'
 import { freeAction } from '../lib/cues.mjs'
@@ -132,10 +133,12 @@ export function Empty({ icon, children, body, action }) {
   )
 }
 export function Status({ j }) {
+  const held = testHeld(j)
+  const status = held ? 'blocked' : j?.status
   return (
-    <span className={'chip ' + j?.status}>
-      <Dot status={j?.status} />
-      {j?.direct && j.status === 'done' ? tx('Tamamlandı') : states[j?.status] || tx('Hazır')}
+    <span className={'chip ' + status}>
+      <Dot status={status} />
+      {held ? tx('Test kaldı') : j?.direct && j.status === 'done' ? tx('Tamamlandı') : states[j?.status] || tx('Hazır')}
     </span>
   )
 }

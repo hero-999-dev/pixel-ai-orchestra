@@ -139,8 +139,10 @@ export function reviewExamples(value, files, redact) {
 
 // Both the plain text and JSON wire representation have byte ceilings.
 // Avoid splitting Unicode code points when pre-filling a revision.
-export function revisionText(audit) {
-  if (!audit) return ''
+// `tail` is kept whole; only the audit note is shortened to make room for it.
+export function revisionText(audit, tail = '') {
+  if (!audit) return tail
+  const end = tail ? '\n\n' + tail : ''
   const clean = [audit.answer, ...(audit.checks || [])].filter(Boolean).join('\n')
   const examples = audit.examples?.length
     ? (audit.examples.some((row) => ['matches', 'differs'].includes(row.local?.result))
@@ -153,10 +155,10 @@ export function revisionText(audit) {
   const encoder = new TextEncoder()
   const within = (t) => encoder.encode(t).length <= 10000 && encoder.encode(JSON.stringify(t)).length <= 18000
   const all = examples + clean
-  if (within(all)) return all
+  if (within(all + end)) return all + end
   const short = tx('Denetim notu kısaltıldı. Göndermeden önce kontrol et.')
   const chars = Array.from(all)
-  const preview = (i) => chars.slice(0, i).join('') + '…\n' + short
+  const preview = (i) => chars.slice(0, i).join('') + '…\n' + short + end
   let low = 0,
     high = chars.length
   while (high - low > 1) {

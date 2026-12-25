@@ -7,6 +7,7 @@ const {
   dialog,
   ipcMain,
   Menu,
+  Notification,
   safeStorage,
   powerMonitor,
   clipboard,
@@ -219,6 +220,35 @@ function change() {
     syncInbox()
     if (shell && !shell.isDestroyed()) shell.webContents.send('office:changed')
   }, 45)
+}
+// docs/karar-PAO-61A.md: a run ended while the owner was looking elsewhere.
+const notices = new Set()
+function showWindow() {
+  if (!shell || shell.isDestroyed()) return
+  if (shell.isMinimized()) shell.restore()
+  shell.show()
+  shell.focus()
+}
+function settled(j, project) {
+  if (smoke || isolated || ending || !shell || shell.isDestroyed() || !Notification.isSupported()) return
+  const notice = lib.noticeFor(j, {
+    enabled: office.general.notifications !== false,
+    focused: shell.isFocused(),
+    project,
+  })
+  if (!notice) return
+  const n = new Notification({ title: notice.title, body: notice.body, icon: path.join(__dirname, 'office.png') })
+  // Without a reference the click handler is collected together with the object.
+  notices.add(n)
+  if (notices.size > 20) notices.delete(notices.values().next().value)
+  n.on('click', () => {
+    notices.delete(n)
+    if (ending) return
+    showWindow()
+    if (!shell.isDestroyed()) shell.webContents.send('office:reveal', { project: notice.project, job: notice.job })
+  })
+  n.on('failed', () => notices.delete(n))
+  n.show()
 }
 async function action(op, p) {
   if (op === 'state') {
@@ -515,6 +545,7 @@ async function start() {
     setSecret,
     secure,
     changed: change,
+    settled,
     speech: speechFile,
     signal: controller.signal,
     folder: smoke ? path.join(profile, 'probe') : isolated ? null : appFolder,
@@ -616,13 +647,7 @@ async function start() {
   ready = true
   await shell.loadURL(appURL)
 }
-app.on('second-instance', () => {
-  if (shell && !shell.isDestroyed()) {
-    if (shell.isMinimized()) shell.restore()
-    shell.show()
-    shell.focus()
-  }
-})
+app.on('second-instance', showWindow)
 app.on('before-quit', (e) => {
   if (!ending) {
     e.preventDefault()

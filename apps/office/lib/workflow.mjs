@@ -20,6 +20,7 @@ import { reachLevel, reachBrief, reachNames, reachReasons, takeWriter } from './
 import { messageHeadline } from './messages.mjs'
 import { displayModel, routeSnapshot, hostLabel } from './model-labels.mjs'
 import { auditFiles, auditSize, independentOfFinal, qualityLabel, authoredEvidence, soleAuthor, testEvidence } from './quality.mjs'
+import { testWarning } from './decide.mjs'
 import { decide, localScope, smartExplicit } from './smart.mjs'
 import { nextStep } from './next-step.mjs'
 import { tierOf, auditsSmall } from './tiers.mjs'
@@ -1931,7 +1932,15 @@ export class Workflow {
       if (j.mode === 'live' && !j.direct && j.final) this.syntaxNote(j)
       j.status = 'review'
       j.finished = Date.now()
-      this.mark(j, 'note', { text: tx('Teslim hazır. Dosyalar ve testler için karar sende.') })
+      const tested = testWarning(j)
+      this.mark(j, 'note', {
+        text:
+          tested === 'failed'
+            ? tx('Teslim hazır değil: yerel test geçmedi. Düzeltme iste veya uyarıyı okuyup karar ver.')
+            : tested
+              ? tx('İş bitti ama yerel test sonuç vermedi. Karar vermeden önce kontrol et.')
+              : tx('Teslim hazır. Dosyalar ve testler için karar sende.'),
+      })
     } catch (error) {
       if (signal.aborted || error.code === 'cancelled') j.status = j.cancelRequested ? 'cancelled' : 'paused'
       else j.status = ['waiting', 'limit'].includes(error.code) ? error.code : 'blocked'

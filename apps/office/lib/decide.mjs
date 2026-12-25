@@ -7,11 +7,17 @@ export const DECIDE_MAX = 200
 // was due and gave no result. The newest run counts, also one the owner started.
 export function testWarning(j) {
   const run = testEvidence(j?.test)?.status,
-    due = cleanChecks(j?.checks)?.status
+    // A run the owner started replaces the automatic result, also after it goes stale.
+    due = j?.test && j.test.auto !== true ? null : cleanChecks(j?.checks)?.status
   if (run === 'passed') return null
   if (run === 'failed' || due === 'failed') return 'failed'
   return run || ['skipped', 'stale', 'empty', 'error'].includes(due) ? 'missing' : null
 }
+
+// docs/karar-PAO-61A.md: a delivery whose newest local test failed is held. The saved
+// status stays 'review'; list rows carry the flag because they hold no test record.
+export const testHeld = (j) =>
+  j?.status === 'review' && !j.direct && (j.held === true || testWarning(j) === 'failed')
 
 // docs/karar-PAO-51A.md rule 2: a row is clean only with a current clean audit
 // and no failed local check. A failed check or any non-pass audit is a warning

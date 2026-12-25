@@ -24,7 +24,7 @@ export function ProjectWork({ id, active }) {
     .slice(0, 5)
     .map(
       (x) =>
-        (x.testing ? tx('Test sürüyor') : states[x.status]) +
+        (x.testing ? tx('Test sürüyor') : x.held ? tx('Test kaldı') : states[x.status]) +
         ' · ' +
         x.title +
         (x.wake ? ' · ' + dateTime(x.wake) : ''),

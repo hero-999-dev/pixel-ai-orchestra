@@ -13,7 +13,7 @@ import { forecast } from './forecast.mjs'
 import { routeProfile } from './performance.mjs'
 import { recentJobs, personLog, personPulse } from './person.mjs'
 import { loadMemory, changeNotes, withdrawDecision, compactDecision } from './project-notes.mjs'
-import { DECIDE_MAX, decideRequest, decideRow, decideState, testWarning } from './decide.mjs'
+import { DECIDE_MAX, decideRequest, decideRow, decideState, testHeld, testWarning } from './decide.mjs'
 import { memoryRefs, resolveNotes, proposedDecision } from './memory.mjs'
 import { Repository, legacyProjects } from './repository.mjs'
 import { createJob, Workflow, event, extraNeeded } from './workflow.mjs'
@@ -99,6 +99,8 @@ const newProject = (name, dir) => ({
   created: Date.now(),
   selected: null,
 })
+// The open job is checked against the disk; its list row says the same.
+const sameHeld = (row, job) => (job && row.id === job.id ? { ...row, held: testHeld(job) || undefined } : row)
 const projectLabel = (p) => (p.kind === 'chat' ? tx('Projesiz sohbet') : p.generated ? tx('Çalışma masası') : p.name)
 const controls = ['paused', 'limit', 'waiting', 'blocked', 'planReview']
 const sealed = ['review', 'done', 'cancelled']
@@ -723,7 +725,7 @@ export class OfficeController {
       historyRevision: this.repo.historyRevision,
       unsaved: this.unsaved.size,
       runs: this.repo.list(p.id, 30).map((row) => this.summaryRow(row)),
-      work: this.workItems(),
+      work: this.workItems().map((row) => sameHeld(row, job)),
       cliReplacement: exhaustedCLI(job) ? this.repo.replacement(job.id) : undefined,
       job: publicJob(job),
       usage: runUsage(this.ledger, job),
@@ -890,7 +892,7 @@ export class OfficeController {
       }
     if (o.ui === 'tr' || o.ui === 'en') g.ui = setLanguage(o.ui)
     if (['tr', 'de', 'en', 'auto'].includes(o.language)) g.language = o.language
-    for (const k of ['labels', 'motion', 'voiceAuto', 'separateAccounts', 'inbox'])
+    for (const k of ['labels', 'motion', 'voiceAuto', 'separateAccounts', 'inbox', 'notifications'])
       if (typeof o[k] === 'boolean') g[k] = o[k]
     if ([0.5, 1, 1.5, 2, 3].includes(o.speed)) g.speed = o.speed
     this.general = g
@@ -1195,7 +1197,7 @@ export class OfficeController {
       this.queue.find((q) => q.id === id) ||
       this.repo.load(id)
     if (!j) return null
-    return { status: j.status, answer: j.final?.answer || '', problem: j.status === 'blocked' ? j.problem || '' : '' }
+    return { status: j.status, answer: j.final?.answer || '', problem: j.status === 'blocked' ? j.problem || '' : '', held: testHeld(j) }
   }
   enqueue(j) {
     if (this.tasks.has(j.id) || this.queue.some((q) => q.id === j.id)) return
@@ -1289,6 +1291,14 @@ export class OfficeController {
           if (j.status === 'waiting' && j.wake) this.waiting.set(j.id, j)
           this.arm()
           this.notify()
+          // PAO-61A: the run is over and its status is final. A notice never affects the job.
+          if (!this.stopping)
+            try {
+              const p = this.projects.find((x) => x.id === j.projectId)
+              this.options.settled?.(j, p ? projectLabel(p) : '')
+            } catch (e) {
+              this.options.log?.('notice', e?.code)
+            }
           this.pump()
         })
     }
@@ -2047,7 +2057,9 @@ export class OfficeController {
       }
       case 'history': {
         const page = this.repo.history(this.current, o)
-        page.rows = page.rows.map((row) => this.summaryRow(row))
+        const selected = this.project().selected,
+          open = page.rows.some((row) => row.id === selected) ? this.getJob(selected) : null
+        page.rows = page.rows.map((row) => sameHeld(this.summaryRow(row), open))
         return page
       }
       case 'olderChat': {

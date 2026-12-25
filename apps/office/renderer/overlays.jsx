@@ -58,13 +58,19 @@ import { RunUsage } from './analytics.jsx'
 import { Forecast } from './forecast.jsx'
 import { Answer } from './answer.jsx'
 import { AuditEvidence, JumpBar } from './evidence.jsx'
-import { testWarning } from '../lib/decide.mjs'
+import { testHeld, testWarning } from '../lib/decide.mjs'
 const testLabel = (kind) =>
   kind === 'failed' ? tx('Yerel test geçmedi.') : tx('Yerel test sonuç vermedi. Teslim test edilmemiş sayılır.')
 const nameOf = (j, id, row) =>
   id === 'owner'
     ? tx('Yerel düzeltme')
     : displayModel(row?.route || j.team.find((a) => a.id === id), { compact: true }) || tx('Ofis')
+// The failed run in the owner's own draft: visible and editable before it is sent.
+const failedTestText = (j) =>
+  testHeld(j) && testWarning(j) === 'failed'
+    ? tx('Yerel test geçmedi. Nedenini bul ve kodu düzelt; testi zayıflatma.') +
+      (j.test?.output ? '\n\n' + (j.test.command || '') + '\n' + j.test.output.trim().slice(-1500) : '')
+    : ''
 function Resume({ close }) {
   const { j, api, safe } = useOffice()
   const [team, set] = useState(j.status === 'blocked'),
@@ -789,7 +795,9 @@ function Preview({ args, close }) {
 
 function Revision({ close }) {
   const { s, p, j, api, safe, dismiss, go, setChat } = useOffice()
-  const [request, type] = useState(() => (qualityVerdict(j) === 'revise' ? revisionText(j.quality) : '')),
+  const [request, type] = useState(() =>
+      qualityVerdict(j) === 'revise' ? revisionText(j.quality, failedTestText(j)) : failedTestText(j),
+    ),
     [selected, set] = useState([]),
     [names, include] = useState([]),
     [skipNotes, skip] = useState(true),
@@ -1363,6 +1371,36 @@ function Delivery({ close }) {
               </p>
               <pre className="testout">{j.test.output}</pre>
             </>
+          )}
+          {editable && s.testSpec && p.rules.autoTest !== true && (
+            <button
+              className="link"
+              onClick={() =>
+                open('confirm', {
+                  title: tx('Test her teslimden sonra çalışsın mı?'),
+                  warning: true,
+                  body: (
+                    <>
+                      <code>{s.testSpec.command}</code>
+                      <p>
+                        {tx(
+                          'Bu projede dosya değiştiren her işten sonra bu komut sormadan çalışır. Test kalırsa teslim hazır sayılmaz. İş akışı ayarlarından kapatabilirsin.',
+                        )}
+                      </p>
+                      <p>
+                        {tx(
+                          'Akıllı modda düşük riskli ve testi geçen işte denetim çağrısı yapılmaz. Denetçinin örnekleri ve yeni yazılan testler kapalı bir ortamda denenir.',
+                        )}
+                      </p>
+                    </>
+                  ),
+                  confirm: tx('Otomatik çalıştır'),
+                  action: () => api('project', { rules: { autoTest: true } }),
+                })
+              }
+            >
+              {tx('Her teslimden sonra otomatik çalıştır')}
+            </button>
           )}
         </>
       )}

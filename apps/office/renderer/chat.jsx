@@ -1,5 +1,5 @@
 import { tx, isEnglish, countLabel } from '../lib/i18n.mjs'
-import { testWarning } from '../lib/decide.mjs'
+import { testHeld, testWarning } from '../lib/decide.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
 import { taskDomain } from '../lib/benchmarks.mjs'
 import { localScope, decide, kindName, reasonName } from '../lib/smart.mjs'
@@ -401,12 +401,20 @@ export function RunActions() {
   if (!previousOK(j) || j.direct) return <UndoJob />
   const verdict = qualityVerdict(j)
   const warning = (verdict && verdict !== 'pass') || testWarning(j)
+  const held = testHeld(j)
+  const revise = verdict === 'revise' || held
   return (
     <>
       {verdict && (
         <button className={'auditstrip ' + verdict} onClick={() => open('delivery')}>
           <FileCheck2 size={14} />
           {tx('Kalite kontrolü')} · {qualityLabel(verdict)}
+        </button>
+      )}
+      {held && (
+        <button className="auditstrip held" onClick={() => open('delivery')}>
+          <TriangleAlert size={14} />
+          {tx('Yerel test geçmedi. Teslim hazır değil.')}
         </button>
       )}
       {decision.preview}
@@ -420,7 +428,7 @@ export function RunActions() {
           <button
             className="btn primary"
             onClick={() =>
-              verdict === 'revise'
+              revise
                 ? open('revision')
                 : warning
                   ? open('delivery')
@@ -428,7 +436,7 @@ export function RunActions() {
             }
           >
             <Check size={15} />
-            {verdict === 'revise'
+            {revise
               ? tx('Düzeltme iste')
               : warning
                 ? tx('Kontrolü gör')

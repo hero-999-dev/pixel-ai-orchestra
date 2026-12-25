@@ -1,3 +1,5 @@
+import { testHeld } from './decide.mjs'
+
 // Search only the small, local title index. No prompt or attachment is
 // duplicated, and the renderer receives one project's page of metadata.
 const fold = (value) =>
@@ -25,6 +27,23 @@ export function prepareHistory(db) {
     "UPDATE jobs SET thread=COALESCE(NULLIF(json_extract(data,'$.thread'),''),id),direct=COALESCE(json_extract(data,'$.direct'),0) WHERE thread IS NULL;" +
       'CREATE INDEX IF NOT EXISTS project_thread ON jobs(project,thread,created DESC);',
   )
+}
+// docs/karar-PAO-61A.md: marks the list rows whose delivery is held by a failed test.
+// Only rows under review are read, and only the test's result, never its output.
+export function markHeld(db, rows) {
+  const read = db.prepare(
+    "SELECT json_extract(data,'$.test.code') AS code,(json_extract(data,'$.test.stale') OR json_extract(data,'$.test.revision') IS NOT CAST(COALESCE((SELECT value FROM prefs WHERE key='revision:'||project),'0') AS INTEGER)) AS stale,json_extract(data,'$.test.auto') AS auto,json_extract(data,'$.test.empty') AS empty,json_type(data,'$.test') AS test,json_extract(data,'$.checks.status') AS due FROM jobs WHERE id=?",
+  )
+  return rows.map((row) => {
+    if (row.status !== 'review' || row.direct) return row
+    const r = read.get(row.id)
+    const held = testHeld({
+      status: 'review',
+      test: r?.test === 'object' ? { code: r.code, stale: !!r.stale, empty: !!r.empty, auto: !!r.auto } : null,
+      checks: { status: r?.due },
+    })
+    return held ? { ...row, held } : row
+  })
 }
 export function historyPage(db, project, options = {}) {
   const limit = cap(options.limit ?? 30, 1, 80)
@@ -102,5 +121,5 @@ export function historyPage(db, project, options = {}) {
       mode: r.mode,
       direct: !!r.direct,
     }))
-  return { page, limit, offset, pages, total, grouped, rows }
+  return { page, limit, offset, pages, total, grouped, rows: markHeld(db, rows) }
 }

@@ -1,0 +1,40 @@
+// docs/karar-PAO-61A.md: which finished run deserves a Windows notification and
+// what it may say. Pure: the desktop shell only shows what this returns.
+import { tx } from './i18n.mjs'
+import { redact } from './workspace.mjs'
+import { testWarning } from './decide.mjs'
+
+const line = (value, max) => {
+  const text = redact(String(value || ''))
+    .replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ')
+    .trim()
+  return text.length > max ? [...text].slice(0, max - 1).join('') + '…' : text
+}
+function headline(j) {
+  switch (j.status) {
+    case 'review':
+      return {
+        failed: tx('Test kaldı, teslim hazır değil'),
+        missing: tx('İş bitti, test sonuç vermedi'),
+      }[testWarning(j)] || tx('İş bitti, onayını bekliyor')
+    case 'planReview':
+      return tx('Plan onayını bekliyor')
+    case 'done':
+      return tx('Yanıt hazır')
+    case 'blocked':
+      return tx('İş durdu, sana ihtiyacı var')
+    case 'limit':
+      return tx('İş sınırda durdu, kararını bekliyor')
+    default:
+      // Paused and cancelled runs were stopped by the owner; a waiting one resumes by itself.
+      return ''
+  }
+}
+export function noticeFor(j, { enabled = true, focused = false, project = '' } = {}) {
+  if (!j || !enabled || focused) return null
+  const title = headline(j)
+  if (!title) return null
+  // The name of the job and its project, never an answer, a problem text or a file path.
+  const body = [line(j.title, 90), line(project, 40)].filter(Boolean).join('\n')
+  return { title, body, project: j.projectId, job: j.id }
+}

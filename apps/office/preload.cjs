@@ -10,6 +10,11 @@ contextBridge.exposeInMainWorld('office', {
     ipcRenderer.on('office:changed', handle)
     return () => ipcRenderer.removeListener('office:changed', handle)
   },
+  onReveal: (handler) => {
+    const handle = (_, target) => handler(target)
+    ipcRenderer.on('office:reveal', handle)
+    return () => ipcRenderer.removeListener('office:reveal', handle)
+  },
   onVoiceInterrupted: (handler) => {
     const handle = () => handler()
     ipcRenderer.on('office:interrupt-voice', handle)

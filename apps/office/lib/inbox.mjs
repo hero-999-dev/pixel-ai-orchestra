@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { tx } from './i18n.mjs'
+import { testHeld } from './decide.mjs'
 
 // Opt-in task inbox (PAO-21D). Files dropped into <profile>/inbox start ordinary
 // jobs through the controller's newRun path. Nothing here knows about Electron:
@@ -77,6 +78,8 @@ export function resultFor(id, job) {
     const answer = typeof job.answer === 'string' ? job.answer : ''
     out.answer = answer.slice(0, INBOX.answer)
     if (job.problem) out.message = String(job.problem).slice(0, 2000)
+    // PAO-61A: the sender must not read a held delivery as a finished one.
+    else if (testHeld(job)) out.message = tx('Yerel test geçmedi. Teslim hazır değil.')
   }
   return out
 }

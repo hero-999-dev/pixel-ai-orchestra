@@ -1084,6 +1084,10 @@ button.note.revision span {
   color: var(--mint);
   background: #152e2d;
 }
+.auditstrip.held {
+  color: var(--warning);
+  background: #392931;
+}
 .auditstrip:hover {
   filter: brightness(1.2);
 }

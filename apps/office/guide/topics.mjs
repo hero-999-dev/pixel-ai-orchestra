@@ -210,7 +210,11 @@ const copy = {
       ],
       [
         'Test et',
-        'Tanınan bir test komutu varsa onu incele ve yalnızca güvendiğin projelerde çalıştır. Sonuçta çalıştırılmamış, boş veya geçersiz testleri kontrol et. Bu durumların hiçbiri başarılı test sayılmaz.',
+        'Tanınan bir test komutu varsa onu incele ve yalnızca güvendiğin projelerde çalıştır. Sonuçta çalıştırılmamış, boş veya geçersiz testleri kontrol et. Bu durumların hiçbiri başarılı test sayılmaz. Test kalırsa iş Test kaldı olarak durur; düzeltme iste, testi yeniden çalıştır veya uyarıyı okuyup kararını ver.',
+      ],
+      [
+        'Bildirim al',
+        'Pencere önde değilken bir iş bittiğinde veya kararını beklediğinde Windows bildirimi gelir. Bildirimde yalnızca iş ve proje adı yazar. Tıklayınca iş açılır. Ofis ayarlarındaki Windows bildirimleri ile kapatabilirsin.',
       ],
       [
         'Kontrol ve düzeltme',
@@ -509,7 +513,11 @@ const copy = {
       ],
       [
         'Test',
-        'If a recognized test command is available, review it and run it only in a project you trust. Check for skipped, empty or stale results. None of those count as a successful test.',
+        'If a recognized test command is available, review it and run it only in a project you trust. Check for skipped, empty or stale results. None of those count as a successful test. When a test fails, the job is held as Test failed. Request a revision, run the test again, or read the warning and decide.',
+      ],
+      [
+        'Get notified',
+        'When the window is in the background, Windows tells you that a job has finished or needs your decision. The notification shows only the job and project names. Click it to open the job. Turn it off with Windows notifications in the office settings.',
       ],
       [
         'Check and revise',
