@@ -233,7 +233,8 @@ function settled(j, project) {
   if (smoke || isolated || ending || !shell || shell.isDestroyed() || !Notification.isSupported()) return
   const notice = lib.noticeFor(j, {
     enabled: office.general.notifications !== false,
-    focused: shell.isFocused(),
+    // Windows keeps a minimized window active, so isFocused() alone stays true.
+    focused: shell.isFocused() && !shell.isMinimized(),
     project,
   })
   if (!notice) return

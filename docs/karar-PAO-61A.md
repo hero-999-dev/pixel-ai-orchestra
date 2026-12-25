@@ -30,3 +30,4 @@ Altı ajanlık denetimde bulunup düzeltilenler:
 - Düzeltme taslağında test çıktısı sınırı aşmaz; denetim notu kısalır.
 - Otomatik test önerisi, düşük riskli işte denetimin atlanacağını da söyler.
 - Bildirim, projenin uygulamada görünen adını kullanır.
+- Kurulu uygulamada denenince görüldü: Windows'ta küçültülmüş pencere hâlâ önde sayılıyordu ve bildirim gelmiyordu. Küçültülmüş pencere artık önde sayılmaz.
