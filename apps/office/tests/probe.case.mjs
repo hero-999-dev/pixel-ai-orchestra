@@ -237,6 +237,10 @@ test('a confirmed finding goes to the author with the real result', async (t) =>
   assert.match(fix.prompt, /do not change code for that example/)
   assert.equal(j.fix.status, 'done')
   assert.match(revisionText(j.quality), /yerelde denendi/)
+  // PAO-62A rules 1 and 6: one second audit, its examples are tried, no second fix.
+  assert.deepEqual(stages(s), ['final', 'quality', 'fix', 'quality'])
+  assert.equal(j.quality.probed, true)
+  assert.equal(j.auditHistory.length, 1)
 })
 test('without the owner permission, or with a finding that has no example, nothing changes', async (t) => {
   const off = setup(t, [ex("parse('2 h')", '7200')], { set: { autoTest: false } })

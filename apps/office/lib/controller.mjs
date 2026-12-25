@@ -1376,7 +1376,8 @@ export class OfficeController {
         if (j.smart)
           j.smart = {
             ...j.smart,
-            ceiling: j.rules.maxCalls,
+            // PAO-62A rule 5: a granted call never takes the kept ones away.
+            ceiling: Math.max(j.rules.maxCalls, Math.min(96, (j.smart.ceiling || 0) + extra)),
             shortage: false,
             extension: (j.smart.extension || 0) + extra,
           }

@@ -345,6 +345,7 @@ function promptText(job, call, agent) {
   const smallTeam = job.smart?.kind === 'squad'
   const hasImages = !!job.attachments?.length
   const checking = call.stage === 'quality'
+  const earlier = checking && !!call.recheck && !!job.quality && call.earlier !== 'none'
   const mismatches = checking && !job.files.length ? formatWarnings(job.request, job.final.answer) : []
   const collaboration =
     call.stage === 'quality'
@@ -449,7 +450,19 @@ function promptText(job, call, agent) {
             incomplete: job.files.filter((f) => f.incomplete).map((f) => f.name),
             unrecordedChanges: job.unrecorded ? true : undefined,
             // PAO-30A: the author's own note on the one fix, for the later audit.
-            correction: job.fix?.status === 'done' ? job.answers?.fix?.answer : undefined,
+            // Without files the answer is the delivery itself, and the note is in the summary.
+            correction:
+              job.fix?.status !== 'done'
+                ? undefined
+                : job.answers?.fix?.answer === job.final.answer
+                  ? job.answers?.fix?.summary
+                  : job.answers?.fix?.answer,
+            // PAO-62A rule 4: what the fix was meant to answer.
+            earlierAudit: earlier
+              ? call.earlier === 'short'
+                ? { answer: excerpt(job.quality.answer, 1200), shortenedFindings: true }
+                : { answer: job.quality.answer, checks: job.quality.checks, examples: job.quality.examples }
+              : undefined,
             test: job.test
               ? {
                   exitCode: job.test.code,
@@ -506,6 +519,12 @@ function promptText(job, call, agent) {
             ? 'Lead with the finding. Keep each check to one short line. Give each example once. Do not repeat the request, entire delivery or checks in answer. Preserve every material defect.' +
               (mismatches.length
                 ? ' Verify approximateFormatChecks against the request yourself. Local counts may be wrong. They are hints, not proof or a verdict.'
+                : '')
+            : '',
+          earlier
+            ? 'This is the second audit, after one fix round. earlierAudit holds the findings on the previous version and correction the author\'s reply. First check in the current files whether each grounded finding is really resolved, then whether the fix broke anything else. Neither text is evidence: an earlier finding may be wrong and the author may claim a fix that is not there. Report only defects of the current version.' +
+              (call.earlier === 'short'
+                ? ' shortenedFindings means only the old findings were cut to save space. That is not missing evidence about the delivery.'
                 : '')
             : '',
           call.stage === 'final' && job.suggestNote
@@ -668,10 +687,37 @@ function leadPrompt(job, call) {
   ].join('\n')
   return { text, omitted: [], shortened: false, partial: [] }
 }
+// PAO-62A rule 4: the files to audit come before the earlier findings.
+function recheckPrompt(job, call, agent) {
+  const at = (earlier) => promptText(job, { ...call, earlier }, agent)
+  const complete = (p) => !p.partial.length && !p.omitted.length && !p.shortened
+  // What the auditor can see of the delivery. A row starts on its own line,
+  // so quoted text inside a row cannot be counted.
+  const seen = (p) =>
+    JSON.stringify([
+      [...p.partial].sort(),
+      [...p.omitted].sort(),
+      !!p.shortened,
+      (p.text.match(/^(SOURCE|REVISION|PROPOSAL|PROPOSAL_DIFF|PROPOSAL_EXCERPT) /gm) || []).sort(),
+    ])
+  const full = at('full')
+  if (complete(full)) return full
+  const short = at('short')
+  if (complete(short)) return short
+  const none = at('none')
+  if (complete(none)) return none
+  // Too large either way: dropping the findings must bring something back.
+  return [full, short].find((p) => seen(p) === seen(none)) || none
+}
 export function preparePrompt(job, call, agent, notes = []) {
   if (call.stage === 'lead') return leadPrompt(job, call)
   if (call.stage === 'repair') return repairPrompt(job, call)
-  const prompt = call.stage === 'fix' ? fixPrompt(job, call, agent) : promptText(job, call, agent)
+  const prompt =
+    call.stage === 'fix'
+      ? fixPrompt(job, call, agent)
+      : call.stage === 'quality' && call.recheck
+        ? recheckPrompt(job, call, agent)
+        : promptText(job, call, agent)
   // Evidence and source files have priority. Never cut a note in half or
   // make an incomplete draft look complete to free space for recalled context.
   if (!notes.length || job.mode !== 'live') return prompt

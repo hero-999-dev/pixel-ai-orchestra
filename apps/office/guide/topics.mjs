@@ -58,7 +58,7 @@ const copy = {
       ],
       [
         'Tahmin ve tavan',
-        'Otomatik devir açıksa tavan, çağrı sınırın içinde tek model ve ikili için bir, küçük ve tam ekip için iki ek denemeye yer ayırabilir. Başarılı adımlar tekrarlanmaz. Yeterli ekip yoksa plan küçülebilir. Bağımsız denetçi veya zorunlu plan onayı atlanmaz. Yönetici seçimini ve ödeme ayarlarını sen kontrol edersin.',
+        'Otomatik devir açıksa tavan, çağrı sınırın içinde tek model ve ikili için bir, küçük ve tam ekip için iki ek denemeye yer ayırabilir. Denetçi sorun bulursa yazar bir kez düzeltir ve düzeltilen sürüm yeniden denetlenir. Bu iki çağrı yalnızca sorun çıkınca ve sınırın içinde yapılır. Başarılı adımlar tekrarlanmaz. Yeterli ekip yoksa plan küçülebilir. Bağımsız denetçi veya zorunlu plan onayı atlanmaz. Yönetici seçimini ve ödeme ayarlarını sen kontrol edersin.',
       ],
       [
         'Geçmiş sonuçlar',
@@ -361,7 +361,7 @@ const copy = {
       ],
       [
         'Forecast and ceiling',
-        'Automatic handoff can reserve room for one retry in single or paired work and two in small or full teams within the call ceiling. Successful steps stay complete. Fewer available models may mean a smaller team. Required approval and independent checks stay in place. You control the manager and billing preferences.',
+        'Automatic handoff can reserve room for one retry in single or paired work and two in small or full teams within the call ceiling. When the audit finds a problem, the author fixes it once and the fixed version is audited again. These two calls are made only when a problem is found and the ceiling has room. Successful steps stay complete. Fewer available models may mean a smaller team. Required approval and independent checks stay in place. You control the manager and billing preferences.',
       ],
       [
         'Past results',

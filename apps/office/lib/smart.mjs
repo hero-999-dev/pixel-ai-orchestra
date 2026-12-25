@@ -184,10 +184,11 @@ export function decide(project, raw, team, hint, available) {
     hard,
     expected + (rules.autoHandoff ? (['squad', 'crew'].includes(kind) ? 2 : 1) : 0),
   )
-  // PAO-30A rule 7: a pair may hold one more call, only for the fix after an
+  // PAO-30A rule 7: a pair may hold more calls, only for the fix after an
   // audit (workflow auditFix raises maxCalls to this ceiling). Producing and
-  // handing over never use it. A team already has two spare calls.
-  const ceiling = kind === 'pair' && !base.reasons.includes('one_model') ? Math.min(hard, calls + 1) : calls
+  // handing over never use them. A team already has two spare calls.
+  // PAO-62A rule 5: one for the fix and one for the second audit, on top of a handover.
+  const ceiling = kind === 'pair' && !base.reasons.includes('one_model') ? Math.min(hard, calls + 2) : calls
   effective.maxCalls = calls
   effective.parallel = Math.min(effective.parallel, effective.parts)
   const direct = kind === 'solo' && (!project.dir || !base.proposal)

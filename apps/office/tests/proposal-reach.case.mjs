@@ -75,7 +75,8 @@ test('rules 2 and 7: writing, the syntax fix and the audit fix stay out of the p
   const j = await run()
   assert.equal(j.status, 'review', j.problem)
   assert.equal(j.answerDelivery, true)
-  assert.deepEqual(log.map((x) => x.stage), ['final', 'fix', 'quality', 'fix'])
+  // PAO-62A rule 5: the syntax fix no longer uses up the second audit.
+  assert.deepEqual(log.map((x) => x.stage), ['final', 'fix', 'quality', 'fix', 'quality'])
   for (const x of log.filter((x) => x.stage !== 'quality')) {
     assert.equal(x.id, 'vibeGlm')
     assert.equal(x.reach, 'answer', x.stage)

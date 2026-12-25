@@ -1407,7 +1407,7 @@ export class Workflow {
       })
     return complete
   }
-  auditSource(j, manual) {
+  auditSource(j, manual, recheck = false) {
     const force = manual?.id || j.revisionPair?.checker
     const source = {
       stage: 'quality',
@@ -1432,6 +1432,8 @@ export class Workflow {
       ),
       force,
       single: !!manual,
+      // PAO-62A rule 4: set before the size check below, which measures the whole request.
+      ...(recheck ? { recheck: true } : {}),
     }
     // PAO-47A rule 7: a forecast has no real delivery to measure.
     // PAO-49A rule 6: Sonnet first when GLM wrote the small job; that order replaces this one.
@@ -1488,12 +1490,16 @@ export class Workflow {
     if (auditFiles(j).some((f) => f.applied && !appliedMatches(this.root, f))) return false
     if (!q.refuted) {
       q.refuted = true
-      this.mark(j, 'note', { stage: 'quality', text: tx('Bildirilen sorunlar yerelde görülmedi · düzeltme çağrısı yapılmadı, karar sende') })
+      this.mark(j, 'note', { stage: 'quality', text: tx(
+        j.fix
+          ? 'İkinci denetimin bildirdiği sorunlar yerelde görülmedi · karar sende'
+          : 'Bildirilen sorunlar yerelde görülmedi · düzeltme çağrısı yapılmadı, karar sende',
+      ) })
     }
     return true
   }
   // PAO-30A rules 6 to 9. One fix call by the delivery author, one test rerun,
-  // and for risky or review-requested work one more independent audit. `j.fix`
+  // and one more independent audit of what the fix changed (PAO-62A). `j.fix`
   // is the checkpoint: a started call is never sent again after a stop.
   async auditFix(j, signal) {
     const prior = j.stage
@@ -1570,12 +1576,16 @@ export class Workflow {
       }
       check(signal)
     }
-    if (!j.smart.risk && !smartExplicit(j.smart, j.rules.reviewPlan).review) return
+    // PAO-62A rule 2: ordinary work pays for a second look only when something changed.
+    const ordinary = !j.smart.risk && !smartExplicit(j.smart, j.rules.reviewPlan).review
+    if (ordinary && !fix.wrote && !fix.changed) return
     if (fix.recheck) {
       if (fix.recheck === 'running') {
         fix.recheck = j.answers.recheck ? 'done' : 'interrupted'
         this.save(j)
       }
+      // Free and done once: a stop may lie between the audit and its trial.
+      if (fix.recheck === 'done' && j.quality?.verdict === 'revise') await this.probeAudit(j, signal)
       return
     }
     const skipped = (code, text) => {
@@ -1591,9 +1601,14 @@ export class Workflow {
       j.files.some((x) => x.key === 'fix' && x.applied && x.name.toLowerCase() === f.name.toLowerCase() && x.content === f.content)
     if (j.files.some((f) => f.key === 'fix' && !f.applied && !current.has(f.id) && !written(f)))
       return skipped('unselected', tx('İkinci denetim yapılmadı · düzeltme önerisi henüz seçilmedi'))
+    // PAO-62A rule 3: the failed test already holds the delivery, a model adds nothing yet.
+    if (ordinary && fix.tested && testEvidence(j.test)?.status === 'failed')
+      return skipped('tests', tx('İkinci denetim yapılmadı · yerel test geçmedi'))
     if (j.used + 1 > j.rules.maxCalls)
       return skipped('limit', tx('İkinci denetim için çağrı kalmadı · eski denetim güncel değil'))
-    const source = { ...this.auditSource(j), noRetry: true }
+    // PAO-58A: ask before the checkpoint, so consent still leads to this audit.
+    this.askTarget(j)
+    const source = { ...this.auditSource(j, null, true), noRetry: true }
     fix.recheck = 'running'
     j.stage = 'quality'
     try {
@@ -1612,6 +1627,8 @@ export class Workflow {
       return
     }
     this.mark(j, 'note', { stage: 'quality', actor: j.quality.agent, text: qualityLabel(j.quality.verdict) })
+    // PAO-62A rule 6: its examples are tried here too. No fix follows, the owner sees the result.
+    if (j.quality.verdict === 'revise') await this.probeAudit(j, signal)
   }
   // docs/karar-PAO-36A.md: one short decision before any work. It never blocks the job.
   async askLeader(j, signal) {

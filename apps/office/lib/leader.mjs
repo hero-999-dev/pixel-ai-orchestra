@@ -63,9 +63,11 @@ export function addAudit(job, cap) {
   if (smart.kind !== 'solo') return
   // Extra calls the owner granted meanwhile are never taken back.
   const upTo = (now, add) => Math.max(now, Math.min(cap, now + add))
-  Object.assign(smart, { kind: 'pair', expected: smart.expected + 1, ceiling: upTo(smart.ceiling, 2) })
+  const maxCalls = upTo(job.rules.maxCalls, 1)
+  // PAO-62A rule 5: one fix and the second audit on top of the audit itself.
+  Object.assign(smart, { kind: 'pair', expected: smart.expected + 1, ceiling: Math.max(smart.ceiling, upTo(maxCalls, 2)) })
   smart.reasons = [...new Set([...smart.reasons, 'review_floor'])]
-  Object.assign(job.rules, { pair: true, quality: true, maxCalls: upTo(job.rules.maxCalls, 1) })
+  Object.assign(job.rules, { pair: true, quality: true, maxCalls })
 }
 // Rule 6 after a handover: the leader trusted a strong author without an audit,
 // but a weaker seat delivered.

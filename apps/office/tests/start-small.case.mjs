@@ -16,6 +16,7 @@ import { publicJob } from '../lib/controller.mjs'
 import { jobRetro, RETRO_TEXT } from '../lib/retro.mjs'
 import { OfficeError } from '../lib/capacity.mjs'
 import english from '../lib/en.mjs'
+import { preparePrompt } from '../lib/protocol.mjs'
 
 const LOW = 'Yeni özellik ekle: sayaç'
 const HIGH = 'Ödeme hatasını düzelt'
@@ -97,7 +98,7 @@ test('rule 2: explicit requests, risk, review, plan approval and simple work are
 })
 test('rule 7: the fix may hold one call, never above the saved ceiling, expected stays', () => {
   const a = plan(LOW)
-  assert.deepEqual([a.smart.expected, a.rules.maxCalls, a.smart.ceiling], [2, 3, 4])
+  assert.deepEqual([a.smart.expected, a.rules.maxCalls, a.smart.ceiling], [2, 3, 5]) // PAO-62A rule 5
   for (const maxCalls of [2, 3, 4]) assert.ok(plan(LOW, { maxCalls }).smart.ceiling <= maxCalls)
   const one = plan('Ödeme hatasını düzelt. Tek model kullan.')
   assert.ok(smartExplicit(one.smart).solo)
@@ -193,23 +194,24 @@ test('rule 6: revise gets one fix by the author with request, current version an
   const { c, log } = setup(t)
   const j = await finish(c, c.newRun({ request: LOW }))
   assert.equal(j.status, 'review', j.problem)
-  assert.deepEqual(stages(log), ['final', 'quality', 'fix'])
+  // PAO-62A rule 1: ordinary work gets the second audit too.
+  assert.deepEqual(stages(log), ['final', 'quality', 'fix', 'quality'])
   const call = log[2]
   assert.equal(call.agent, j.final.agent)
   for (const text of [LOW, 'print(1)', 'finding-canary', 'check-canary', 'Do not apply an ungrounded finding'])
     assert.ok(call.prompt.includes(text), text)
-  assert.equal(j.used, 3)
+  assert.equal(j.used, 4)
   assert.equal(j.fix.status, 'done')
   assert.equal(j.fix.changed, true)
   assert.equal(j.files.at(-1).content, 'print(2)\n')
-  // Rule 8: low risk has no second audit, and the old one is not current.
+  // PAO-62A rule 1: the second verdict is about the fixed version, and no second fix follows.
   assert.equal(j.quality.verdict, 'revise')
-  assert.equal(qualityVerdict(j), 'stale')
+  assert.equal(qualityVerdict(j), 'revise')
   assert.throws(() => c.command({ op: 'accept', id: j.id }))
   // Rule 10.
   assert.equal(by(j, 'fix')[0].actor, j.final.agent)
   assert.equal(by(j, 'fix')[0].stage, 'fix')
-  assert.equal(c.book.calls.filter((x) => x.run === j.id).length, 3)
+  assert.equal(c.book.calls.filter((x) => x.run === j.id).length, 4)
   assert.equal(publicJob(j).fix.status, 'done')
 })
 for (const verdict of ['pass', 'uncertain', 'unavailable'])
@@ -234,7 +236,9 @@ test('rule 6: an answer-only delivery is replaced by the corrected answer', asyn
   })
   const j = await finish(c, c.newRun({ request: LOW }))
   assert.equal(j.final.answer, 'fix text')
-  assert.equal(qualityVerdict(j), 'stale')
+  // PAO-62A rule 1: the corrected answer is audited again.
+  assert.equal(j.fix.recheck, 'done')
+  assert.equal(qualityVerdict(j), 'revise')
 })
 test('rule 6: find and replace works on the audited version', async (t) => {
   const { c } = setup(t, {
@@ -437,8 +441,132 @@ test('review 4: the office\'s own fix is not reported as an outside change', asy
   await finish(c, id)
   const j = c.getJob(id)
   assert.equal(j.fix.changed, true)
-  assert.equal(qualityVerdict(j), 'stale')
+  // PAO-62A rule 1: the second audit describes the version the office wrote.
+  assert.equal(qualityVerdict(j), 'revise')
   assert.ok(!j.quality.stale)
+})
+// ---------- docs/karar-PAO-62A.md ----------
+test('PAO-62A rules 1 and 4: ordinary work is audited again with the earlier findings, and may pass', async (t) => {
+  const { c, log } = setup(t, { verdicts: ['revise', 'pass'] })
+  const j = await finish(c, c.newRun({ request: LOW }))
+  assert.equal(j.status, 'review', j.problem)
+  assert.deepEqual(stages(log), ['final', 'quality', 'fix', 'quality'])
+  const [first, second] = log.filter((x) => x.stage === 'quality')
+  assert.ok(!first.prompt.includes('earlierAudit'))
+  for (const text of ['earlierAudit', 'finding-canary', 'check-canary', 'fix-answer', 'print(2)', 'really resolved'])
+    assert.ok(second.prompt.includes(text), text)
+  assert.notEqual(second.agent, j.final.agent)
+  assert.equal(qualityVerdict(j), 'pass')
+  assert.equal(j.auditHistory.length, 1)
+  c.command({ op: 'accept', id: j.id })
+  assert.equal(c.getJob(j.id).status, 'done')
+})
+test('PAO-62A rule 2: a fix that changed nothing is not audited again', async (t) => {
+  const { c, log } = setup(t, {
+    fix: () => ({ usage: { in: 1, out: 1 }, text: JSON.stringify({ summary: 's', answer: 'not grounded', files: [] }) }),
+  })
+  const j = await finish(c, c.newRun({ request: LOW }))
+  assert.deepEqual(stages(log), ['final', 'quality', 'fix'])
+  assert.equal(j.fix.changed, false)
+  assert.equal(j.fix.recheck, undefined)
+  assert.equal(qualityVerdict(j), 'revise')
+})
+test('PAO-62A rule 3: a test that fails after the fix holds the job without a second audit', async (t) => {
+  const s = setup(t, { full: true, set: { autoTest: true }, test: () => ({ code: 1, output: 'Ran 3 tests in 0.01s\nFAILED (failures=1)' }) })
+  const j = await finish(s.c, s.c.newRun({ request: LOW }))
+  assert.equal(j.fix?.tested, true, stages(s.log).join())
+  assert.equal(j.fix.recheck, 'tests')
+  assert.equal(stages(s.log).filter((x) => x === 'quality').length, 1, stages(s.log).join())
+  assert.equal(qualityVerdict(j), 'stale')
+})
+test('PAO-62A rule 5: without handover the second audit still has a call, and the saved limit wins', async (t) => {
+  assert.deepEqual([plan(LOW, { autoHandoff: false }).smart.expected, plan(LOW, { autoHandoff: false }).smart.ceiling], [2, 4])
+  assert.equal(plan(LOW, { autoHandoff: false, maxCalls: 3 }).smart.ceiling, 3)
+  const a = setup(t, { verdicts: ['revise', 'pass'], set: { autoHandoff: false } })
+  assert.equal(qualityVerdict(await finish(a.c, a.c.newRun({ request: LOW }))), 'pass')
+  const b = setup(t, { verdicts: ['revise', 'pass'], set: { maxCalls: 3 } })
+  const j = await finish(b.c, b.c.newRun({ request: LOW }))
+  assert.deepEqual(stages(b.log), ['final', 'quality', 'fix'])
+  assert.equal(j.fix.recheck, 'limit')
+  assert.equal(qualityVerdict(j), 'stale')
+})
+const lost = () => {
+  let first = true
+  return (r) => {
+    if (r.call.stage !== 'final' || !first) return
+    first = false
+    throw new OfficeError('timeout', 'late')
+  }
+}
+test('PAO-62A rule 5: a lost first call does not cost the second audit, handed over or granted', async (t) => {
+  const a = setup(t, { verdicts: ['revise', 'pass'], turn: lost() })
+  const j = await finish(a.c, a.c.newRun({ request: LOW }))
+  assert.deepEqual(stages(a.log), ['final', 'final', 'quality', 'fix', 'quality'])
+  assert.equal(qualityVerdict(j), 'pass')
+  const b = setup(t, { verdicts: ['revise', 'pass'], turn: lost(), set: { autoHandoff: false } })
+  const id = b.c.newRun({ request: LOW })
+  assert.equal((await finish(b.c, id)).status, 'limit')
+  b.c.command({ op: 'resume', id, extra: 1 })
+  const k = await finish(b.c, id)
+  assert.deepEqual(stages(b.log), ['final', 'final', 'quality', 'fix', 'quality'])
+  assert.equal(qualityVerdict(k), 'pass')
+})
+test('PAO-62A rule 7: the token target asks before the second audit, consent runs only that', async (t) => {
+  const { c, log } = setup(t, { verdicts: ['revise', 'pass'], set: { tokenStop: true, tokenTarget: 1500 } })
+  const id = c.newRun({ request: LOW })
+  let j = await finish(c, id)
+  assert.equal(j.status, 'limit', j.problem)
+  assert.deepEqual(stages(log), ['final', 'quality', 'fix'])
+  assert.equal(j.fix.recheck, undefined)
+  c.command({ op: 'resume', id })
+  j = await finish(c, id)
+  assert.deepEqual(stages(log), ['final', 'quality', 'fix', 'quality'])
+  assert.equal(j.fix.recheck, 'done')
+  assert.equal(qualityVerdict(j), 'pass')
+})
+test('PAO-62A rule 4: the earlier findings give way before the audited file does', async (t) => {
+  const at = (size, made = 9000) => {
+    const job = {
+      mode: 'live', projectName: 'P', request: LOW, boss: 'a', rules: { ...rules }, smart: { kind: 'pair' }, attachments: [],
+      context: [{ name: 'lib.py', text: 'x'.repeat(size) }],
+      files: [{ id: 'f', name: 'new.py', content: 'y'.repeat(made), version: 1, key: 'fix', agent: 'a' }],
+      final: { agent: 'a', answer: 'done' }, answers: { fix: { answer: 'fix-answer', summary: 's' } }, fix: { status: 'done' },
+      quality: { answer: 'finding-canary ' + 'z'.repeat(5000), checks: ['check-canary'], examples: [] },
+      team: [], parts: [], events: [], exchange: [], ballots: [], manualParts: [], reaches: [],
+    }
+    const call = { stage: 'quality', recheck: true }
+    return preparePrompt(job, call, { id: 'b', name: 'B', role: 'r', pool: 'claude' })
+  }
+  assert.ok(at(1000).text.includes('check-canary'))
+  let cut = 0,
+    short = 0
+  for (let size = 34000; size <= 42000; size += 500) {
+    const p = at(size)
+    if (p.text.includes('check-canary') || p.partial.length || p.omitted.length || p.shortened) continue
+    cut++
+    assert.ok(p.text.includes('y'.repeat(9000)), String(size))
+    assert.equal(p.text.includes('"shortenedFindings":true'), p.text.includes('shortenedFindings means only'))
+    if (p.text.includes('"shortenedFindings":true')) short++
+  }
+  assert.ok(short > 0, 'some sizes fit with the short findings')
+  // Too large with or without the findings: they stay.
+  const big = at(1000, 60000)
+  assert.ok(big.partial.length)
+  assert.ok(big.text.includes('check-canary'))
+  assert.ok(cut > 0, 'some sizes fit only with shorter findings')
+})
+test('PAO-62A rule 4: without files the second auditor reads the note, not the answer twice', async (t) => {
+  const { c, log } = setup(t, {
+    verdicts: ['revise', 'pass'],
+    turn: (r) =>
+      ['final', 'fix'].includes(r.call.stage)
+        ? { usage: { in: 1, out: 1 }, text: JSON.stringify({ summary: r.call.stage + '-note-canary', answer: r.call.stage + ' text-canary', files: [] }) }
+        : undefined,
+  })
+  await finish(c, c.newRun({ request: LOW }))
+  const prompt = log.filter((x) => x.stage === 'quality')[1].prompt
+  assert.ok(prompt.includes('fix-note-canary'))
+  assert.equal(prompt.split('fix text-canary').length, 2)
 })
 test('rule 10: every new text has an English version', () => {
   assert.ok(english[titles.fix])
@@ -448,6 +576,8 @@ test('rule 10: every new text has an English version', () => {
     'Denetim düzeltmesi yapılamadı.',
     'İkinci denetim yapılamadı.',
     'İkinci denetim yapılmadı · düzeltme önerisi henüz seçilmedi',
+    'İkinci denetim yapılmadı · yerel test geçmedi',
+    'İkinci denetimin bildirdiği sorunlar yerelde görülmedi · karar sende',
     'İkinci denetim için çağrı kalmadı · eski denetim güncel değil',
     'denetlenecek dosyalar isteğe tam sığdı',
   ])

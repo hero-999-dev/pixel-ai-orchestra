@@ -1475,6 +1475,9 @@ export default {
   "Söz dizimi hatası · dosya bu hâliyle çalışmaz": "Syntax error · the file cannot run as it is",
   "Denetim düzeltmesi yapılamadı.": "The audit fix could not run.",
   "İkinci denetim yapılamadı.": "The second audit could not run.",
+  "İkinci denetimin bildirdiği sorunlar yerelde görülmedi · karar sende":
+    "The problems reported by the second audit did not appear locally · your decision",
+  "İkinci denetim yapılmadı · yerel test geçmedi": "No second audit · the local test failed",
   "İkinci denetim yapılmadı · düzeltme önerisi henüz seçilmedi": "No second audit · the proposed fix has not been selected yet",
   "İkinci denetim için çağrı kalmadı · eski denetim güncel değil": "No call left for a second audit · the earlier audit is out of date",
   "Denetimden sonra teslim bir ek çağrıyla düzeltildi.": "The delivery was fixed with one extra call after the audit.",
