@@ -1172,7 +1172,7 @@ function Delivery({ close }) {
   }
   // A fresh revision must never inherit an already checked, older proposal.
   const [choice, setChoice] = useState(null)
-  const ids = choice?.job === j?.id && choice?.count === j?.files.length ? choice.ids : []
+  const ids = choice && choice.job === j.id && choice.count === j.files.length ? choice.ids : []
   const set = (next) => setChoice({ job: j.id, count: j.files.length, ids: next })
   const editable = j?.mode === 'live' && j?.status === 'review' && !!p.dir
   const report = (kind) => open('preview', { args: { kind, id: j.id } })

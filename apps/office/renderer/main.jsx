@@ -27,6 +27,7 @@ class Boundary extends React.Component {
   }
 }
 import { draftKey } from '../lib/drafts.mjs'
+import { bindWindow, liveWindows } from '../lib/windows.mjs'
 function App() {
   const [s, set] = useState(null),
     [error, setError] = useState(''),
@@ -35,8 +36,12 @@ function App() {
     [chat, setChat] = useState(true),
     [tab, go] = useState('office'),
     [wide, setWide] = useState(false)
-  const [stack, dialogs] = useState([]),
+  const [opened, dialogs] = useState([]),
     [alert, notify] = useState('')
+  const stack = liveWindows(opened, s?.job?.id)
+  useEffect(() => {
+    if (stack !== opened) dialogs(stack)
+  }, [stack, opened])
   const drafts = useRef(new Map())
   const [skipDecision, setSkipDecision] = useState({})
   const [analysisTarget, setAnalysisTarget] = useState(null)
@@ -174,7 +179,7 @@ function App() {
     j = s.job
   const open = (name, props = {}) => {
     notify('')
-    dialogs((list) => [...list, { name, props }])
+    dialogs((list) => [...list, bindWindow(name, props, j?.id)])
   }
   const close = () => {
     notify('')
