@@ -7,7 +7,7 @@ import path from 'node:path'
 
 const expected = {
   'art.js': '2c0e32d39bb42378bb48f1e4bae243172eccc600bcf61de9c02d7bf39f1e4802',
-  'scene.js': '0ae35a45f672feb22949fd26deff1e13e920312a213c530adc2b98134a3b99f6',
+  'scene.js': '98b7c64cf60ce55f15daa92065c52b269bb7e021ef86e2ffecb6ccaee4c18c6c',
   'actors.dart': 'e582696bd3d1834f5842d0f5070f3221508dba075dbe1490b20390f167c11c9b',
 }
 const camera = ['App/flutter/lib/engine/garden_engine.dart', 'App/flutter/lib/engine/garden_view.dart']
