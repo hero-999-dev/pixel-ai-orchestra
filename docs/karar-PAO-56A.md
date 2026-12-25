@@ -22,3 +22,7 @@ Pixel Pomo `Engine/office`: `actors.dart` (`stands`, `roam`), `scene.js` (`place
 ## Durum
 
 Motor testleri ve uygulama testleri geçti. Çizim üç ayrı anda görüntüyle denetlendi. İkinci bir model incelemedi.
+
+## Geri alındı · 25 Aralık 2026
+
+Ürün sahibi dağılmayı beğenmedi: "eski lokasyonlarda durmaları daha iyiydi". Boştakiler yine hep kendi dinlenme koltuğunda durur; motor ve imzalar önceki hâline döndü. Gezinmeli sürüm `.pixel-office-work/backups/engine-PAO-56A-gezinmeli` içinde. Yürüyüş yeniden önerilmesin.
