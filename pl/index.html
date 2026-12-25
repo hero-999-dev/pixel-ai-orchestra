@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Czym jest Pixel AI Orchestra i jak działa?</title>
+<meta name="description" content="Pixel AI Orchestra to aplikacja dla Windows, w której różne modele AI pracują w jednym pikselowym biurze. Całe działanie, od instalacji po rezultat.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--bg:#12131c;--panel:#1a1c29;--line:#2d3044;--ink:#e9e9f2;--dim:#a9acc4;--mint:#81f1c8;--lilac:#b9a3f5;--amber:#f2bd6a;--rose:#f08a9c;--mono:Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",system-ui,sans-serif}
+a{color:var(--mint)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:3px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--mint);color:#10221b;padding:8px 14px;z-index:9}
+header{background:#1d1830;border-bottom:4px solid #0c0d14}
+.langs{max-width:1240px;margin:auto;padding:14px 28px 0;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:.93rem;position:static;max-height:none;overflow:visible}
+.langs a{display:inline-block;padding:6px 0;border:0;color:#c6c2de}.langs a[aria-current]{color:var(--mint);font-weight:600}
+.hero{max-width:1240px;margin:auto;padding:56px 28px 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:end}
+h1{font-size:clamp(2.1rem,4.4vw,3.5rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
+.hero p{font-size:1.14rem;color:#d3d0e6;margin:0 0 18px;max-width:34em}
+.hero .text{padding-bottom:52px}
+.hero img{display:block;width:100%;height:auto;image-rendering:auto;border:4px solid #0c0d14;border-bottom:0}
+.wrap{max-width:1240px;margin:auto;padding:0 28px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:44px 0;font-size:.93rem}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:5px 0 5px 12px;color:var(--dim);text-decoration:none;border-left:3px solid var(--line)}
+nav a:hover,nav a[aria-current]{color:var(--ink);border-color:var(--mint)}
+main{padding:20px 0 90px;min-width:0}
+section{padding:36px 0 20px}
+h2{font-size:1.85rem;line-height:1.2;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.14rem;margin:30px 0 6px;color:#fff}
+p,main ul,main ol{max-width:68ch;margin:0 0 14px}
+main li{margin-bottom:7px}
+figure{margin:26px 0}
+figure img{display:block;max-width:100%;height:auto;border:3px solid #0a0b11;border-radius:4px}
+figcaption{color:var(--dim);font-size:.9rem;margin-top:8px;max-width:68ch}
+.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:36px;align-items:start}
+.side figure{margin:4px 0}
+.scroll{overflow-x:auto;margin:16px 0 22px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{font-weight:600}
+code,kbd{font-family:var(--mono);font-size:.9em;background:#232638;padding:2px 6px;border-radius:3px;overflow-wrap:anywhere}
+kbd{border-bottom:2px solid #0a0b11}
+pre{background:#0c0d14;border:1px solid var(--line);padding:14px 16px;overflow:auto;border-radius:4px;max-width:100%}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.steps{list-style:none;padding:0;counter-reset:s;max-width:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;padding:0 0 18px;position:relative;margin:0}
+.steps li::before{content:counter(s);width:36px;height:36px;display:grid;place-items:center;background:#24382f;color:var(--mint);font-family:var(--mono);font-weight:700;border:2px solid #0a0b11;grid-row:1/3}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:17px;top:38px;bottom:2px;width:2px;background:var(--line)}
+.steps b{display:block;padding-top:4px}.steps span{color:var(--dim);max-width:62ch}
+.note{border:1px solid #5d4a26;background:#2a2318;padding:14px 18px;border-radius:4px;max-width:72ch;margin:20px 0}
+.calc{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px 24px;margin:22px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 26px}
+.calc label{display:block;font-size:.93rem;color:var(--dim)}
+.calc input[type=range]{width:100%;accent-color:var(--mint);display:block;margin-top:8px;height:24px}
+.calc .chk{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 28px}
+.calc .chk label{color:var(--ink);display:flex;gap:9px;align-items:center;min-height:32px}
+.calc input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
+.calc output{color:var(--ink);font-family:var(--mono);font-weight:700}
+#sum{grid-column:1/-1;font-size:1.1rem;margin:0;max-width:none}
+#sum strong{font:700 1.7rem var(--mono);color:var(--mint);margin-right:6px}
+.bar{display:flex;height:16px;grid-column:1/-1;gap:2px}
+.bar i{display:block}
+.key{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.88rem;color:var(--dim)}
+.key i{display:inline-block;width:11px;height:11px;margin-right:6px}
+details{border-bottom:1px solid var(--line);max-width:76ch}
+summary{cursor:pointer;padding:13px 0;font-weight:600}
+details p{color:#cfd1e0}
+footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;text-align:center;font-size:.92rem}
+@media(max-width:900px){.hero{grid-template-columns:1fr;gap:0;padding-top:38px}.hero .text{padding-bottom:26px}.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav:not(.langs){position:static;max-height:none;padding:26px 0 0}nav ol{columns:2;column-gap:20px}.side{grid-template-columns:minmax(0,1fr)}.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){body{font-size:16px}.hero,.wrap{padding-left:18px;padding-right:18px}.calc{padding:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,.langs,.calc{display:none}.wrap{display:block}}
+</style>
+<link rel="alternate" hreflang="en" href="https://hero-999-dev.github.io/pixel-ai-orchestra/">
+<link rel="alternate" hreflang="tr" href="https://hero-999-dev.github.io/pixel-ai-orchestra/tr/">
+<link rel="alternate" hreflang="pl" href="https://hero-999-dev.github.io/pixel-ai-orchestra/pl/">
+<link rel="alternate" hreflang="de" href="https://hero-999-dev.github.io/pixel-ai-orchestra/de/">
+<link rel="alternate" hreflang="fr" href="https://hero-999-dev.github.io/pixel-ai-orchestra/fr/">
+<link rel="alternate" hreflang="it" href="https://hero-999-dev.github.io/pixel-ai-orchestra/it/">
+<link rel="alternate" hreflang="es" href="https://hero-999-dev.github.io/pixel-ai-orchestra/es/">
+<link rel="alternate" hreflang="pt" href="https://hero-999-dev.github.io/pixel-ai-orchestra/pt/">
+<link rel="alternate" hreflang="x-default" href="https://hero-999-dev.github.io/pixel-ai-orchestra/">
+<link rel="canonical" href="https://hero-999-dev.github.io/pixel-ai-orchestra/pl/">
+</head>
+<body>
+<a class="skip" href="#icerik">Przejdź do treści</a>
+<header><nav class="langs" aria-label="Language"><a href="../" lang="en" hreflang="en" data-lang="en">English</a><a href="../tr/" lang="tr" hreflang="tr" data-lang="tr">Türkçe</a><a href="../pl/" lang="pl" hreflang="pl" data-lang="pl" aria-current="page">Polski</a><a href="../de/" lang="de" hreflang="de" data-lang="de">Deutsch</a><a href="../fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a><a href="../it/" lang="it" hreflang="it" data-lang="it">Italiano</a><a href="../es/" lang="es" hreflang="es" data-lang="es">Español</a><a href="../pt/" lang="pt" hreflang="pt" data-lang="pt">Português</a></nav><div class="hero">
+<div class="text"><h1>Pikselowe biuro, w którym modele AI pracują razem</h1>
+<p>Pixel AI Orchestra to aplikacja dla Windows, która łączy w jednym zespole modele Claude, Gemini, GLM, Mistral, Grok i ChatGPT. Ty opisujesz zadanie. Kierownik je dzieli, pracownicy wykonują, inny model sprawdza, a ostateczna decyzja należy do Ciebie.</p>
+<p>Korzysta z subskrypcji, za które już płacisz. Połączenia z płatnym API są domyślnie wyłączone.</p></div>
+<img src="../img/ofis.webp" width="822" height="598" alt="Pikselowe biuro: kierownik Astra siedzi przy biurku, pozostali odpoczywają w zielonym kąciku, a jeden pracownik idzie do biurka z przejętym zadaniem">
+</div></header>
+<div class="wrap">
+<nav aria-label="Sekcje"><ol>
+<li><a href="#ne">Do czego służy</a></li><li><a href="#akis">Droga zadania</a></li><li><a href="#modlar">Tryby pracy</a></li><li><a href="#cagri">Ile jest wywołań</a></li><li><a href="#ekip">Zespół i konta</a></li><li><a href="#ofis">Ekran biura</a></li><li><a href="#kota">Limity i przekazywanie</a></li><li><a href="#kalite">Audyt i testy</a></li><li><a href="#teslim">Rezultat i cofanie</a></li><li><a href="#mudahale">Zmiany w trakcie zadania</a></li><li><a href="#hafiza">Wspólna pamięć</a></li><li><a href="#analiz">Analiza</a></li><li><a href="#gizlilik">Prywatność i bezpieczeństwo</a></li><li><a href="#mimari">Jak to jest zbudowane</a></li><li><a href="#olcum">Co zmierzyliśmy</a></li><li><a href="#gecmis">Jak powstawała aplikacja</a></li><li><a href="#sinir">Znane ograniczenia</a></li><li><a href="#kisayol">Skróty</a></li>
+
+</ol></nav>
+<main id="icerik">
+
+<section id="ne"><h2>Do czego służy</h2>
+<p>Mając kilka subskrypcji AI, otwierasz każdą w osobnym oknie, ręcznie przenosisz tekst i sprawdzasz, gdzie został jeszcze limit. Orchestra zbiera je w jednym miejscu.</p>
+<ul>
+<li><strong>Daje zadanie odpowiedniemu modelowi.</strong> Bierze pod uwagę rodzaj zadania, ryzyko, umiejętności modeli i pozostały limit.</li>
+<li><strong>Koniec limitu nie przerywa pracy w połowie.</strong> Gdy automatyczne przekazywanie jest włączone, w zadaniach trybów „Inteligentny” i „Zespół” dostępny model przejmuje pracę w miejscu, w którym stanęła. Jeśli takiego modelu nie ma, zadanie jest zapisywane i czeka.</li>
+<li><strong>Kto inny tworzy, kto inny sprawdza.</strong> Żaden model nie może niezależnie zatwierdzić własnego rezultatu.</li>
+<li><strong>Pokazuje zużycie.</strong> Tokeny, wywołania i wpływ na limit widać według modelu, projektu i etapu.</li>
+<li><strong>Decyzja należy do Ciebie.</strong> To Ty zatwierdzasz rezultat, prosisz o poprawkę lub cofasz zmiany.</li>
+</ul>
+<figure><img src="../img/ekran.webp" width="1540" height="974" loading="lazy" alt="Cała aplikacja: po lewej projekty i zespół, pośrodku biuro, po prawej czat"><figcaption>Po lewej projekty i zespół, pośrodku biuro, po prawej czat. Obrazy na tej stronie pochodzą z trybu próby; wartości procentowe limitów, czasy i etykiety przerw są ukryte. Interfejs na obrazach jest po turecku.</figcaption></figure>
+</section>
+
+<section id="akis"><h2>Droga zadania</h2>
+<p>W trybie „Zespół” zadanie przechodzi przez poniższe etapy. Tryb „Inteligentny” w małych zadaniach pomija większość z nich.</p>
+<div class="side"><ol class="steps">
+<li><b>Podział pracy</b><span>Kierownik czyta polecenie i dzieli je na najwyżej pięć części. Jeśli chcesz, najpierw pokaże Ci plan.</span></li>
+<li><b>Praca</b><span>Równolegle powstaje tyle części, ile pozwala ustawienie pracy równoległej. Domyślnie trzy.</span></li>
+<li><b>Recenzja i odpowiedź</b><span>Pracownik ocenia pracę kogoś innego. Autor odpowiada lub wprowadza poprawki.</span></li>
+<li><b>Głosowanie</b><span>Uczestnicy głosują, nie widząc głosów pozostałych.</span></li>
+<li><b>Rezultat</b><span>Kierownik łączy części w jeden wynik.</span></li>
+<li><b>Test lokalny</b><span>Jeśli ta opcja jest włączona w projekcie, a zadanie zmieniło pliki w folderze, uruchamia się polecenie testu. Gdy test się nie powiedzie, a jest pełny dostęp i zapas wywołań, podejmowana jest jedna próba poprawki.</span></li>
+<li><b>Kontrola jakości</b><span>Sprawdza model, który nie pisał rezultatu; jeśli to możliwe, taki, który nie pracował też nad częściami. Gdy znajdzie problem, w zadaniu w trybie „Inteligentny” autor raz go poprawia, a zmieniony rezultat jest sprawdzany ponownie. W ręcznie wybranym trybie „Zespół” decyzja należy do Ciebie.</span></li>
+<li><b>Twoja decyzja</b><span>Zatwierdź, poproś o poprawkę lub zamknij bez zatwierdzania.</span></li>
+</ol>
+<figure><img src="../img/plan.webp" width="412" height="916" loading="lazy" alt="Panel czatu: kierownik podzielił zadanie na pięć części, a obok każdej widać jej pracownika"><figcaption>Kierownik podzielił zadanie na pięć części.</figcaption></figure></div>
+<h3>Najpierw próba</h3>
+<p>Tryb próby odgrywa na przykładowych odpowiedziach plan, przerwę na limit, przekazanie, naradę i rezultat. Nie używa kont i nie zmienia plików. Test lokalny i automatyczna poprawka w próbie nie działają. To najprostszy sposób, żeby poznać aplikację.</p>
+</section>
+
+<section id="modlar"><h2>Tryby pracy</h2>
+<div class="scroll"><table><thead><tr><th>Tryb</th><th>Co robi</th><th>Kiedy</th></tr></thead><tbody>
+<tr><td>Inteligentny</td><td>Na podstawie tekstu, liczby źródeł, ryzyka i gotowego zespołu wybiera na Twoim komputerze układ: jeden model, utwórz + sprawdź, mały zespół (bez recenzji i głosowania) lub pełny zespół.</td><td>Gdy nie masz pewności</td></tr>
+<tr><td>Jeden model</td><td>Wybrany model odpowiada bezpośrednio.</td><td>Pytanie, krótkie zadanie</td></tr>
+<tr><td>Utwórz + sprawdź</td><td>Jeden model wykonuje, inny sprawdza. Bez planu i głosowania.</td><td>Jasno określone zadanie z kodem</td></tr>
+<tr><td>Zespół</td><td>Plan, części, recenzja, głosowanie, połączenie i audyt.</td><td>Duże zadanie wymagające różnych opinii</td></tr>
+</tbody></table></div>
+<p>W trybie „Na żywo” przed wysłaniem <strong>Zobacz przydział</strong> pokazuje, co zrobi każdy model, i szacunek limitów. Ten podgląd nie wywołuje modeli.</p>
+<h3>Opcjonalna decyzja kierownika</h3>
+<p>Jeśli włączysz tę opcję w trybie „Inteligentny”, w zadaniach na żywo, których układ nie jest z góry jasny, kierownik najpierw czyta polecenie i decyduje, czy zadanie jest lekkie, czy ryzykowne, i kto je napisze. Dodaje to jedno krótkie wywołanie, a opcja jest domyślnie wyłączona.</p>
+</section>
+
+<section id="cagri"><h2>Ile jest wywołań</h2>
+<p>Każde wywołanie zużywa limit subskrypcji. W trybie „Zespół” ich liczba zależy od poniższych ustawień. Zmień je i zobacz wynik.</p>
+<form class="calc" id="calc" onsubmit="return false">
+<label>Części: <output id="o-k">5</output><input type="range" id="k" min="1" max="5" value="5"></label>
+<label>Recenzenci i głosy: <output id="o-r">2</output><input type="range" id="r" min="1" max="4" value="2"></label>
+<label>Rundy recenzji: <output id="o-t">1</output><input type="range" id="t" min="1" max="3" value="1"></label>
+<div class="chk"><label><input type="checkbox" id="all"> Recenzuj każdą część</label><label><input type="checkbox" id="q" checked> Niezależna kontrola jakości</label></div>
+<div class="bar" id="bar" aria-hidden="true"></div><div class="key" id="key"></div>
+<p id="sum" aria-live="polite"></p>
+</form>
+<p>Obliczenie dotyczy przebiegu bez błędów. Przekazanie, ponowna próba i poprawka po teście to dodatkowe wywołania. Poprawka po audycie i drugi audyt są tylko w zadaniach w trybie „Inteligentny”. Wszystko wlicza się do limitu wywołań zadania. Domyślny limit to 24.</p>
+</section>
+
+<section id="ekip"><h2>Zespół i konta</h2>
+<p>Każdy pracownik to model i konto, które go uruchamia. Pracownicy na tym samym koncie dzielą ten sam limit.</p>
+<div class="scroll"><table><thead><tr><th>Połączenie</th><th>Gotowi pracownicy</th><th>Jak podłączyć</th></tr></thead><tbody>
+<tr><td>Claude Code</td><td>Fable, Opus, Sonnet, Haiku</td><td>Subskrypcja Claude</td></tr>
+<tr><td>Google Antigravity</td><td>Neon, Carbon, Helium, Hydrogen, Opus 5.5; opcjonalnie Sonnet 5.5</td><td>Konto Google</td></tr>
+<tr><td>Mistral Vibe</td><td>Mistral 4, GLM 5.3</td><td>Subskrypcja Mistral; oba zużywają ten sam limit</td></tr>
+<tr><td>Cursor</td><td>Grok; opcjonalnie Composer, Astra, Fable, Opus</td><td>Konto Cursor</td></tr>
+<tr><td>ChatGPT Codex</td><td>Astra, Sol, Terra; opcjonalnie Luna</td><td>Subskrypcja ChatGPT</td></tr>
+<tr><td>Grok CLI, Z.ai Coding Plan</td><td>Opcjonalnie</td><td>Własne konto</td></tr>
+<tr><td>Płatne API</td><td>OpenAI, Anthropic, Gemini, Mistral, Z.ai, xAI</td><td>Twój własny klucz; domyślnie wyłączone, wymaga cen i miesięcznego budżetu</td></tr>
+</tbody></table></div>
+<ul>
+<li>Każdy projekt ma osobny zespół, kierownika, tryb i historię.</li>
+<li>Ten sam model może być na dwóch kontach. Mimo to ma jeden głos i nie może sprawdzać własnej odpowiedzi.</li>
+<li>Zadania w jednym projekcie idą po kolei, a równolegle działają najwyżej trzy projekty.</li>
+<li>Do zadania można dołączyć 12 plików tekstowych (łącznie 30 KB) i 4 obrazy (każdy do 4 MB).</li>
+<li>Możesz też dyktować przez mikrofon. Mowę zamienia na tekst lokalny Whisper.</li>
+</ul>
+</section>
+
+<section id="ofis"><h2>Ekran biura</h2>
+<p>Biuro nie jest ozdobą, tylko wskaźnikiem stanu. Co robi model, widać po jego postaci.</p>
+<div class="scroll"><table><thead><tr><th>Co widzisz</th><th>Co to znaczy</th></tr></thead><tbody>
+<tr><td>Pracuje przy biurku</td><td>Trwa wywołanie tego modelu</td></tr>
+<tr><td>Idzie do czyjegoś biurka</td><td>Recenzja, odpowiedź, przekazanie lub podawanie dokumentów</td></tr>
+<tr><td>Śpi</td><td>Ma przerwę na limit albo czeka na aktualny odczyt</td></tr>
+<tr><td>Książka, kawa, gazeta, telefon</td><td>Ma czas wolny, jest poza zespołem lub bez połączenia; to nie liczy się jako praca</td></tr>
+<tr><td>Nazwa z gwiazdką</td><td>Kierownik projektu</td></tr>
+</tbody></table></div>
+<p>Kółkiem myszy przybliżasz, a przeciąganiem przesuwasz widok. Kliknięcie pracownika otwiera jego model, wyniki i wiadomości z danego projektu. Ponowne odtworzenie ukończonego zadania nie tworzy nowych wywołań.</p>
+</section>
+
+<section id="kota"><h2>Limity i przekazywanie</h2>
+<ul>
+<li><strong>Liczy się najciaśniejsze okno.</strong> Limity pięciogodzinne, tygodniowe i miesięczne są śledzone razem. Odczyty pochodzą głównie z ClaWus, aplikacji w zasobniku systemowym; niektóre są pobierane z narzędzia dostawcy lub wpisywane ręcznie.</li>
+<li><strong>Część limitu jest chroniona.</strong> Domyślnie 12 procent limitu jest niedostępne dla nowych wywołań.</li>
+<li><strong>Gdy limit się kończy, pracownik śpi.</strong> Ktoś dostępny przejmuje ostatni zapisany krok oraz informacje o niedokończonych plikach i pracuje dalej. Ukończone kroki nie są powtarzane.</li>
+<li><strong>Brak danych to nie zero.</strong> Jeśli nie ma odczytu, aplikacja mówi o tym wprost.</li>
+<li><strong>Możesz ustawić cel tokenów.</strong> Gdy opcja „Po przekroczeniu celu zatrzymaj i zapytaj” jest włączona, trwające wywołanie dobiega końca, a przed następnym zadanie zatrzymuje się i pyta. Domyślnie jest wyłączona.</li>
+<li><strong>Wywołanie o nadmiernym zużyciu jest zatrzymywane.</strong> Jeśli krok w Mistral Vibe znacznie przekroczy oczekiwane zużycie, jest przerywany, a praca trafia do innego modelu.</li>
+</ul>
+<h3>Małe zadania mają być tanie</h3>
+<p>W trybie „Inteligentny” krótkie zadania z kodem w jednym pliku pisze najpierw GLM, dzięki czemu limit Claude zużywa się wolniej. Poziom myślenia też zależy od etapu: kroki takie jak głosowanie wymagają go mniej.</p>
+</section>
+
+<section id="kalite"><h2>Audyt i testy</h2>
+<p>Najpierw są darmowe kontrole lokalne, potem audyt, który zużywa model.</p>
+<ol class="steps">
+<li><b>Składnia</b><span>Uszkodzony plik JavaScript zostaje wykryty, zanim trafi do audytu.</span></li>
+<li><b>Test projektu</b><span>Jeśli jest włączony, uruchamia się po rezultacie, gdy zadanie zmieniło pliki projektu. Niezaliczony test zatrzymuje zadanie w stanie „Test niezaliczony”.</span></li>
+<li><b>Niezależny audyt</b><span>Model, który nie pisał rezultatu, porównuje polecenie z plikami. Jeśli test automatyczny jest włączony, w trybie „Inteligentny” ten krok jest pomijany w zadaniach o niskim ryzyku z zaliczonym testem.</span></li>
+<li><b>Sprawdzenie przykładu</b><span>Jeśli audytor powie „dla tych danych wynik jest błędny”, a test automatyczny jest włączony, odpowiedni przykład najpierw uruchamia się lokalnie w zamkniętym środowisku.</span></li>
+<li><b>Jedna automatyczna poprawka</b><span>W trybie „Inteligentny”, jeśli zostały wywołania, autor raz poprawia problem. Zmieniony rezultat jest sprawdzany drugi raz, o ile wystarczy wywołań.</span></li>
+</ol>
+<p>Rezultatu z ostrzeżeniem nie zatwierdzisz przez pomyłkę: ostrzeżenie trzeba osobno zaakceptować, a ekran zbiorczego zatwierdzania nie przyjmuje takich zadań.</p>
+</section>
+
+<section id="teslim"><h2>Rezultat i cofanie</h2>
+<div class="side"><div>
+<p>Przycisk <strong>Przejrzyj rezultat</strong> otwiera razem odpowiedź, pliki, uwagi audytora i wynik testu.</p>
+<ul>
+<li><strong>Podgląd:</strong> HTML i PDF otwierają się w aplikacji. Podgląd HTML nie uruchamia skryptów ani zasobów zewnętrznych.</li>
+<li><strong>Zastosuj:</strong> Widzisz różnice i zapisujesz tylko wybrane pliki. Jeśli plik w międzyczasie się zmienił, zapis jest blokowany.</li>
+<li><strong>Poproś o poprawkę:</strong> Powstaje nowe zadanie, a poprzednia wersja pozostaje osobno.</li>
+<li><strong>Cofnij zmiany:</strong> Przywraca za jednym razem poprzedni stan wszystkich plików, których zmiany w zadaniu zapisano. Najpierw pokazuje listę i nie rusza plików zmienionych później.</li>
+<li><strong>Raporty:</strong> Rezultat obejrzysz lub zapiszesz jako HTML albo PDF.</li>
+</ul>
+<p>Pracownik z pełnym dostępem zapisuje bezpośrednio w plikach projektu. Pozostali tylko przygotowują propozycje.</p></div>
+<figure><img src="../img/teslim.webp" width="796" height="924" loading="lazy" alt="Okno rezultatu i przeglądu: kontrola jakości, zużycie tokenów, raporty i przyciski zatwierdzania"><figcaption>Okno rezultatu. W próbie audytor podaje „Za mało dowodów”, bo nie ma prawdziwych plików.</figcaption></figure></div>
+</section>
+
+<section id="mudahale"><h2>Zmiany w trakcie zadania</h2>
+<p>W trakcie zadania zespołowego na żywo możesz uzupełnić polecenie przyciskiem <strong>Dodaj instrukcję</strong>. Zadanie się nie zatrzymuje.</p>
+<ul>
+<li>Wykonywany właśnie krok nie zobaczy instrukcji, zobaczą ją następne.</li>
+<li>Jeśli nadejdzie po rezultacie, model piszący dostaje jeden dodatkowy krok. Gdy zabraknie wywołań, zadanie kończy się ostrzeżeniem, a instrukcja jest już wpisana w prośbie o poprawkę.</li>
+<li>Do zadania można dodać najwyżej pięć instrukcji.</li>
+<li>„Przekazana do kroku” oznacza, że model otrzymał instrukcję. Nie dowodzi, że ją wykonał.</li>
+</ul>
+<p>Do natychmiastowego zatrzymania służy <strong>Wstrzymaj</strong>. Jeśli okno nie jest na wierzchu, a zadanie się skończy, zatrzyma lub czeka na Twoją decyzję, pojawia się powiadomienie Windows; zawiera tylko nazwę zadania i projektu.</p>
+</section>
+
+<section id="hafiza"><h2>Wspólna pamięć</h2>
+<p>Decyzje o architekturze, preferencje i wnioski zapisujesz jako notatki projektu. Gdy udostępnianie jest włączone, do każdego zadania na żywo trafiają najwyżej cztery powiązane notatki (łącznie 1400 znaków).</p>
+<p>Przed wysłaniem widzisz, które notatki zostaną dołączone, i możesz je pominąć. Notatki lokalne nie trafiają do żadnego modelu. Wcześniejsze czaty nie są same kopiowane do pamięci.</p>
+</section>
+
+<section id="analiz"><h2>Analiza</h2>
+<p>Pokazuje, ile który projekt zużył na którym koncie, według miesiąca, modelu, subskrypcji i etapu. Wartości zmierzone, oszacowane i niemierzalne są podawane osobno. Tabelę możesz zapisać jako CSV, HTML lub PDF; treść wiadomości nie jest eksportowana.</p>
+<figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Analiza zużycia: tokeny razem, liczba wywołań, wykres dzienny i tabela według modeli"><figcaption>Ekran analizy z danymi z próby. Liczby są przykładowe.</figcaption></figure>
+<p>Gdy w projekcie zbierze się dość wyników, na wybór modelu wpływa też wcześniejsza skuteczność. Potrzebne są do tego co najmniej trzy nadające się do oceny wywołania na żywo w tych samych warunkach.</p>
+</section>
+
+<section id="gizlilik"><h2>Prywatność i bezpieczeństwo</h2>
+<ul>
+<li>Historia zadań, notatki i kopie do cofania zmian są na Twoim komputerze.</li>
+<li>W zadaniu na żywo polecenie, dodane pliki, powiązane wspólne notatki oraz, jeśli ta opcja jest włączona, wcześniejsza rozmowa trafiają do dostawców modeli, które wykonują pracę. Model z dostępem „Czyta projekt” lub „Pełny dostęp” może też czytać i wysyłać inne pliki z folderu.</li>
+<li>Klucze API zapisane w aplikacji są szyfrowane ochroną Windows i nie są przekazywane do interfejsu. Sesje subskrypcji przechowuje narzędzie danego dostawcy.</li>
+<li>Znane formaty kluczy i haseł są ukrywane w zapisach. Ten filtr nie wychwyci wszystkich poufnych danych.</li>
+<li>Interfejs działa w izolacji i może żądać tylko dozwolonych działań.</li>
+</ul>
+<div class="note"><strong>Pełny dostęp wymaga ostrożności.</strong> Model z tym uprawnieniem pracuje bezpośrednio w folderze projektu. Włączaj go tylko w projektach, którym ufasz i które mają kopię zapasową.</div>
+</section>
+
+<section id="mimari"><h2>Jak to jest zbudowane</h2>
+<p>Aplikacja jest napisana w Electron i React, a zapisy przechowuje SQLite.</p>
+<div class="scroll"><table><thead><tr><th>Warstwa</th><th>Zadanie</th></tr></thead><tbody>
+<tr><td>Silnik biura</td><td>Silnik z wcześniejszego projektu. Rysuje postacie, ścieżki, kamerę i scenę.</td></tr>
+<tr><td>Interfejs</td><td>Okna projektów, czatu, rezultatu, analizy i ustawień.</td></tr>
+<tr><td>Kontroler biura</td><td>Projekty, kolejka zadań, testy, odzyskiwanie niedokończonych zadań.</td></tr>
+<tr><td>Przebieg pracy</td><td>Kroki planu, części, recenzji, głosowania, rezultatu, audytu i poprawek.</td></tr>
+<tr><td>Zasoby</td><td>Wybiera następny model według limitu, umiejętności i historii.</td></tr>
+<tr><td>Łączniki</td><td>Uruchamiają narzędzie wiersza poleceń lub API każdego dostawcy.</td></tr>
+<tr><td>Rozliczenia</td><td>Zapis tokenów i kwoty każdej próby. Zostaje nawet po usunięciu zadania.</td></tr>
+<tr><td>Pamięć i uczenie</td><td>Notatki projektu i wyniki z ostatnich 30 dni.</td></tr>
+</tbody></table></div>
+<p>Jeśli aplikacja zostanie zamknięta, po ponownym otwarciu niedokończone zadania są wstrzymane, a ukończone kroki zachowane. Interfejs jest dostępny w ośmiu językach: angielskim, tureckim, polskim, niemieckim, francuskim, włoskim, hiszpańskim i portugalskim. Modele też odpowiadają w wybranym języku. W wersji z 25 grudnia 2026 zaliczone są wszystkie testy automatyczne (1 014).</p>
+</section>
+
+<section id="olcum"><h2>Co zmierzyliśmy</h2>
+<h3>Sam Opus czy zespół?</h3>
+<p>23 grudnia 2026 te same sześć zadań z kodem dostał zarówno sam Opus 5.6, jak i zespół. Poprawność zmierzyliśmy przygotowanymi wcześniej ukrytymi testami.</p>
+<div class="scroll"><table><thead><tr><th>Miara</th><th class="n">Sam Opus</th><th class="n">Zespół</th></tr></thead><tbody>
+<tr><td>Zaliczone ukryte testy</td><td class="n">209 / 209</td><td class="n">209 / 209</td></tr>
+<tr><td>Tokeny razem</td><td class="n">363.005</td><td class="n">1.516.279</td></tr>
+<tr><td>Tokeny z limitu Claude</td><td class="n">363.005</td><td class="n">50.444</td></tr>
+<tr><td>Czas</td><td class="n">261 s</td><td class="n">812 s</td></tr>
+</tbody></table></div>
+<p>W tych zadaniach zespół nie dał poprawniejszych wyników. Zużył o 86 procent mniej tokenów Claude, ale łącznie 4,2 raza więcej tokenów i 3,1 raza więcej czasu. Większość nadwyżki pochodziła z jednego zadania; bez niego stosunek wynosi 1,7. Procentu limitu nie mierzyliśmy osobno.</p><p>Tego samego dnia, w nowej wersji aplikacji, zespół ukończył te same zadania, zużywając 328 872 tokeny w 433 sekundy, i znów zaliczył 209 testów. Tym razem wszystkie zadania pisał Opus, więc 249 216 tokenów pochodziło z limitu Claude.</p>
+<h3>Czy GLM wystarcza do małych zadań?</h3>
+<p>W tych samych małych zadaniach zarówno GLM, jak i Opus zaliczyły 67 z 67 ukrytych testów. GLM był wolniejszy (264 sekundy wobec 101) i zużył więcej tokenów (295 582 wobec 225 443), ale to zużycie nie obciąża limitu Claude. W testach nie wypadł gorzej, dlatego zasada, że małe zadania pisze GLM, została utrzymana.</p>
+<h3>Co dał audyt?</h3>
+<p>Z 22 zbadanych audytów 3 wykryły rzeczywisty błąd w głównym działaniu, a 10 przypadek brzegowy; 8 nic nie znalazło, a 1 przeoczył błąd. Audyty zużyły 34 procent wszystkich tokenów. Dlatego w pozbawionych ryzyka zadaniach polegających na pisaniu testów są one teraz najpierw bezpłatnie sprawdzane na uszkodzonych kopiach kodu. Jeśli wykryją wszystkie, płatny audyt jest pomijany.</p>
+<div class="note">To małe pomiary z jednej próby. Nie są ogólnym rankingiem modeli.</div>
+</section>
+
+<section id="gecmis"><h2>Jak powstawała aplikacja</h2>
+<div class="scroll"><table><thead><tr><th>Data</th><th>Co się wydarzyło</th></tr></thead><tbody>
+<tr><td>10 października 2026</td><td>Pierwszy rdzeń: kierowanie zadań, pule limitów i połączenia wiersza poleceń.</td></tr>
+<tr><td>12 października 2026</td><td>0.1.0: pierwsza aplikacja na komputer, z polami rozmieszczonymi na płótnie.</td></tr>
+<tr><td>17 października 2026</td><td>0.2.0: profile, mapa planu i ochrona przed jednoczesnym zapisem w tym samym projekcie.</td></tr>
+<tr><td>20 grudnia 2026</td><td>0.4.0: płótno zastąpiło pikselowe biuro.</td></tr>
+<tr><td>24 grudnia 2026</td><td>Filtr poufnych danych objął więcej formatów kluczy. Czas kroku zapisu z pełnym dostępem wydłużono do 30 minut.</td></tr>
+<tr><td>25 grudnia 2026</td><td>Przekazywanie niedokończonej pracy, cofanie całego zadania, wstrzymanie rezultatu po niezaliczonym teście, powiadomienia Windows, drugi audyt po poprawce, instrukcje dla trwającego zadania i interfejs w ośmiu językach.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="sinir"><h2>Znane ograniczenia</h2>
+<ul>
+<li>Działa tylko w systemie Windows.</li>
+<li>Nie da się cofnąć zmian w plikach binarnych, plikach większych niż 256 KB i plikach z poufnymi danymi.</li>
+<li>Zadanie z pełnym dostępem działa bezpośrednio w folderze projektu, a nie na osobnej kopii.</li>
+<li>Krok zapisu z pełnym dostępem jest przerywany po 30 minutach, a krok planu po 15. W trybie „Inteligentny” audyt zwykłego zadania jest przerywany po 6 minutach, a ryzykownego po 15.</li>
+<li>Przerwane wywołanie mogło mimo to obciążyć limit u dostawcy.</li>
+<li>Automatycznego przekazania przy prawdziwym wyczerpaniu limitu modelu nie sprawdzono jeszcze na żywo; przetestowano je na modelach zastępczych.</li>
+</ul>
+</section>
+
+<section id="kisayol"><h2>Skróty</h2>
+<div class="scroll"><table><thead><tr><th>Klawisz</th><th>Co otwiera</th></tr></thead><tbody>
+<tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd></td><td>Biuro</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>2</kbd></td><td>Zadania i kolejka biura</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>3</kbd></td><td>Pliki</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>4</kbd></td><td>Analiza</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>5</kbd></td><td>CLI, podgląd wywołań na żywo</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>6</kbd></td><td>Wspólna pamięć</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>7</kbd></td><td>Wyniki projektu</td></tr><tr><td><kbd>F1</kbd></td><td>Przewodnik w aplikacji</td></tr><tr><td><kbd>Shift</kbd> + <kbd>Enter</kbd></td><td>Nowy wiersz; <kbd>Enter</kbd> wysyła</td></tr>
+</tbody></table></div>
+</section>
+
+
+</main></div>
+<footer>Pixel AI Orchestra · 25 grudnia 2026 · Nazwy modeli i marek należą do ich właścicieli.</footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},C=[['Podział pracy','#81f1c8'],['Praca','#6fb7f2'],['Recenzja i odpowiedź','#b9a3f5'],['Głosowanie','#f2bd6a'],['Rezultat','#f08a9c'],['Kontrola jakości','#d7dae8']];
+function draw(){var k=+$('k').value,r=+$('r').value,t=+$('t').value,a=$('all').checked,q=$('q').checked;
+$('o-k').value=k;$('o-r').value=r;$('o-t').value=t;
+var c=a?Math.max(k,r):r,v=[1,k,t*(c+Math.min(k,c)),r,1,q?1:0],n=v.reduce(function(x,y){return x+y});
+$('bar').innerHTML=v.map(function(x,i){return x?'<i style="flex:'+x+';background:'+C[i][1]+'"></i>':''}).join('');
+$('key').innerHTML=v.map(function(x,i){return x?'<span><i style="background:'+C[i][1]+'"></i>'+C[i][0]+' '+x+'</span>':''}).join('');
+$('sum').innerHTML=(n>24?'Liczba wywołań: <strong>{n}</strong>. To więcej niż domyślny limit 24; trzeba go podnieść.':'Liczba wywołań: <strong>{n}</strong>, zapas na ponowne próby przy limicie 24: {k}.').replace('{n}',n).replace('{k}',24-n)}
+$('calc').addEventListener('input',draw);draw();
+var L=[].slice.call(document.querySelectorAll('.wrap nav a'));
+if('IntersectionObserver'in window){var o=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting)L.forEach(function(l){l.hash==='#'+x.target.id?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current')})})},{rootMargin:'-20% 0px -79% 0px'});document.querySelectorAll('section').forEach(function(s){o.observe(s)})}
+})();
+</script>
+<script>document.querySelector('.langs').addEventListener('click',function(e){var l=e.target.getAttribute('data-lang');if(l)try{localStorage.setItem('dil',l)}catch(x){}})</script>
+</body></html>

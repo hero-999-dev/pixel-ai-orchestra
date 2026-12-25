@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Was ist Pixel AI Orchestra und wie funktioniert es?</title>
+<meta name="description" content="Pixel AI Orchestra ist eine Windows-App, die verschiedene KI-Modelle in einem einzigen Pixelbüro arbeiten lässt. Der ganze Ablauf von der Installation bis zur Abgabe.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--bg:#12131c;--panel:#1a1c29;--line:#2d3044;--ink:#e9e9f2;--dim:#a9acc4;--mint:#81f1c8;--lilac:#b9a3f5;--amber:#f2bd6a;--rose:#f08a9c;--mono:Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",system-ui,sans-serif}
+a{color:var(--mint)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:3px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--mint);color:#10221b;padding:8px 14px;z-index:9}
+header{background:#1d1830;border-bottom:4px solid #0c0d14}
+.langs{max-width:1240px;margin:auto;padding:14px 28px 0;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:.93rem;position:static;max-height:none;overflow:visible}
+.langs a{display:inline-block;padding:6px 0;border:0;color:#c6c2de}.langs a[aria-current]{color:var(--mint);font-weight:600}
+.hero{max-width:1240px;margin:auto;padding:56px 28px 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:end}
+h1{font-size:clamp(2.1rem,4.4vw,3.5rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
+.hero p{font-size:1.14rem;color:#d3d0e6;margin:0 0 18px;max-width:34em}
+.hero .text{padding-bottom:52px}
+.hero img{display:block;width:100%;height:auto;image-rendering:auto;border:4px solid #0c0d14;border-bottom:0}
+.wrap{max-width:1240px;margin:auto;padding:0 28px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:44px 0;font-size:.93rem}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:5px 0 5px 12px;color:var(--dim);text-decoration:none;border-left:3px solid var(--line)}
+nav a:hover,nav a[aria-current]{color:var(--ink);border-color:var(--mint)}
+main{padding:20px 0 90px;min-width:0}
+section{padding:36px 0 20px}
+h2{font-size:1.85rem;line-height:1.2;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.14rem;margin:30px 0 6px;color:#fff}
+p,main ul,main ol{max-width:68ch;margin:0 0 14px}
+main li{margin-bottom:7px}
+figure{margin:26px 0}
+figure img{display:block;max-width:100%;height:auto;border:3px solid #0a0b11;border-radius:4px}
+figcaption{color:var(--dim);font-size:.9rem;margin-top:8px;max-width:68ch}
+.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:36px;align-items:start}
+.side figure{margin:4px 0}
+.scroll{overflow-x:auto;margin:16px 0 22px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{font-weight:600}
+code,kbd{font-family:var(--mono);font-size:.9em;background:#232638;padding:2px 6px;border-radius:3px;overflow-wrap:anywhere}
+kbd{border-bottom:2px solid #0a0b11}
+pre{background:#0c0d14;border:1px solid var(--line);padding:14px 16px;overflow:auto;border-radius:4px;max-width:100%}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.steps{list-style:none;padding:0;counter-reset:s;max-width:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;padding:0 0 18px;position:relative;margin:0}
+.steps li::before{content:counter(s);width:36px;height:36px;display:grid;place-items:center;background:#24382f;color:var(--mint);font-family:var(--mono);font-weight:700;border:2px solid #0a0b11;grid-row:1/3}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:17px;top:38px;bottom:2px;width:2px;background:var(--line)}
+.steps b{display:block;padding-top:4px}.steps span{color:var(--dim);max-width:62ch}
+.note{border:1px solid #5d4a26;background:#2a2318;padding:14px 18px;border-radius:4px;max-width:72ch;margin:20px 0}
+.calc{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px 24px;margin:22px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 26px}
+.calc label{display:block;font-size:.93rem;color:var(--dim)}
+.calc input[type=range]{width:100%;accent-color:var(--mint);display:block;margin-top:8px;height:24px}
+.calc .chk{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 28px}
+.calc .chk label{color:var(--ink);display:flex;gap:9px;align-items:center;min-height:32px}
+.calc input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
+.calc output{color:var(--ink);font-family:var(--mono);font-weight:700}
+#sum{grid-column:1/-1;font-size:1.1rem;margin:0;max-width:none}
+#sum strong{font:700 1.7rem var(--mono);color:var(--mint);margin-right:6px}
+.bar{display:flex;height:16px;grid-column:1/-1;gap:2px}
+.bar i{display:block}
+.key{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.88rem;color:var(--dim)}
+.key i{display:inline-block;width:11px;height:11px;margin-right:6px}
+details{border-bottom:1px solid var(--line);max-width:76ch}
+summary{cursor:pointer;padding:13px 0;font-weight:600}
+details p{color:#cfd1e0}
+footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;text-align:center;font-size:.92rem}
+@media(max-width:900px){.hero{grid-template-columns:1fr;gap:0;padding-top:38px}.hero .text{padding-bottom:26px}.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav:not(.langs){position:static;max-height:none;padding:26px 0 0}nav ol{columns:2;column-gap:20px}.side{grid-template-columns:minmax(0,1fr)}.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){body{font-size:16px}.hero,.wrap{padding-left:18px;padding-right:18px}.calc{padding:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,.langs,.calc{display:none}.wrap{display:block}}
+</style>
+<link rel="alternate" hreflang="en" href="https://hero-999-dev.github.io/pixel-ai-orchestra/">
+<link rel="alternate" hreflang="tr" href="https://hero-999-dev.github.io/pixel-ai-orchestra/tr/">
+<link rel="alternate" hreflang="pl" href="https://hero-999-dev.github.io/pixel-ai-orchestra/pl/">
+<link rel="alternate" hreflang="de" href="https://hero-999-dev.github.io/pixel-ai-orchestra/de/">
+<link rel="alternate" hreflang="fr" href="https://hero-999-dev.github.io/pixel-ai-orchestra/fr/">
+<link rel="alternate" hreflang="it" href="https://hero-999-dev.github.io/pixel-ai-orchestra/it/">
+<link rel="alternate" hreflang="es" href="https://hero-999-dev.github.io/pixel-ai-orchestra/es/">
+<link rel="alternate" hreflang="pt" href="https://hero-999-dev.github.io/pixel-ai-orchestra/pt/">
+<link rel="alternate" hreflang="x-default" href="https://hero-999-dev.github.io/pixel-ai-orchestra/">
+<link rel="canonical" href="https://hero-999-dev.github.io/pixel-ai-orchestra/de/">
+</head>
+<body>
+<a class="skip" href="#icerik">Zum Inhalt springen</a>
+<header><nav class="langs" aria-label="Language"><a href="../" lang="en" hreflang="en" data-lang="en">English</a><a href="../tr/" lang="tr" hreflang="tr" data-lang="tr">Türkçe</a><a href="../pl/" lang="pl" hreflang="pl" data-lang="pl">Polski</a><a href="../de/" lang="de" hreflang="de" data-lang="de" aria-current="page">Deutsch</a><a href="../fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a><a href="../it/" lang="it" hreflang="it" data-lang="it">Italiano</a><a href="../es/" lang="es" hreflang="es" data-lang="es">Español</a><a href="../pt/" lang="pt" hreflang="pt" data-lang="pt">Português</a></nav><div class="hero">
+<div class="text"><h1>Das Pixelbüro, in dem KI-Modelle zusammenarbeiten</h1>
+<p>Pixel AI Orchestra ist eine Windows-App, die Claude, Gemini, GLM, Mistral, Grok und ChatGPT in einem Team zusammenbringt. Du schreibst die Aufgabe. Der Manager teilt sie auf, die Mitarbeiter erledigen sie, ein anderes Modell prüft, und du triffst die letzte Entscheidung.</p>
+<p>Die App nutzt die Abos, für die du ohnehin zahlst. Verbindungen zu bezahlten APIs sind anfangs aus.</p></div>
+<img src="../img/ofis.webp" width="822" height="598" alt="Pixelbüro: Manager Astra sitzt am Arbeitsplatz, die anderen ruhen sich in der grünen Ecke aus, ein Mitarbeiter geht mit einer übernommenen Aufgabe an seinen Arbeitsplatz">
+</div></header>
+<div class="wrap">
+<nav aria-label="Abschnitte"><ol>
+<li><a href="#ne">Wozu es gut ist</a></li><li><a href="#akis">Der Weg einer Aufgabe</a></li><li><a href="#modlar">Arbeitsweisen</a></li><li><a href="#cagri">Wie viele Aufrufe</a></li><li><a href="#ekip">Team und Konten</a></li><li><a href="#ofis">Die Büroansicht</a></li><li><a href="#kota">Kontingent und Übergabe</a></li><li><a href="#kalite">Prüfung und Tests</a></li><li><a href="#teslim">Abgabe und Zurücknehmen</a></li><li><a href="#mudahale">In laufende Aufgaben eingreifen</a></li><li><a href="#hafiza">Gemeinsames Gedächtnis</a></li><li><a href="#analiz">Analyse</a></li><li><a href="#gizlilik">Datenschutz und Sicherheit</a></li><li><a href="#mimari">Wie es aufgebaut ist</a></li><li><a href="#olcum">Was wir gemessen haben</a></li><li><a href="#gecmis">Wie es entstanden ist</a></li><li><a href="#sinir">Bekannte Grenzen</a></li><li><a href="#kisayol">Tastenkürzel</a></li>
+
+</ol></nav>
+<main id="icerik">
+
+<section id="ne"><h2>Wozu es gut ist</h2>
+<p>Wer mehrere KI-Abos hat, öffnet jedes in einem eigenen Fenster, kopiert Texte von Hand hin und her und schaut nach, wo noch Kontingent übrig ist. Orchestra bringt das alles an einem Ort zusammen.</p>
+<ul>
+<li><strong>Gibt die Aufgabe dem passenden Modell.</strong> Es zählen Art und Risiko der Aufgabe, die Fähigkeiten der Modelle und das verbleibende Kontingent.</li>
+<li><strong>Ist das Kontingent aufgebraucht, bleibt die Aufgabe nicht liegen.</strong> Ist die automatische Übergabe an, macht bei Smart- und Teamaufgaben ein passendes Modell dort weiter, wo das andere aufgehört hat. Gibt es kein passendes Modell, wird die Aufgabe gespeichert und wartet.</li>
+<li><strong>Erstellen und Prüfen sind getrennt.</strong> Kein Modell kann seine eigene Abgabe unabhängig freigeben.</li>
+<li><strong>Zeigt, was du verbrauchst.</strong> Tokens, Aufrufe und Kontingentwirkung siehst du nach Modell, Projekt und Phase.</li>
+<li><strong>Die Entscheidung bleibt bei dir.</strong> Du gibst die Abgabe frei, forderst eine Korrektur an oder nimmst sie zurück.</li>
+</ul>
+<figure><img src="../img/ekran.webp" width="1540" height="974" loading="lazy" alt="Die ganze App: links Projekte und Team, in der Mitte das Büro, rechts der Chat"><figcaption>Links Projekte und Team, in der Mitte das Büro, rechts der Chat. Die Bilder auf dieser Seite stammen aus dem Probemodus; Kontingentwerte, Zeiten und Pausenhinweise sind verdeckt. Die Oberfläche auf den Bildern ist türkisch.</figcaption></figure>
+</section>
+
+<section id="akis"><h2>Der Weg einer Aufgabe</h2>
+<p>Im Teammodus läuft eine Aufgabe in dieser Reihenfolge ab. Der Smart-Modus überspringt bei kleinen Aufgaben die meisten Phasen.</p>
+<div class="side"><ol class="steps">
+<li><b>Aufteilung</b><span>Der Manager liest die Anfrage und teilt sie in höchstens fünf Teilaufgaben auf. Auf Wunsch zeigt er dir zuerst den Plan.</span></li>
+<li><b>Arbeit</b><span>Es laufen so viele Teilaufgaben nebeneinander, wie du gleichzeitig erlaubst. Voreingestellt sind drei.</span></li>
+<li><b>Kritik und Antwort</b><span>Ein Mitarbeiter prüft die Arbeit eines anderen. Der Autor antwortet oder korrigiert.</span></li>
+<li><b>Abstimmung</b><span>Die Teilnehmer stimmen ab, ohne die Stimmen der anderen zu sehen.</span></li>
+<li><b>Abgabe</b><span>Der Manager führt die Teilaufgaben zu einem Ergebnis zusammen.</span></li>
+<li><b>Lokaler Test</b><span>Hast du ihn für das Projekt eingeschaltet und hat die Aufgabe Dateien im Ordner geändert, läuft der Testbefehl. Wird der Test nicht bestanden, gibt es einen Korrekturversuch, sofern Vollzugriff besteht und noch Aufrufe übrig sind.</span></li>
+<li><b>Qualitätsprüfung</b><span>Es prüft ein Modell, das die Abgabe nicht geschrieben hat; möglichst eines, das auch an keiner Teilaufgabe gearbeitet hat. Findet es ein Problem, korrigiert der Autor bei einer Smart-Aufgabe einmal, und die geänderte Abgabe wird erneut geprüft. Im von Hand gewählten Teammodus entscheidest du.</span></li>
+<li><b>Deine Entscheidung</b><span>Gib frei, fordere eine Korrektur an oder schließe ohne Freigabe.</span></li>
+</ol>
+<figure><img src="../img/plan.webp" width="412" height="916" loading="lazy" alt="Chatbereich: Der Manager hat die Aufgabe in fünf Teilaufgaben aufgeteilt, neben jeder steht der Mitarbeiter"><figcaption>Der Manager hat die Aufgabe in fünf Teilaufgaben aufgeteilt.</figcaption></figure></div>
+<h3>Zuerst proben</h3>
+<p>Der Probemodus spielt Plan, Kontingentpause, Übergabe, Besprechung und Abgabe mit Beispielantworten durch. Er nutzt kein Konto und ändert keine Dateien. Lokale Tests und automatische Korrekturen laufen in der Probe nicht. So lernst du die App am einfachsten kennen.</p>
+</section>
+
+<section id="modlar"><h2>Arbeitsweisen</h2>
+<div class="scroll"><table><thead><tr><th>Arbeitsweise</th><th>Was sie macht</th><th>Wann</th></tr></thead><tbody>
+<tr><td>Smart</td><td>Wählt auf deinem Computer anhand von Text, Zahl der Quellen, Risiko und verfügbarem Team: ein Modell, Erstellen + prüfen, kleines Team (ohne Kritik und Abstimmung) oder volles Team.</td><td>Wenn du unsicher bist</td></tr>
+<tr><td>Ein Modell</td><td>Das gewählte Modell antwortet direkt.</td><td>Fragen, kurze Aufgaben</td></tr>
+<tr><td>Erstellen + prüfen</td><td>Ein Modell erledigt die Aufgabe, ein anderes prüft. Plan und Abstimmung gibt es nicht.</td><td>Klar umrissene Programmieraufgaben</td></tr>
+<tr><td>Team</td><td>Plan, Teilaufgaben, Kritik, Abstimmung, Zusammenführung und Prüfung.</td><td>Große Aufgaben, die verschiedene Sichtweisen brauchen</td></tr>
+</tbody></table></div>
+<p>Im Live-Modus zeigt <strong>Verteilung ansehen</strong> vor dem Senden, welches Modell was übernimmt und wie viel Kontingent das voraussichtlich kostet. Diese Vorschau ruft kein Modell auf.</p>
+<h3>Entscheidung des Managers auf Wunsch</h3>
+<p>Schaltest du das im Smart-Modus ein, liest der Manager bei Live-Aufgaben, deren Arbeitsweise nicht von vornherein feststeht, zuerst die Anfrage und entscheidet, ob sie leicht oder riskant ist und wer schreibt. Das kostet einen kurzen Aufruf zusätzlich und ist anfangs aus.</p>
+</section>
+
+<section id="cagri"><h2>Wie viele Aufrufe</h2>
+<p>Jeder Aufruf verbraucht etwas von deinem Abo. Im Teammodus bestimmen diese Einstellungen die Zahl. Ändere sie und sieh dir das Ergebnis an.</p>
+<form class="calc" id="calc" onsubmit="return false">
+<label>Teilaufgaben: <output id="o-k">5</output><input type="range" id="k" min="1" max="5" value="5"></label>
+<label>Reviewer & Stimmen: <output id="o-r">2</output><input type="range" id="r" min="1" max="4" value="2"></label>
+<label>Kritikrunden: <output id="o-t">1</output><input type="range" id="t" min="1" max="3" value="1"></label>
+<div class="chk"><label><input type="checkbox" id="all"> Jede Teilaufgabe prüfen</label><label><input type="checkbox" id="q" checked> Unabhängige Qualitätsprüfung</label></div>
+<div class="bar" id="bar" aria-hidden="true"></div><div class="key" id="key"></div>
+<p id="sum" aria-live="polite"></p>
+</form>
+<p>Die Rechnung gilt für einen Ablauf ohne Probleme. Übergabe, erneuter Versuch und Testkorrektur sind zusätzliche Aufrufe. Eine Korrektur nach der Prüfung und eine zweite Prüfung gibt es nur bei Smart-Aufgaben. Alles zählt zum Aufruflimit der Aufgabe. Voreingestellt sind 24.</p>
+</section>
+
+<section id="ekip"><h2>Team und Konten</h2>
+<p>Jeder Mitarbeiter besteht aus einem Modell und dem Konto, über das es läuft. Mitarbeiter im selben Konto teilen sich dasselbe Kontingent.</p>
+<div class="scroll"><table><thead><tr><th>Verbindung</th><th>Verfügbare Mitarbeiter</th><th>So wird verbunden</th></tr></thead><tbody>
+<tr><td>Claude Code</td><td>Fable, Opus, Sonnet, Haiku</td><td>Claude-Abo</td></tr>
+<tr><td>Google Antigravity</td><td>Neon, Carbon, Helium, Hydrogen, Opus 5.5; optional Sonnet 5.5</td><td>Google-Konto</td></tr>
+<tr><td>Mistral Vibe</td><td>Mistral 4, GLM 5.3</td><td>Mistral-Abo; beide nutzen dasselbe Kontingent</td></tr>
+<tr><td>Cursor</td><td>Grok; optional Composer, Astra, Fable, Opus</td><td>Cursor-Konto</td></tr>
+<tr><td>ChatGPT Codex</td><td>Astra, Sol, Terra; optional Luna</td><td>ChatGPT-Abo</td></tr>
+<tr><td>Grok CLI, Z.ai Coding Plan</td><td>Optional</td><td>Eigenes Konto</td></tr>
+<tr><td>Bezahlte API</td><td>OpenAI, Anthropic, Gemini, Mistral, Z.ai, xAI</td><td>Eigener Schlüssel; anfangs aus, braucht Preise und ein Monatsbudget</td></tr>
+</tbody></table></div>
+<ul>
+<li>Jedes Projekt hat sein eigenes Team, seinen Manager, seinen Modus und seinen Verlauf.</li>
+<li>Dasselbe Modell kann in zwei Konten vorkommen. Es hat trotzdem nur eine Stimme und kann seine eigene Antwort nicht prüfen.</li>
+<li>Aufgaben im selben Projekt laufen nacheinander, höchstens drei Projekte laufen nebeneinander.</li>
+<li>An eine Aufgabe kannst du 12 Textdateien (zusammen 30 KB) und 4 Bilder (je 4 MB) anhängen.</li>
+<li>Du kannst auch diktieren. Das lokale Whisper wandelt die Sprache in Text um.</li>
+</ul>
+</section>
+
+<section id="ofis"><h2>Die Büroansicht</h2>
+<p>Das Büro ist keine Dekoration, es zeigt den Status. Was ein Modell gerade macht, siehst du an seiner Figur.</p>
+<div class="scroll"><table><thead><tr><th>Was du siehst</th><th>Was es bedeutet</th></tr></thead><tbody>
+<tr><td>Arbeitet am Arbeitsplatz</td><td>Ein Aufruf an dieses Modell läuft</td></tr>
+<tr><td>Geht zum Arbeitsplatz eines anderen</td><td>Kritik, Antwort, Übergabe oder das Bringen von Unterlagen</td></tr>
+<tr><td>Schläft</td><td>Macht Kontingentpause oder wartet auf einen aktuellen Messwert</td></tr>
+<tr><td>Buch, Kaffee, Zeitung, Handy</td><td>Frei, nicht im Team oder nicht verbunden; das zählt nicht als Arbeit</td></tr>
+<tr><td>Name mit Stern</td><td>Der Manager des Projekts</td></tr>
+</tbody></table></div>
+<p>Mit dem Mausrad zoomst du, durch Ziehen bewegst du dich umher. Ein Klick auf einen Mitarbeiter öffnet Modell, Messwerte und Nachrichten in diesem Projekt. Eine abgeschlossene Aufgabe noch mal anzusehen löst keinen neuen Aufruf aus.</p>
+</section>
+
+<section id="kota"><h2>Kontingent und Übergabe</h2>
+<ul>
+<li><strong>Das knappste Zeitfenster zählt.</strong> Fünf-Stunden-, Wochen- und Monatslimits werden zusammen beobachtet. Die Messwerte kommen meist aus der Tray-App ClaWus; einige werden aus dem Werkzeug des Anbieters gelesen oder von Hand eingetragen.</li>
+<li><strong>Ein Anteil bleibt geschützt.</strong> In der Voreinstellung sind 12 % des Kontingents für neue Aufrufe gesperrt.</li>
+<li><strong>Ist das Kontingent aufgebraucht, schläft der Mitarbeiter.</strong> Jemand Passendes übernimmt den zuletzt gespeicherten Schritt samt Angaben zu halb fertigen Dateien und macht weiter. Abgeschlossene Schritte werden nicht wiederholt.</li>
+<li><strong>Unbekannt gilt nicht als null.</strong> Fehlt ein Messwert, sagt die App das deutlich.</li>
+<li><strong>Du kannst ein Token-Ziel setzen.</strong> Ist „Bei Überschreitung des Ziels stoppen und fragen“ an, läuft der aktuelle Aufruf zu Ende, und die Aufgabe hält vor dem nächsten an und fragt. Anfangs aus.</li>
+<li><strong>Aufrufe mit extremem Verbrauch werden gestoppt.</strong> Liegt ein Schritt über Mistral Vibe weit über dem Erwarteten, wird er abgebrochen und die Aufgabe übergeben.</li>
+</ul>
+<h3>Kleine Aufgaben bleiben günstig</h3>
+<p>Kurze Programmieraufgaben mit einer einzigen Datei schreibt im Smart-Modus zuerst GLM, so wird weniger Claude-Kontingent verbraucht. Auch die Denkstufe richtet sich nach der Phase: Bei Schritten wie der Abstimmung wird weniger nachgedacht.</p>
+</section>
+
+<section id="kalite"><h2>Prüfung und Tests</h2>
+<p>Zuerst kommen kostenlose lokale Kontrollen, danach die Prüfung, die ein Modell braucht.</p>
+<ol class="steps">
+<li><b>Syntax</b><span>Eine fehlerhafte JavaScript-Datei fällt auf, bevor sie in die Prüfung geht.</span></li>
+<li><b>Projekttest</b><span>Hast du ihn eingeschaltet, läuft er nach der Abgabe, wenn die Aufgabe Projektdateien geändert hat. Wird er nicht bestanden, bleibt die Aufgabe bei „Test nicht bestanden“ stehen.</span></li>
+<li><b>Unabhängige Prüfung</b><span>Ein Modell, das die Abgabe nicht geschrieben hat, vergleicht Anfrage und Dateien. Ist der automatische Test an, entfällt dieser Schritt im Smart-Modus bei Aufgaben mit geringem Risiko und bestandenem Test.</span></li>
+<li><b>Beispiel ausprobieren</b><span>Sagt der Prüfer „bei dieser Eingabe kommt ein falsches Ergebnis heraus“ und ist der automatische Test an, wird ein geeignetes Beispiel zuerst lokal in einer abgeschotteten Umgebung ausgeführt.</span></li>
+<li><b>Eine automatische Korrektur</b><span>Sind noch Aufrufe übrig, behebt der Autor das Problem im Smart-Modus einmal. Die geänderte Abgabe wird ein zweites Mal geprüft, wenn die Aufrufe dafür reichen.</span></li>
+</ol>
+<p>Eine Abgabe mit Warnung kannst du nicht versehentlich freigeben: Du musst die Warnung eigens bestätigen, und die Sammelfreigabe nimmt solche Aufgaben nicht auf.</p>
+</section>
+
+<section id="teslim"><h2>Abgabe und Zurücknehmen</h2>
+<div class="side"><div>
+<p>Die Schaltfläche <strong>Abgabe prüfen</strong> öffnet Antwort, Dateien, Befunde des Prüfers und Testergebnis zusammen.</p>
+<ul>
+<li><strong>Vorschau:</strong> HTML und PDF öffnen sich in der App. Die HTML-Vorschau führt keine Skripte aus und lädt keine externen Quellen.</li>
+<li><strong>Anwenden:</strong> Du siehst die Unterschiede und schreibst nur die Dateien, die du auswählst. Hat sich eine Datei inzwischen geändert, stoppt das Schreiben.</li>
+<li><strong>Korrektur anfordern:</strong> Es entsteht eine neue Aufgabe, die vorige Version bleibt getrennt erhalten.</li>
+<li><strong>Änderungen zurücknehmen:</strong> Setzt alle gespeicherten Dateiänderungen einer Aufgabe auf einmal auf den alten Stand zurück. Zeigt zuerst die Liste und rührt später geänderte Dateien nicht an.</li>
+<li><strong>Berichte:</strong> Du siehst dir die Abgabe als HTML oder PDF an oder speicherst sie.</li>
+</ul>
+<p>Ein Mitarbeiter mit Vollzugriff schreibt direkt in die Projektdateien. Die anderen bereiten nur Vorschläge vor.</p></div>
+<figure><img src="../img/teslim.webp" width="796" height="924" loading="lazy" alt="Fenster für Abgabe und Prüfung: Qualitätsprüfung, Token-Nutzung, Berichte und Schaltflächen zur Freigabe"><figcaption>Das Abgabefenster. In der Probe sagt der Prüfer „Belege reichen nicht“, weil es keine echte Datei gibt.</figcaption></figure></div>
+</section>
+
+<section id="mudahale"><h2>In laufende Aufgaben eingreifen</h2>
+<p>Solange eine Live-Teamaufgabe läuft, kannst du die Anfrage mit <strong>Anweisung hinzufügen</strong> ergänzen. Die Aufgabe hält dabei nicht an.</p>
+<ul>
+<li>Der gerade laufende Schritt sieht die Anweisung nicht, die folgenden Schritte schon.</li>
+<li>Kommt sie nach der Abgabe, bekommt das Modell, das geschrieben hat, einen zusätzlichen Schritt. Sind keine Aufrufe mehr übrig, endet die Aufgabe mit einer Warnung, und die Anweisung steht für die Korrektur schon bereit.</li>
+<li>Pro Aufgabe sind höchstens fünf Anweisungen möglich.</li>
+<li>„An Schritt übergeben“ zeigt, dass das Modell die Anweisung bekommen hat. Es beweist nicht, dass sie umgesetzt wurde.</li>
+</ul>
+<p>Zum sofortigen Stoppen gibt es <strong>Anhalten</strong>. Ist das Fenster nicht im Vordergrund und eine Aufgabe wird fertig, hält an oder wartet auf deine Entscheidung, meldet sich Windows; in der Benachrichtigung stehen nur die Namen von Aufgabe und Projekt.</p>
+</section>
+
+<section id="hafiza"><h2>Gemeinsames Gedächtnis</h2>
+<p>Architekturentscheidungen, Vorlieben und Gelerntes schreibst du als Projektnotiz auf. Ist das Teilen an, bekommt jede Live-Aufgabe höchstens vier passende Notizen (zusammen 1.400 Zeichen).</p>
+<p>Vor dem Senden siehst du, welche Notizen mitgehen, und kannst sie weglassen. Lokale Notizen gehen an kein Modell. Frühere Chats werden nicht von selbst ins Gedächtnis kopiert.</p>
+</section>
+
+<section id="analiz"><h2>Analyse</h2>
+<p>Zeigt nach Monat, Modell, Abo und Phase, welches Projekt über welches Konto was verbraucht hat. Gemessene, geschätzte und nicht messbare Werte stehen getrennt. Die Tabelle bekommst du als CSV, HTML oder PDF; Nachrichtentexte werden nicht exportiert.</p>
+<figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Nutzungsanalyse: Tokens insgesamt, Zahl der Aufrufe, Tagesdiagramm und Tabelle nach Modell"><figcaption>Die Analyse mit Probedaten. Die Zahlen hier sind Beispiele.</figcaption></figure>
+<p>Gibt es im Projekt genug Ergebnisse, beeinflussen auch frühere Erfolge die Modellauswahl. Dafür braucht es mindestens drei auswertbare Live-Aufrufe unter gleichen Bedingungen.</p>
+</section>
+
+<section id="gizlilik"><h2>Datenschutz und Sicherheit</h2>
+<ul>
+<li>Aufgabenverlauf, Notizen und Rücknahmekopien bleiben auf deinem Computer.</li>
+<li>Bei einer Live-Aufgabe gehen deine Anfrage, angehängte Dateien, passende gemeinsame Notizen und, falls eingeschaltet, die bisherige Unterhaltung an die Anbieter der beteiligten Modelle. Ein Modell mit „Liest das Projekt“ oder „Vollzugriff“ kann auch andere Dateien im Ordner lesen und senden.</li>
+<li>API-Schlüssel, die du in der App speicherst, werden mit dem Windows-Schutz verschlüsselt und nicht an die Oberfläche gegeben. Abo-Anmeldungen bewahrt das jeweilige Werkzeug des Anbieters auf.</li>
+<li>Bekannte Formate von Schlüsseln und Passwörtern werden in den Einträgen verborgen. Dieser Filter kann nicht jede geheime Angabe erkennen.</li>
+<li>Die Oberfläche läuft isoliert und kann nur erlaubte Vorgänge anfordern.</li>
+</ul>
+<div class="note"><strong>Vollzugriff verlangt Vorsicht.</strong> Ein Modell mit diesem Recht arbeitet direkt im Projektordner. Erlaube das nur in Projekten, denen du vertraust und von denen es eine Sicherung gibt.</div>
+</section>
+
+<section id="mimari"><h2>Wie es aufgebaut ist</h2>
+<p>Die App ist mit Electron und React geschrieben, die Einträge liegen in SQLite.</p>
+<div class="scroll"><table><thead><tr><th>Schicht</th><th>Aufgabe</th></tr></thead><tbody>
+<tr><td>Büro-Engine</td><td>Die Engine stammt aus einem früheren Projekt. Sie zeichnet Figuren, Wege, Kamera und Szene.</td></tr>
+<tr><td>Oberfläche</td><td>Fenster für Projekte, Chat, Abgabe, Analyse und Einstellungen.</td></tr>
+<tr><td>Bürosteuerung</td><td>Projekte, Warteschlange, Tests und Wiederherstellung unterbrochener Aufgaben.</td></tr>
+<tr><td>Ablauf</td><td>Schritte für Plan, Teilaufgaben, Kritik, Stimmen, Abgabe, Prüfung und Korrektur.</td></tr>
+<tr><td>Kapazität</td><td>Wählt das nächste Modell nach Kontingent, Fähigkeiten und Verlauf.</td></tr>
+<tr><td>Übertragung</td><td>Führt das Kommandozeilenwerkzeug oder die API jedes Anbieters aus.</td></tr>
+<tr><td>Buchführung</td><td>Tokens und Betrag jedes Versuchs. Bleibt auch erhalten, wenn die Aufgabe gelöscht wird.</td></tr>
+<tr><td>Gedächtnis und Lernen</td><td>Projektnotizen und die Ergebnisse der letzten 30 Tage.</td></tr>
+</tbody></table></div>
+<p>Wird die App geschlossen, sind unterbrochene Aufgaben beim nächsten Start angehalten, und abgeschlossene Schritte bleiben erhalten. Die Oberfläche gibt es in acht Sprachen: Englisch, Türkisch, Polnisch, Deutsch, Französisch, Italienisch, Spanisch und Portugiesisch. Auch die Modelle antworten in der gewählten Sprache. In der Version vom 25. Dezember 2026 laufen alle automatischen Tests erfolgreich durch (1.014).</p>
+</section>
+
+<section id="olcum"><h2>Was wir gemessen haben</h2>
+<h3>Opus allein oder das Team?</h3>
+<p>Am 23. Dezember 2026 haben wir dieselben sechs Programmieraufgaben sowohl Opus 5.6 allein als auch dem Team gegeben. Die Richtigkeit haben wir mit vorab vorbereiteten verdeckten Tests gemessen.</p>
+<div class="scroll"><table><thead><tr><th>Messgröße</th><th class="n">Opus allein</th><th class="n">Team</th></tr></thead><tbody>
+<tr><td>Bestandene verdeckte Tests</td><td class="n">209 / 209</td><td class="n">209 / 209</td></tr>
+<tr><td>Tokens insgesamt</td><td class="n">363.005</td><td class="n">1.516.279</td></tr>
+<tr><td>Tokens aus dem Claude-Kontingent</td><td class="n">363.005</td><td class="n">50.444</td></tr>
+<tr><td>Dauer</td><td class="n">261 s</td><td class="n">812 s</td></tr>
+</tbody></table></div>
+<p>Bei diesen Aufgaben lieferte das Team keine richtigeren Ergebnisse. Es senkte die Claude-Tokens um 86 %, brauchte dafür aber insgesamt 4,2-mal so viele Tokens und 3,1-mal so viel Zeit. Der größte Teil des Mehrverbrauchs kam von einer einzigen Aufgabe; ohne sie liegt der Faktor bei 1,7. Der Kontingentanteil in Prozent wurde nicht eigens gemessen.</p><p>Am selben Tag erledigte das Team mit der neuen Version der App dieselben Aufgaben mit 328.872 Tokens in 433 Sekunden und bestand wieder 209 Tests. Weil diesmal Opus alle Aufgaben schrieb, kamen 249.216 Tokens von Claude.</p>
+<h3>Reicht GLM für kleine Aufgaben?</h3>
+<p>Bei denselben kleinen Aufgaben bestanden sowohl GLM als auch Opus 67 von 67 verdeckten Tests. GLM war langsamer (264 gegenüber 101 Sekunden) und verbrauchte mehr Tokens (295.582 gegenüber 225.443), aber dieser Verbrauch belastet das Claude-Kontingent nicht. Weil GLM in den Tests nicht zurücklag, blieb es bei der Regel, dass GLM kleine Aufgaben schreibt.</p>
+<h3>Was hat die Prüfung gebracht?</h3>
+<p>Von 22 untersuchten Prüfungen fanden 3 einen echten Fehler im Hauptverhalten und 10 einen Grenzfall; 8 fanden nichts, 1 übersah den Fehler. Die Prüfungen hatten 34 % aller Tokens verbraucht. Deshalb werden Tests bei risikolosen Aufgaben zum Schreiben von Tests jetzt zuerst kostenlos an absichtlich beschädigten Kopien des Codes ausprobiert. Erkennen sie alle, entfällt die kostenpflichtige Prüfung.</p>
+<div class="note">Das sind kleine Messungen mit nur einem Durchlauf. Eine allgemeine Rangliste der Modelle ist das nicht.</div>
+</section>
+
+<section id="gecmis"><h2>Wie es entstanden ist</h2>
+<div class="scroll"><table><thead><tr><th>Datum</th><th>Was geschah</th></tr></thead><tbody>
+<tr><td>10. Oktober 2026</td><td>Der erste Kern: Verteilung, Kontingent-Pools und Verbindungen über die Kommandozeile.</td></tr>
+<tr><td>12. Oktober 2026</td><td>0.1.0: die erste Desktop-App, mit Kästen auf einer Arbeitsfläche.</td></tr>
+<tr><td>17. Oktober 2026</td><td>0.2.0: Profile, Plankarte und ein Schutz, der gleichzeitiges Schreiben ins selbe Projekt verhindert.</td></tr>
+<tr><td>20. Dezember 2026</td><td>0.4.0: Das Pixelbüro ersetzt die Arbeitsfläche.</td></tr>
+<tr><td>24. Dezember 2026</td><td>Der Filter für geheime Angaben erkennt mehr Schlüsselformate. Ein Schreibschritt mit Vollzugriff darf jetzt 30 Minuten dauern.</td></tr>
+<tr><td>25. Dezember 2026</td><td>Übergabe halb fertiger Aufgaben, Zurücknehmen einer ganzen Aufgabe, nicht bestandene Tests halten die Abgabe auf, Windows-Benachrichtigungen, zweite Prüfung nach einer Korrektur, Anweisungen für laufende Aufgaben und eine Oberfläche in acht Sprachen.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="sinir"><h2>Bekannte Grenzen</h2>
+<ul>
+<li>Läuft nur unter Windows.</li>
+<li>Binärdateien, Dateien über 256 KB und Dateien mit geheimen Angaben lassen sich nicht zurücknehmen.</li>
+<li>Eine Aufgabe mit Vollzugriff läuft im echten Projektordner, nicht in einer eigenen Kopie.</li>
+<li>Ein Schreibschritt mit Vollzugriff wird nach 30 Minuten abgebrochen, ein Planschritt nach 15. Im Smart-Modus endet die Prüfung einer gewöhnlichen Aufgabe nach 6 Minuten, die einer riskanten nach 15.</li>
+<li>Auch ein abgebrochener Aufruf kann beim Anbieter Kontingent verbraucht haben.</li>
+<li>Die automatische Übergabe bei einem wirklich aufgebrauchten Kontingent wurde noch nicht live erprobt; getestet wurde sie mit simulierten Modellen.</li>
+</ul>
+</section>
+
+<section id="kisayol"><h2>Tastenkürzel</h2>
+<div class="scroll"><table><thead><tr><th>Taste</th><th>Öffnet</th></tr></thead><tbody>
+<tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd></td><td>Büro</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>2</kbd></td><td>Aufgaben und Bürowarteschlange</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>3</kbd></td><td>Dateien</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>4</kbd></td><td>Analyse</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>5</kbd></td><td>CLI, der Live-Verlauf der Aufrufe</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>6</kbd></td><td>Gemeinsames Gedächtnis</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>7</kbd></td><td>Projektleistung</td></tr><tr><td><kbd>F1</kbd></td><td>Handbuch in der App</td></tr><tr><td><kbd>Shift</kbd> + <kbd>Enter</kbd></td><td>Neue Zeile; <kbd>Enter</kbd> sendet</td></tr>
+</tbody></table></div>
+</section>
+
+
+</main></div>
+<footer>Pixel AI Orchestra · 25. Dezember 2026 · Modell- und Markennamen gehören ihren jeweiligen Inhabern.</footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},C=[['Aufteilung','#81f1c8'],['Arbeit','#6fb7f2'],['Kritik und Antwort','#b9a3f5'],['Abstimmung','#f2bd6a'],['Abgabe','#f08a9c'],['Qualitätsprüfung','#d7dae8']];
+function draw(){var k=+$('k').value,r=+$('r').value,t=+$('t').value,a=$('all').checked,q=$('q').checked;
+$('o-k').value=k;$('o-r').value=r;$('o-t').value=t;
+var c=a?Math.max(k,r):r,v=[1,k,t*(c+Math.min(k,c)),r,1,q?1:0],n=v.reduce(function(x,y){return x+y});
+$('bar').innerHTML=v.map(function(x,i){return x?'<i style="flex:'+x+';background:'+C[i][1]+'"></i>':''}).join('');
+$('key').innerHTML=v.map(function(x,i){return x?'<span><i style="background:'+C[i][1]+'"></i>'+C[i][0]+' '+x+'</span>':''}).join('');
+$('sum').innerHTML=(n>24?'Aufrufe: <strong>{n}</strong>. Das liegt über dem voreingestellten Limit von 24; du musst das Limit erhöhen.':'Aufrufe: <strong>{n}</strong>. Beim Limit von 24 bleiben für zusätzliche Versuche: {k}.').replace('{n}',n).replace('{k}',24-n)}
+$('calc').addEventListener('input',draw);draw();
+var L=[].slice.call(document.querySelectorAll('.wrap nav a'));
+if('IntersectionObserver'in window){var o=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting)L.forEach(function(l){l.hash==='#'+x.target.id?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current')})})},{rootMargin:'-20% 0px -79% 0px'});document.querySelectorAll('section').forEach(function(s){o.observe(s)})}
+})();
+</script>
+<script>document.querySelector('.langs').addEventListener('click',function(e){var l=e.target.getAttribute('data-lang');if(l)try{localStorage.setItem('dil',l)}catch(x){}})</script>
+</body></html>

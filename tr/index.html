@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel AI Orchestra nedir, nasıl çalışır?</title>
+<meta name="description" content="Pixel AI Orchestra, farklı yapay zekâ modellerini tek bir piksel ofiste çalıştıran Windows uygulamasıdır. Kurulumdan teslime bütün işleyişi.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--bg:#12131c;--panel:#1a1c29;--line:#2d3044;--ink:#e9e9f2;--dim:#a9acc4;--mint:#81f1c8;--lilac:#b9a3f5;--amber:#f2bd6a;--rose:#f08a9c;--mono:Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",system-ui,sans-serif}
+a{color:var(--mint)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:3px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--mint);color:#10221b;padding:8px 14px;z-index:9}
+header{background:#1d1830;border-bottom:4px solid #0c0d14}
+.langs{max-width:1240px;margin:auto;padding:14px 28px 0;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:.93rem;position:static;max-height:none;overflow:visible}
+.langs a{display:inline-block;padding:6px 0;border:0;color:#c6c2de}.langs a[aria-current]{color:var(--mint);font-weight:600}
+.hero{max-width:1240px;margin:auto;padding:56px 28px 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:end}
+h1{font-size:clamp(2.1rem,4.4vw,3.5rem);line-height:1.08;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
+.hero p{font-size:1.14rem;color:#d3d0e6;margin:0 0 18px;max-width:34em}
+.hero .text{padding-bottom:52px}
+.hero img{display:block;width:100%;height:auto;image-rendering:auto;border:4px solid #0c0d14;border-bottom:0}
+.wrap{max-width:1240px;margin:auto;padding:0 28px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:44px 0;font-size:.93rem}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:5px 0 5px 12px;color:var(--dim);text-decoration:none;border-left:3px solid var(--line)}
+nav a:hover,nav a[aria-current]{color:var(--ink);border-color:var(--mint)}
+main{padding:20px 0 90px;min-width:0}
+section{padding:36px 0 20px}
+h2{font-size:1.85rem;line-height:1.2;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.14rem;margin:30px 0 6px;color:#fff}
+p,main ul,main ol{max-width:68ch;margin:0 0 14px}
+main li{margin-bottom:7px}
+figure{margin:26px 0}
+figure img{display:block;max-width:100%;height:auto;border:3px solid #0a0b11;border-radius:4px}
+figcaption{color:var(--dim);font-size:.9rem;margin-top:8px;max-width:68ch}
+.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:36px;align-items:start}
+.side figure{margin:4px 0}
+.scroll{overflow-x:auto;margin:16px 0 22px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{font-weight:600}
+code,kbd{font-family:var(--mono);font-size:.9em;background:#232638;padding:2px 6px;border-radius:3px;overflow-wrap:anywhere}
+kbd{border-bottom:2px solid #0a0b11}
+pre{background:#0c0d14;border:1px solid var(--line);padding:14px 16px;overflow:auto;border-radius:4px;max-width:100%}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.steps{list-style:none;padding:0;counter-reset:s;max-width:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;padding:0 0 18px;position:relative;margin:0}
+.steps li::before{content:counter(s);width:36px;height:36px;display:grid;place-items:center;background:#24382f;color:var(--mint);font-family:var(--mono);font-weight:700;border:2px solid #0a0b11;grid-row:1/3}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:17px;top:38px;bottom:2px;width:2px;background:var(--line)}
+.steps b{display:block;padding-top:4px}.steps span{color:var(--dim);max-width:62ch}
+.note{border:1px solid #5d4a26;background:#2a2318;padding:14px 18px;border-radius:4px;max-width:72ch;margin:20px 0}
+.calc{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px 24px;margin:22px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 26px}
+.calc label{display:block;font-size:.93rem;color:var(--dim)}
+.calc input[type=range]{width:100%;accent-color:var(--mint);display:block;margin-top:8px;height:24px}
+.calc .chk{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 28px}
+.calc .chk label{color:var(--ink);display:flex;gap:9px;align-items:center;min-height:32px}
+.calc input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
+.calc output{color:var(--ink);font-family:var(--mono);font-weight:700}
+#sum{grid-column:1/-1;font-size:1.1rem;margin:0;max-width:none}
+#sum strong{font:700 1.7rem var(--mono);color:var(--mint);margin-right:6px}
+.bar{display:flex;height:16px;grid-column:1/-1;gap:2px}
+.bar i{display:block}
+.key{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.88rem;color:var(--dim)}
+.key i{display:inline-block;width:11px;height:11px;margin-right:6px}
+details{border-bottom:1px solid var(--line);max-width:76ch}
+summary{cursor:pointer;padding:13px 0;font-weight:600}
+details p{color:#cfd1e0}
+footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;text-align:center;font-size:.92rem}
+@media(max-width:900px){.hero{grid-template-columns:1fr;gap:0;padding-top:38px}.hero .text{padding-bottom:26px}.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav:not(.langs){position:static;max-height:none;padding:26px 0 0}nav ol{columns:2;column-gap:20px}.side{grid-template-columns:minmax(0,1fr)}.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){body{font-size:16px}.hero,.wrap{padding-left:18px;padding-right:18px}.calc{padding:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,.langs,.calc{display:none}.wrap{display:block}}
+</style>
+<link rel="alternate" hreflang="en" href="https://hero-999-dev.github.io/pixel-ai-orchestra/">
+<link rel="alternate" hreflang="tr" href="https://hero-999-dev.github.io/pixel-ai-orchestra/tr/">
+<link rel="alternate" hreflang="pl" href="https://hero-999-dev.github.io/pixel-ai-orchestra/pl/">
+<link rel="alternate" hreflang="de" href="https://hero-999-dev.github.io/pixel-ai-orchestra/de/">
+<link rel="alternate" hreflang="fr" href="https://hero-999-dev.github.io/pixel-ai-orchestra/fr/">
+<link rel="alternate" hreflang="it" href="https://hero-999-dev.github.io/pixel-ai-orchestra/it/">
+<link rel="alternate" hreflang="es" href="https://hero-999-dev.github.io/pixel-ai-orchestra/es/">
+<link rel="alternate" hreflang="pt" href="https://hero-999-dev.github.io/pixel-ai-orchestra/pt/">
+<link rel="alternate" hreflang="x-default" href="https://hero-999-dev.github.io/pixel-ai-orchestra/">
+<link rel="canonical" href="https://hero-999-dev.github.io/pixel-ai-orchestra/tr/">
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<header><nav class="langs" aria-label="Language"><a href="../" lang="en" hreflang="en" data-lang="en">English</a><a href="../tr/" lang="tr" hreflang="tr" data-lang="tr" aria-current="page">Türkçe</a><a href="../pl/" lang="pl" hreflang="pl" data-lang="pl">Polski</a><a href="../de/" lang="de" hreflang="de" data-lang="de">Deutsch</a><a href="../fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a><a href="../it/" lang="it" hreflang="it" data-lang="it">Italiano</a><a href="../es/" lang="es" hreflang="es" data-lang="es">Español</a><a href="../pt/" lang="pt" hreflang="pt" data-lang="pt">Português</a></nav><div class="hero">
+<div class="text"><h1>Yapay zekâ modellerinin birlikte çalıştığı piksel ofis</h1>
+<p>Pixel AI Orchestra, Claude, Gemini, GLM, Mistral, Grok ve ChatGPT'yi tek ekipte toplayan bir Windows uygulamasıdır. Sen işi yazarsın. Yönetici işi böler, çalışanlar yapar, başka bir model denetler, son kararı sen verirsin.</p>
+<p>Zaten ödediğin abonelikleri kullanır. Ücretli API bağlantıları kapalı gelir.</p></div>
+<img src="../img/ofis.webp" width="822" height="598" alt="Piksel ofis: yönetici Astra masasında, diğerleri yeşil köşede dinleniyor, bir çalışan devraldığı işle masasına yürüyor">
+</div></header>
+<div class="wrap">
+<nav aria-label="Bölümler"><ol>
+<li><a href="#ne">Ne işe yarar</a></li><li><a href="#akis">Bir işin yolu</a></li><li><a href="#modlar">Çalışma biçimleri</a></li><li><a href="#cagri">Kaç çağrı yapar</a></li><li><a href="#ekip">Ekip ve hesaplar</a></li><li><a href="#ofis">Ofis ekranı</a></li><li><a href="#kota">Kota ve devir</a></li><li><a href="#kalite">Denetim ve test</a></li><li><a href="#teslim">Teslim ve geri alma</a></li><li><a href="#mudahale">Çalışan işe müdahale</a></li><li><a href="#hafiza">Ortak hafıza</a></li><li><a href="#analiz">Analiz</a></li><li><a href="#gizlilik">Gizlilik ve güvenlik</a></li><li><a href="#mimari">İçi nasıl kurulu</a></li><li><a href="#olcum">Ne ölçtük</a></li><li><a href="#gecmis">Nasıl gelişti</a></li><li><a href="#sinir">Bilinen sınırlar</a></li><li><a href="#kisayol">Kısayollar</a></li>
+
+</ol></nav>
+<main id="icerik">
+
+<section id="ne"><h2>Ne işe yarar</h2>
+<p>Birkaç yapay zekâ aboneliğin varsa her birini ayrı pencerede açar, metni elle taşır, hangisinin kotası kaldı diye bakarsın. Orchestra bunları tek yere toplar.</p>
+<ul>
+<li><strong>İşi uygun modele verir.</strong> İşin türüne, riskine, modellerin becerisine ve kalan kotaya bakar.</li>
+<li><strong>Kota bitince iş yarım kalmaz.</strong> Otomatik devir açıksa Akıllı ve Ekip işlerinde uygun bir model kaldığı yerden devralır. Uygun model yoksa iş kaydedilir ve bekler.</li>
+<li><strong>Üretenle denetleyen ayrıdır.</strong> Hiçbir model kendi teslimine bağımsız onay veremez.</li>
+<li><strong>Ne harcadığını gösterir.</strong> Token, çağrı ve kota etkisi model, proje ve aşama bazında görünür.</li>
+<li><strong>Karar sende kalır.</strong> Teslimi sen onaylar, düzeltme ister veya geri alırsın.</li>
+</ul>
+<figure><img src="../img/ekran.webp" width="1540" height="974" loading="lazy" alt="Uygulamanın tamamı: solda projeler ve ekip, ortada ofis, sağda sohbet"><figcaption>Solda projeler ve ekip, ortada ofis, sağda sohbet. Bu sayfadaki görüntüler prova modundan alındı; kota yüzdeleri, süreler ve mola etiketleri kapatıldı. Görüntülerde arayüz Türkçedir.</figcaption></figure>
+</section>
+
+<section id="akis"><h2>Bir işin yolu</h2>
+<p>Ekip modunda bir iş şu sırayla ilerler. Akıllı mod küçük işlerde aşamaların çoğunu atlar.</p>
+<div class="side"><ol class="steps">
+<li><b>İş bölümü</b><span>Yönetici isteği okur, en fazla beş iş koluna ayırır. İstersen planı önce sana gösterir.</span></li>
+<li><b>Çalışma</b><span>Kollar, ayarladığın eşzamanlı iş sayısı kadar yan yana ilerler. Varsayılan üçtür.</span></li>
+<li><b>Eleştiri ve yanıt</b><span>Bir çalışan başkasının işini inceler. Yazan yanıt verir veya düzeltir.</span></li>
+<li><b>Oylama</b><span>Katılımcılar birbirinin oyunu görmeden oy verir.</span></li>
+<li><b>Teslim</b><span>Yönetici kolları tek sonuçta birleştirir.</span></li>
+<li><b>Yerel test</b><span>Proje için açtıysan ve iş klasörde dosya değiştirdiyse test komutu çalışır. Kalırsa, tam erişim ve çağrı payı varsa bir kez düzeltme denenir.</span></li>
+<li><b>Kalite kontrolü</b><span>Teslimi yazmamış bir model denetler; mümkünse iş kollarında da çalışmamış biri seçilir. Sorun bulursa Akıllı işte yazan bir kez düzeltir ve değişen teslim yeniden denetlenir. Elle seçilen Ekip modunda karar sana kalır.</span></li>
+<li><b>Senin kararın</b><span>Onayla, düzeltme iste veya onaylamadan kapat.</span></li>
+</ol>
+<figure><img src="../img/plan.webp" width="412" height="916" loading="lazy" alt="Sohbet paneli: yönetici işi beş kola ayırmış, her kolun yanında çalışanı yazıyor"><figcaption>Yönetici işi beş kola böldü.</figcaption></figure></div>
+<h3>Önce prova</h3>
+<p>Prova modu planı, kota molasını, devri, toplantıyı ve teslimi örnek yanıtlarla oynatır. Hesap kullanmaz, dosya değiştirmez. Yerel test ve otomatik düzeltme provada çalışmaz. Uygulamayı tanımanın en kolay yolu budur.</p>
+</section>
+
+<section id="modlar"><h2>Çalışma biçimleri</h2>
+<div class="scroll"><table><thead><tr><th>Biçim</th><th>Ne yapar</th><th>Ne zaman</th></tr></thead><tbody>
+<tr><td>Akıllı</td><td>Metne, kaynak sayısına, riske ve hazır ekibe bakıp tek model, üret + denetle, küçük ekip (eleştiri ve oylama yok) veya tam ekip düzenini bilgisayarında seçer.</td><td>Emin değilsen</td></tr>
+<tr><td>Tek model</td><td>Seçtiğin model doğrudan yanıtlar.</td><td>Soru, kısa iş</td></tr>
+<tr><td>Üret + denetle</td><td>Biri yapar, başka bir model denetler. Plan ve oylama yoktur.</td><td>Sınırları belli kod işi</td></tr>
+<tr><td>Ekip</td><td>Plan, iş kolları, eleştiri, oylama, birleştirme ve denetim.</td><td>Farklı görüş gereken büyük iş</td></tr>
+</tbody></table></div>
+<p>Canlı modda göndermeden önce <strong>Dağılımı gör</strong> hangi modelin ne yapacağını ve kota tahminini gösterir. Bu önizleme model çağırmaz.</p>
+<h3>İsteğe bağlı lider kararı</h3>
+<p>Akıllı modda açarsan, düzeni baştan belli olmayan canlı işlerde yönetici önce isteği okur, işin hafif mi riskli mi olduğuna ve kimin yazacağına karar verir. Bir kısa çağrı ekler, kapalı gelir.</p>
+</section>
+
+<section id="cagri"><h2>Kaç çağrı yapar</h2>
+<p>Her çağrı abonelik hakkından yer. Ekip modunda sayıyı şu ayarlar belirler. Değiştirip görebilirsin.</p>
+<form class="calc" id="calc" onsubmit="return false">
+<label>İş kolu: <output id="o-k">5</output><input type="range" id="k" min="1" max="5" value="5"></label>
+<label>İnceleyen ve oy veren: <output id="o-r">2</output><input type="range" id="r" min="1" max="4" value="2"></label>
+<label>Eleştiri turu: <output id="o-t">1</output><input type="range" id="t" min="1" max="3" value="1"></label>
+<div class="chk"><label><input type="checkbox" id="all"> Her iş kolunu incele</label><label><input type="checkbox" id="q" checked> Bağımsız kalite kontrolü</label></div>
+<div class="bar" id="bar" aria-hidden="true"></div><div class="key" id="key"></div>
+<p id="sum" aria-live="polite"></p>
+</form>
+<p>Hesap sorunsuz bir akış içindir. Devir, yeniden deneme ve test düzeltmesi ek çağrıdır. Denetim düzeltmesi ve ikinci denetim yalnızca Akıllı işlerde yapılır. Hepsi görevin çağrı tavanından düşer. Varsayılan tavan 24'tür.</p>
+</section>
+
+<section id="ekip"><h2>Ekip ve hesaplar</h2>
+<p>Her çalışan bir model ve onu çalıştıran bir hesaptır. Aynı hesaptaki çalışanlar aynı kotayı paylaşır.</p>
+<div class="scroll"><table><thead><tr><th>Bağlantı</th><th>Hazır çalışanlar</th><th>Nasıl bağlanır</th></tr></thead><tbody>
+<tr><td>Claude Code</td><td>Fable, Opus, Sonnet, Haiku</td><td>Claude aboneliği</td></tr>
+<tr><td>Google Antigravity</td><td>Neon, Carbon, Helium, Hydrogen, Opus 5.5; isteğe bağlı Sonnet 5.5</td><td>Google hesabı</td></tr>
+<tr><td>Mistral Vibe</td><td>Mistral 4, GLM 5.3</td><td>Mistral aboneliği; ikisi aynı kotadan yer</td></tr>
+<tr><td>Cursor</td><td>Grok; isteğe bağlı Composer, Astra, Fable, Opus</td><td>Cursor hesabı</td></tr>
+<tr><td>ChatGPT Codex</td><td>Astra, Sol, Terra; isteğe bağlı Luna</td><td>ChatGPT aboneliği</td></tr>
+<tr><td>Grok CLI, Z.ai Coding Plan</td><td>İsteğe bağlı</td><td>Kendi hesabı</td></tr>
+<tr><td>Ücretli API</td><td>OpenAI, Anthropic, Gemini, Mistral, Z.ai, xAI</td><td>Kendi anahtarın; kapalı gelir, fiyat ve aylık bütçe ister</td></tr>
+</tbody></table></div>
+<ul>
+<li>Her projenin ekibi, yöneticisi, modu ve geçmişi ayrıdır.</li>
+<li>Aynı model iki hesapta olabilir. Yine de tek oy kullanır ve kendi yanıtını denetleyemez.</li>
+<li>Aynı projedeki işler sırayla, en fazla üç proje yan yana çalışır.</li>
+<li>İşe 12 metin dosyası (toplam 30 KB) ve 4 görsel (her biri 4 MB) eklenebilir.</li>
+<li>Mikrofonla da yazabilirsin. Sesi yerel Whisper çevirir.</li>
+</ul>
+</section>
+
+<section id="ofis"><h2>Ofis ekranı</h2>
+<p>Ofis süs değil, durum göstergesidir. Bir modelin ne yaptığını karakterinden okursun.</p>
+<div class="scroll"><table><thead><tr><th>Gördüğün</th><th>Anlamı</th></tr></thead><tbody>
+<tr><td>Masada çalışıyor</td><td>O modele giden bir çağrı sürüyor</td></tr>
+<tr><td>Birinin masasına yürüyor</td><td>Eleştiri, yanıt, devir veya evrak teslimi</td></tr>
+<tr><td>Uyuyor</td><td>Kota molasında ya da güncel ölçüm bekliyor</td></tr>
+<tr><td>Kitap, kahve, gazete, telefon</td><td>Boşta, ekip dışında ya da bağlı değil; bu bir çalışma sayılmaz</td></tr>
+<tr><td>Yıldızlı ad</td><td>Projenin yöneticisi</td></tr>
+</tbody></table></div>
+<p>Tekerlekle yakınlaşır, sürükleyerek gezersin. Çalışana tıklayınca modeli, ölçümleri ve o projedeki mesajları açılır. Biten bir işi tekrar izlemek yeni çağrı yapmaz.</p>
+</section>
+
+<section id="kota"><h2>Kota ve devir</h2>
+<ul>
+<li><strong>En dar pencere geçerlidir.</strong> Beş saatlik, haftalık ve aylık sınırlar birlikte izlenir. Ölçümler çoğunlukla ClaWus adlı tepsi uygulamasından gelir; bazıları sağlayıcının kendi aracından okunur veya elle girilir.</li>
+<li><strong>Pay korunur.</strong> Varsayılan ayarda kotanın yüzde 12'si yeni çağrılara kapalıdır.</li>
+<li><strong>Kota bitince çalışan uyur.</strong> Uygun biri son kaydedilen adımı ve yarım kalan dosyaların bilgisini alıp sürdürür. Biten adımlar tekrarlanmaz.</li>
+<li><strong>Bilinmeyen sıfır sayılmaz.</strong> Ölçüm yoksa uygulama bunu açıkça söyler.</li>
+<li><strong>Token hedefi koyabilirsin.</strong> “Hedef aşılınca dur ve sor” açıksa süren çağrı biter, iş sonraki çağrıdan önce durup sorar. Kapalı gelir.</li>
+<li><strong>Aşırı tüketen çağrı durur.</strong> Mistral Vibe üzerindeki bir adım beklenenin çok üstüne çıkarsa kesilir ve iş devredilir.</li>
+</ul>
+<h3>Küçük işler ucuz tutulur</h3>
+<p>Tek dosyalık kısa kod işlerini Akıllı modda önce GLM yazar, Claude kotası daha az harcanır. Düşünme düzeyi de aşamaya göre ayarlanır: oylama gibi adımlar daha az düşünür.</p>
+</section>
+
+<section id="kalite"><h2>Denetim ve test</h2>
+<p>Ücretsiz yerel kontroller önce, model harcayan denetim sonra gelir.</p>
+<ol class="steps">
+<li><b>Söz dizimi</b><span>Bozuk JavaScript dosyası denetime gitmeden yakalanır.</span></li>
+<li><b>Proje testi</b><span>Açtıysan, iş proje dosyalarını değiştirdiğinde teslimden sonra çalışır. Kalan test işi “Test kaldı” durumunda tutar.</span></li>
+<li><b>Bağımsız denetim</b><span>Teslimi yazmamış bir model isteği ve dosyaları karşılaştırır. Otomatik test açıksa, Akıllı modda düşük riskli ve testi geçen işte bu adım atlanır.</span></li>
+<li><b>Örneğin denenmesi</b><span>Denetçi “şu girdide yanlış sonuç verir” derse ve otomatik test açıksa, uygun örnek önce yerelde kapalı bir ortamda çalıştırılır.</span></li>
+<li><b>Tek otomatik düzeltme</b><span>Akıllı modda, çağrı hakkı kaldıysa yazan sorunu bir kez düzeltir. Değişen teslim, çağrı hakkı yetiyorsa ikinci kez denetlenir.</span></li>
+</ol>
+<p>Uyarılı bir teslimi yanlışlıkla onaylayamazsın: uyarıyı ayrıca kabul etmen gerekir ve toplu onay ekranı bu işleri almaz.</p>
+</section>
+
+<section id="teslim"><h2>Teslim ve geri alma</h2>
+<div class="side"><div>
+<p><strong>Teslimi incele</strong> düğmesi yanıtı, dosyaları, denetçinin bulgularını ve test sonucunu bir arada açar.</p>
+<ul>
+<li><strong>Önizle:</strong> HTML ve PDF uygulama içinde açılır. HTML önizlemesi betik ve dış kaynak çalıştırmaz.</li>
+<li><strong>Uygula:</strong> Farkı görür, yalnızca seçtiğin dosyaları yazarsın. Dosya bu arada değiştiyse yazma durur.</li>
+<li><strong>Düzeltme iste:</strong> Yeni bir iş açılır, önceki sürüm ayrı kalır.</li>
+<li><strong>Değişiklikleri geri al:</strong> Bir işin kayıtlı bütün dosya değişikliklerini tek seferde eski hâline getirir. Önce listeyi gösterir, sonradan değişmiş dosyaya dokunmaz.</li>
+<li><strong>Raporlar:</strong> Teslimi HTML veya PDF olarak görüntüler ya da kaydedersin.</li>
+</ul>
+<p>Tam erişim verdiğin çalışan proje dosyalarına doğrudan yazar. Diğerleri yalnızca öneri hazırlar.</p></div>
+<figure><img src="../img/teslim.webp" width="796" height="924" loading="lazy" alt="Teslim ve inceleme penceresi: kalite kontrolü, token kullanımı, raporlar ve onay düğmeleri"><figcaption>Teslim penceresi. Provada denetçi “Kanıt yetersiz” der, çünkü gerçek dosya yoktur.</figcaption></figure></div>
+</section>
+
+<section id="mudahale"><h2>Çalışan işe müdahale</h2>
+<p>Canlı bir ekip işi sürerken <strong>Talimat ekle</strong> ile isteğe ek yapabilirsin. İş durmaz.</p>
+<ul>
+<li>O anda çalışan adım talimatı görmez, sonraki adımlar görür.</li>
+<li>Teslimden sonra gelirse yazan modele bir ek adım açılır. Çağrı hakkı kalmadıysa iş uyarıyla biter ve talimat düzeltme isteğine hazır gelir.</li>
+<li>Bir işe en çok beş talimat eklenir.</li>
+<li>“Adıma verildi”, modelin talimatı aldığını gösterir. Uyduğunu kanıtlamaz.</li>
+</ul>
+<p>Hemen durdurmak için <strong>Duraklat</strong> vardır. Pencere önde değilken iş biterse, durursa veya kararını beklerse Windows bildirimi gelir; bildirimde yalnızca iş ve proje adı yazar.</p>
+</section>
+
+<section id="hafiza"><h2>Ortak hafıza</h2>
+<p>Mimari kararları, tercihleri ve öğrendiklerini proje notu olarak yazarsın. Paylaşım açıkken her canlı işe ilgili notlardan en çok dördü (toplam 1.400 karakter) eklenir.</p>
+<p>Göndermeden önce hangi notların gideceğini görür, istersen çıkarırsın. Yerel notlar hiçbir modele gitmez. Geçmiş sohbetler hafızaya kendiliğinden kopyalanmaz.</p>
+</section>
+
+<section id="analiz"><h2>Analiz</h2>
+<p>Hangi projenin hangi hesaptan ne tükettiğini ay, model, abonelik ve aşamaya göre gösterir. Ölçülen, tahmin edilen ve ölçülemeyen değerler ayrı yazılır. Tabloyu CSV, HTML veya PDF olarak alabilirsin; mesaj metinleri dışa aktarılmaz.</p>
+<figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Kullanım analizi: toplam token, çağrı sayısı, günlük grafik ve modele göre tablo"><figcaption>Prova verisiyle analiz ekranı. Buradaki sayılar örnektir.</figcaption></figure>
+<p>Projede yeterli sonuç birikince geçmiş başarı da model seçimini etkiler. Bunun için aynı koşullarda en az üç değerlendirilebilir canlı çağrı gerekir.</p>
+</section>
+
+<section id="gizlilik"><h2>Gizlilik ve güvenlik</h2>
+<ul>
+<li>İş geçmişi, notlar ve geri alma kopyaları bilgisayarında durur.</li>
+<li>Canlı işte isteğin, eklediğin dosyalar, ilgili ortak notlar ve açıksa önceki konuşma, işi yapan modellerin sağlayıcılarına gider. “Projeyi okur” veya “Tam erişim” verdiğin model klasördeki diğer dosyaları da okuyup gönderebilir.</li>
+<li>Uygulamaya kaydettiğin API anahtarları Windows korumasıyla şifrelenir ve arayüze verilmez. Abonelik oturumlarını her sağlayıcının kendi aracı saklar.</li>
+<li>Bilinen anahtar ve parola biçimleri kayıtlarda gizlenir. Bu süzgeç her gizli bilgiyi yakalayamaz.</li>
+<li>Arayüz yalıtılmış çalışır ve yalnızca izin verilen işlemleri isteyebilir.</li>
+</ul>
+<div class="note"><strong>Tam erişim dikkat ister.</strong> Bu yetkiyi verdiğin model proje klasöründe doğrudan çalışır. Yalnızca güvendiğin ve yedeği olan projelerde aç.</div>
+</section>
+
+<section id="mimari"><h2>İçi nasıl kurulu</h2>
+<p>Uygulama Electron ve React ile yazıldı, kayıtları SQLite tutar.</p>
+<div class="scroll"><table><thead><tr><th>Katman</th><th>Görevi</th></tr></thead><tbody>
+<tr><td>Ofis motoru</td><td>Daha önceki bir projeden gelen motor. Karakterleri, yolları, kamerayı ve sahneyi çizer.</td></tr>
+<tr><td>Arayüz</td><td>Projeler, sohbet, teslim, analiz ve ayar pencereleri.</td></tr>
+<tr><td>Ofis denetleyicisi</td><td>Projeler, iş sırası, testler, yarım kalan işlerin kurtarılması.</td></tr>
+<tr><td>İş akışı</td><td>Plan, kollar, eleştiri, oy, teslim, denetim ve düzeltme adımları.</td></tr>
+<tr><td>Kapasite</td><td>Kota, beceri ve geçmişe bakarak sıradaki modeli seçer.</td></tr>
+<tr><td>Taşıyıcılar</td><td>Her sağlayıcının komut satırı aracını veya API'sini çalıştırır.</td></tr>
+<tr><td>Muhasebe</td><td>Her denemenin token ve tutar kaydı. İş silinse de kalır.</td></tr>
+<tr><td>Hafıza ve öğrenme</td><td>Proje notları ve son 30 günün sonuçları.</td></tr>
+</tbody></table></div>
+<p>Uygulama kapanırsa yarım kalan işler yeniden açılışta duraklatılmış gelir, biten adımlar korunur. Arayüz sekiz dildedir: İngilizce, Türkçe, Lehçe, Almanca, Fransızca, İtalyanca, İspanyolca ve Portekizce. Modeller de seçtiğin dilde yanıt verir. 25 Aralık 2026 sürümünde 1.014 otomatik testin hepsi geçiyor.</p>
+</section>
+
+<section id="olcum"><h2>Ne ölçtük</h2>
+<h3>Tek Opus mu, ekip mi?</h3>
+<p>23 Aralık 2026'da aynı altı kod işini hem tek başına Opus 5.6'ya hem ekibe verdik. Doğruluğu önceden hazırlanmış gizli testlerle ölçtük.</p>
+<div class="scroll"><table><thead><tr><th>Ölçü</th><th class="n">Tek Opus</th><th class="n">Ekip</th></tr></thead><tbody>
+<tr><td>Geçen gizli test</td><td class="n">209 / 209</td><td class="n">209 / 209</td></tr>
+<tr><td>Toplam token</td><td class="n">363.005</td><td class="n">1.516.279</td></tr>
+<tr><td>Claude kotasından giden token</td><td class="n">363.005</td><td class="n">50.444</td></tr>
+<tr><td>Süre</td><td class="n">261 sn</td><td class="n">812 sn</td></tr>
+</tbody></table></div>
+<p>Bu işlerde ekip daha doğru sonuç vermedi. Claude tokenını yüzde 86 azalttı, karşılığında toplamda 4,2 kat token ve 3,1 kat süre harcadı. Fazlanın çoğu tek bir işten geldi; o iş çıkarılınca oran 1,7'dir. Kota yüzdesi ayrıca ölçülmedi.</p><p>Aynı gün uygulamanın yeni sürümüyle ekip aynı işleri 328.872 token ve 433 saniyede bitirdi, yine 209 testi geçti. Bu kez bütün işleri Opus yazdığı için 249.216 token Claude'dan gitti.</p>
+<h3>GLM küçük işte yeterli mi?</h3>
+<p>Aynı küçük işlerde GLM de Opus da 67 gizli testin 67'sini geçti. GLM daha yavaştı (264 saniyeye karşı 101) ve daha çok token harcadı (295.582'ye karşı 225.443), ama bu harcama Claude kotasından çıkmıyor. Testlerde geri kalmadığı için küçük işi GLM'in yazması kuralı korundu.</p>
+<h3>Denetim ne işe yaradı?</h3>
+<p>İncelenen 22 denetimin 3'ü ana davranışta gerçek kusur, 10'u uç durum buldu; 8'i bir şey bulmadı, 1'i kusuru kaçırdı. Denetimler toplam tokenın yüzde 34'ünü harcamıştı. Bu yüzden risksiz test yazma işlerinde testler artık önce kodun bozulmuş kopyalarında ücretsiz deneniyor. Hepsini yakalarsa ücretli denetim atlanıyor.</p>
+<div class="note">Bunlar tek denemelik, küçük ölçümler. Genel bir model sıralaması değildir.</div>
+</section>
+
+<section id="gecmis"><h2>Nasıl gelişti</h2>
+<div class="scroll"><table><thead><tr><th>Tarih</th><th>Ne oldu</th></tr></thead><tbody>
+<tr><td>10 Ekim 2026</td><td>İlk çekirdek: yönlendirme, kota havuzları ve komut satırı bağlantıları.</td></tr>
+<tr><td>12 Ekim 2026</td><td>0.1.0: kutuların tuvalde durduğu ilk masaüstü uygulaması.</td></tr>
+<tr><td>17 Ekim 2026</td><td>0.2.0: profiller, plan haritası, aynı projeye aynı anda yazmayı önleyen koruma.</td></tr>
+<tr><td>20 Aralık 2026</td><td>0.4.0: tuvalin yerini piksel ofis aldı.</td></tr>
+<tr><td>24 Aralık 2026</td><td>Gizli bilgi süzgeci daha çok anahtar biçimini kapsadı. Tam erişimli yazma adımının süresi 30 dakikaya çıktı.</td></tr>
+<tr><td>25 Aralık 2026</td><td>Yarım işin devri, işin tamamını geri alma, kalan testin teslimi tutması, Windows bildirimi, düzeltmeden sonra ikinci denetim, çalışan işe talimat ve sekiz dilli arayüz.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="sinir"><h2>Bilinen sınırlar</h2>
+<ul>
+<li>Yalnızca Windows'ta çalışır.</li>
+<li>İkili dosyalar, 256 KB'tan büyük dosyalar ve gizli bilgi içeren dosyalar geri alınamaz.</li>
+<li>Tam erişimli iş ayrı bir kopyada değil, asıl proje klasöründe çalışır.</li>
+<li>Tam erişimli yazma adımı 30, plan adımı 15 dakikada kesilir. Akıllı modda sıradan işin denetimi 6, riskli işinki 15 dakikada kesilir.</li>
+<li>Kesilen bir çağrı yine de sağlayıcının kotasından düşmüş olabilir.</li>
+<li>Bir modelin gerçek kota bitişinde otomatik devri henüz canlı denenmedi; sahte modellerle sınandı.</li>
+</ul>
+</section>
+
+<section id="kisayol"><h2>Kısayollar</h2>
+<div class="scroll"><table><thead><tr><th>Tuş</th><th>Açılan yer</th></tr></thead><tbody>
+<tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd></td><td>Ofis</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>2</kbd></td><td>Görevler ve ofis sırası</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>3</kbd></td><td>Dosyalar</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>4</kbd></td><td>Analiz</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>5</kbd></td><td>CLI, çağrıların canlı akışı</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>6</kbd></td><td>Ortak hafıza</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>7</kbd></td><td>Proje performansı</td></tr><tr><td><kbd>F1</kbd></td><td>Uygulama içi kılavuz</td></tr><tr><td><kbd>Shift</kbd> + <kbd>Enter</kbd></td><td>Yeni satır; <kbd>Enter</kbd> gönderir</td></tr>
+</tbody></table></div>
+</section>
+
+
+</main></div>
+<footer>Pixel AI Orchestra · 25 Aralık 2026 · Model ve marka adları sahiplerine aittir.</footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},C=[['İş bölümü','#81f1c8'],['Çalışma','#6fb7f2'],['Eleştiri ve yanıt','#b9a3f5'],['Oylama','#f2bd6a'],['Teslim','#f08a9c'],['Kalite kontrolü','#d7dae8']];
+function draw(){var k=+$('k').value,r=+$('r').value,t=+$('t').value,a=$('all').checked,q=$('q').checked;
+$('o-k').value=k;$('o-r').value=r;$('o-t').value=t;
+var c=a?Math.max(k,r):r,v=[1,k,t*(c+Math.min(k,c)),r,1,q?1:0],n=v.reduce(function(x,y){return x+y});
+$('bar').innerHTML=v.map(function(x,i){return x?'<i style="flex:'+x+';background:'+C[i][1]+'"></i>':''}).join('');
+$('key').innerHTML=v.map(function(x,i){return x?'<span><i style="background:'+C[i][1]+'"></i>'+C[i][0]+' '+x+'</span>':''}).join('');
+$('sum').innerHTML=(n>24?'<strong>{n}</strong> çağrı. Varsayılan 24 tavanını aşar; tavanı yükseltmen gerekir.':'<strong>{n}</strong> çağrı, 24 tavanında {k} ek deneme payı kalır.').replace('{n}',n).replace('{k}',24-n)}
+$('calc').addEventListener('input',draw);draw();
+var L=[].slice.call(document.querySelectorAll('.wrap nav a'));
+if('IntersectionObserver'in window){var o=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting)L.forEach(function(l){l.hash==='#'+x.target.id?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current')})})},{rootMargin:'-20% 0px -79% 0px'});document.querySelectorAll('section').forEach(function(s){o.observe(s)})}
+})();
+</script>
+<script>document.querySelector('.langs').addEventListener('click',function(e){var l=e.target.getAttribute('data-lang');if(l)try{localStorage.setItem('dil',l)}catch(x){}})</script>
+</body></html>
