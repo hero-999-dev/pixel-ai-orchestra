@@ -24,7 +24,7 @@ Paths in the table are relative to `apps/office` unless they start with `apps` o
 
 ## Rebuild on Windows
 
-Use Node 24 with npm workspaces. In the expected layout `Cursor/ai-orchestra`, `Pixel Pomo` and `Mistral/clawus` share a workspace parent. Override the latter two roots with `PIXEL_POMO_ROOT` and `CLAWUS_ROOT`. The Pomo root contains `Engine` and `App`. ClaWus must contain `office_bridge.py`, `collectors.py` and `cursor_plan.py`. Copying an old bundle over changed Dart sources will fail the build.
+Use Node 24 with npm workspaces. In the expected layout `Cursor/ai-orchestra`, `Pixel Pomo` and `Mistral/clawus` share a workspace parent. Override the latter two roots with `PIXEL_POMO_ROOT` and `CLAWUS_ROOT`. Only `npm run office:engine` reads the Pomo root: it takes the newest Office export from `Engine/dist/office` into `apps/office/engine`. That copy is private and stays out of git; `apps/office/engine.lock.json` records its fingerprints, and every build and test checks them. ClaWus must contain `office_bridge.py`, `collectors.py` and `cursor_plan.py`. A changed, missing or unreviewed engine file stops the build. An older export comes back with `npm run office:engine -- --id=<id>`.
 
 ```powershell
 npm ci
@@ -36,7 +36,7 @@ npm run dist:win:test
 npm run office:verify-install
 ```
 
-If rebuilding the Pomo extension, run `python office/build_office.py`, `node office/test.cjs` and `python -W error::ResourceWarning -m unittest discover -s tests -t .` from `Pixel Pomo/Engine`. The Dart build requires the sibling garden sources. Follow the Engine handover for the offline page and executable. In ClaWus run `python -X utf8 -W error::ResourceWarning -m unittest discover -s tests` and `python -X utf8 make_docs.py`. Rebuild Office whenever the reader modules change.
+After changing the Pomo extension, run `python office/build_office.py`, then `python office/export_office.py`, and take the result here with `npm run office:engine`. In the Engine also run `python -W error::ResourceWarning -m unittest discover -s tests -t .` from `Pixel Pomo/Engine`. The Dart build requires the sibling garden sources. Follow the Engine handover for the offline page and executable. In ClaWus run `python -X utf8 -W error::ResourceWarning -m unittest discover -s tests` and `python -X utf8 make_docs.py`. Rebuild Office whenever the reader modules change.
 
 For a separate in-memory UI use `npm run preview -w @orchestra/pixel-office`. It disables live model calls. The isolated desktop smoke test uses `--office-self-test` and finishes by itself. `npm run office:dev` opens the actual Test profile.
 

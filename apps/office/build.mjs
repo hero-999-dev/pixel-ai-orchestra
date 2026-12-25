@@ -1,5 +1,7 @@
 import { makeOfficeIcon } from '../../tools/build/office-icon.mjs'
-import { checkArtwork, checkRenderer } from './studio.mjs'
+import { checkRenderer } from './studio.mjs'
+import { engineDir as engine, verifiedEngine } from './engine.mjs'
+import { guides } from './guide/publish.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,29 +10,8 @@ import { createRequire } from 'node:module'
 import { build } from 'esbuild'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const workspace = path.resolve(here, '../../../..')
-const engine = path.resolve(
-  process.env.PIXEL_POMO_ROOT || path.join(workspace, 'Pixel Pomo'),
-  'Engine/app/web/office',
-)
-import { guides } from './guide/publish.mjs'
-const config = JSON.parse(fs.readFileSync(path.join(engine, 'engine.json'), 'utf8'))
-checkArtwork(config, engine, here)
-if (config.engine !== 'Pixel Pomo Office' || config.version !== 2 || !config.outputs?.['pomo.js']) {
-  throw Error('This build needs the Pixel Pomo Office v2 engine. Run Engine/office/build_office.py.')
-}
-for (const [file, expected] of Object.entries(config.outputs)) {
-  const digest = createHash('sha256')
-    .update(fs.readFileSync(path.join(engine, file)))
-    .digest('hex')
-  if (digest !== expected)
-    throw Error('Pixel Pomo output is stale: ' + file + '. Run Engine/office/build_office.py.')
-}
-for (const [file, expected] of Object.entries(config.sources)) {
-  const source = path.resolve(engine, '../../../..', file)
-  const hash = createHash('sha256').update(fs.readFileSync(source)).digest('hex')
-  if (hash !== expected)
-    throw Error('Pixel Pomo kaynakları değişti. Engine/office/build_office.py çalıştır. ' + file)
-}
+// Only our own checked copy of the engine is read, never the Engine folder.
+const config = verifiedEngine()
 const dist = path.join(here, 'dist')
 fs.mkdirSync(dist, { recursive: true })
 makeOfficeIcon(dist)

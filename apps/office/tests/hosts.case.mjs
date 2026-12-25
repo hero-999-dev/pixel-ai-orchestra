@@ -61,10 +61,7 @@ test('a stale standalone account cannot reduce a hosted model budget or add a so
   }
 })
 const here = fileURLToPath(new URL('../', import.meta.url))
-const engine = path.resolve(
-  process.env.PIXEL_POMO_ROOT || path.resolve(here, '../../../../Pixel Pomo'),
-  'Engine/app/web/office',
-)
+const engine = path.join(here, 'engine')
 test('slow Codex discovery is asynchronous, only trusts the Store installation and handles cancellation', async () => {
   const folder = 'C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.12.3.0_x64__2p2nqsd0c76g0'
   let timer

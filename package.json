@@ -29,6 +29,7 @@
     "app:test": "npm run office:dev",
     "app:test:legacy": "npm run build:web && electron . --test-flavor --simulate",
     "office:dev": "npm run start -w @orchestra/pixel-office",
+    "office:engine": "node tools/build/take-engine.mjs",
     "office:build": "npm run build -w @orchestra/pixel-office",
     "office:test": "npm test -w @orchestra/pixel-office",
     "office:install": "node tools/build/install-office.mjs",

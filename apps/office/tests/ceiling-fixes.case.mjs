@@ -267,10 +267,7 @@ test('calls far above the usual are counted over the whole ledger, once per chan
   assert.ok(reads > 0)
 
   const outfile = path.join(temp(t), 'unusual.cjs')
-  const engine = path.resolve(
-    process.env.PIXEL_POMO_ROOT || path.join(here, '../../../..', 'Pixel Pomo'),
-    'Engine/app/web/office/scene.js',
-  )
+  const engine = path.join(here, 'engine/scene.js')
   buildSync({
     stdin: {
       contents: `import { renderToStaticMarkup } from 'react-dom/server'

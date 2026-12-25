@@ -17,7 +17,7 @@ const src = [
     (n) => 'Engine/office/' + n,
   ),
 ]
-const out = ['pomo.js', 'scene.js', 'art.js', 'index.html', 'lab.js', 'docs.html']
+const out = ['pomo.js', 'scene.js', 'art.js']
 const keysMatch = (obj, keys) =>
   obj && Object.keys(obj).length === keys.length && keys.every((k) => Object.hasOwn(obj, k))
 const pin = (file, expected) => {
@@ -37,8 +37,7 @@ export function checkArtwork(manifest, engine, here) {
     throw Error('Missing or unrecognized studio artwork manifest')
   for (const [name, sha] of Object.entries(expected)) {
     if (group.reviewed[name] !== sha) throw Error('Studio review mismatch: ' + name)
-    pin(path.resolve(engine, '../../../office', name), sha)
-    if (name.endsWith('.js')) pin(path.join(engine, name), sha)
+    pin(path.join(engine, name), sha)
   }
   pin(
     path.join(here, 'renderer/brand.svg'),

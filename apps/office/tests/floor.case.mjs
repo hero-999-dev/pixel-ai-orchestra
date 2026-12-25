@@ -12,11 +12,7 @@ import english from '../lib/en.mjs'
 import { FLOOR_SEATS, floorPeople, floorNamed, floorNeeded, freeAction, floorCast } from '../lib/cues.mjs'
 
 const here = fileURLToPath(new URL('../', import.meta.url))
-const workspace = path.resolve(here, '../../../..')
-const engine = path.resolve(
-  process.env.PIXEL_POMO_ROOT || path.join(workspace, 'Pixel Pomo'),
-  'Engine/app/web/office/scene.js',
-)
+const engine = path.join(here, 'engine/scene.js')
 const read = (f) => fs.readFileSync(path.join(here, f), 'utf8')
 
 function load(t) {

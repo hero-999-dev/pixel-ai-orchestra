@@ -330,11 +330,7 @@ test('27B 9: state().retro only for a finished live team task', async (t) => {
 // ---------- PAO-27B 10-11: the real view ----------
 test('27B 10: RunUsage draws the review, labels, "—", `$` names, TR and EN', async (t) => {
   const here = fileURLToPath(new URL('../', import.meta.url))
-  const workspace = path.resolve(here, '../../../..')
-  const engine = path.resolve(
-    process.env.PIXEL_POMO_ROOT || path.join(workspace, 'Pixel Pomo'),
-    'Engine/app/web/office/scene.js',
-  )
+  const engine = path.join(here, 'engine/scene.js')
   const outfile = path.join(temp(t), 'retro-views.cjs')
   buildSync({
     entryPoints: [path.join(here, 'tests/views.jsx')],

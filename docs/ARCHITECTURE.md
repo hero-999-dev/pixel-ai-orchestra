@@ -78,7 +78,7 @@ Disk-backed aggregate queries run on a read-only SQLite worker. Interactive refr
 
 ### Operational references
 
-The [Turkish guide](office/guide/tr.html), [English guide](office/guide/en.html), [handover](handover.md) and [provider references](office/sources.md) describe the active Test product. Build checks compare the Pixel Pomo source and output digests and package the matching ClaWus modules. The normal desktop retains the older architecture below.
+The [Turkish guide](office/guide/tr.html), [English guide](office/guide/en.html), [handover](handover.md) and [provider references](office/sources.md) describe the active Test product. The office engine is a private copy of one Pixel Pomo export, pinned by `apps/office/engine.lock.json`; builds never read the Engine folder. Build checks package the matching ClaWus modules. The normal desktop retains the older architecture below.
 
 ## Classic Orchestra · terminal canvas
 

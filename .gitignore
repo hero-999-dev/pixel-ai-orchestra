@@ -12,3 +12,8 @@ __pycache__/
 
 release/
 /build/
+
+# The office engine copy is private; engine.lock.json records its fingerprints.
+/apps/office/engine/
+/apps/office/engine.next/
+/apps/office/engine.old/

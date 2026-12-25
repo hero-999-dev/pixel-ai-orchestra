@@ -8,11 +8,7 @@ import { office, finish, temp } from './helpers.mjs'
 import { analytics } from '../lib/analytics.mjs'
 import { sampleLedger } from './usage-sample.mjs'
 const here = fileURLToPath(new URL('../', import.meta.url))
-const workspace = path.resolve(here, '../../../..')
-const engine = path.resolve(
-  process.env.PIXEL_POMO_ROOT || path.join(workspace, 'Pixel Pomo'),
-  'Engine/app/web/office/scene.js',
-)
+const engine = path.join(here, 'engine/scene.js')
 test('Pixel AI Orchestra React views', async (t) => {
   const outfile = path.join(temp(t), 'views.cjs')
   buildSync({
