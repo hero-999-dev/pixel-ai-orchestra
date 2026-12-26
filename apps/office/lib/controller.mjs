@@ -309,8 +309,10 @@ export class OfficeController {
       }
     this.repo.saveBook(this.book)
     this.ledger.observe(this.snapshot, Date.now(), this.book)
+    // PAO-67A rule 5: right after the data folder was copied, nothing continues by itself.
+    const copied = this.repo.get('copiedProfile', false)
     for (const j of this.repo.active()) {
-      if (j.status === 'waiting' && j.wake) {
+      if (j.status === 'waiting' && j.wake && !copied) {
         this.waiting.set(j.id, j)
         this.restored.add(j.id)
         continue
@@ -330,6 +332,7 @@ export class OfficeController {
         }
       j.inflight = {}
       j.status = 'paused'
+      j.wake = null
       j.problem = tx(
         'Önceki oturum kapandı. Tamamlanmış adımlar korundu. Devam etmeden önce bağlantılarını kontrol et.',
       )
@@ -337,6 +340,7 @@ export class OfficeController {
       event(j, 'note', { text: j.problem })
       this.repo.checkpoint(j, this.book)
     }
+    if (copied) this.repo.set('copiedProfile', false)
     this.queue = []
     this.alarm = undefined
     this.arm()

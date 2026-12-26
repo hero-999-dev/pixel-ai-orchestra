@@ -1,6 +1,6 @@
 # Orchestra architecture
 
-## Pixel AI Orchestra 0.4.0 · Test desktop
+## Pixel AI Orchestra 0.4.1 · Test desktop
 
 The prompt builder keeps evidence separate from instructions. Identical versions of the same path can share a complete audit row through its `also` field. Differences in casing, whitespace or line endings preserve separate rows. An omitted combined row also marks the proposal incomplete. Local format observations advise the reviewer and never decide the verdict.
 

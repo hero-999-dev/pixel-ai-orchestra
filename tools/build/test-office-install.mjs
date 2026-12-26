@@ -56,6 +56,10 @@ try {
   fs.copyFileSync(path.join(root, installer), path.join(fakeRoot, installer))
   fs.cpSync(release, source, { recursive: true })
   fs.cpSync(source, target, { recursive: true })
+  const mark = 'resources/orchestra-public.json'
+  assert.ok(fs.existsSync(path.join(source, mark)), 'the package people download is marked')
+  run(['--dry-run'], /public version, not Test Orchestra/)
+  fs.unlinkSync(path.join(target, mark))
   const previous = path.join(target, 'Test Orchestra.exe')
   fs.renameSync(path.join(target,exe),previous)
   const fresh = JSON.parse(read(path.join(target, app)))
@@ -85,6 +89,7 @@ try {
   assert.ok(stamp)
   assert.match(install, /"rendered":true/)
   assert.equal(read(pkg), read(path.join(source, app)))
+  assert.equal(fs.existsSync(path.join(target, mark)), false, 'the Test copy keeps its own data folder')
   assert.equal(JSON.parse(read(pkg)).productName,'Pixel AI Orchestra')
   assert.equal(fs.statSync(previous).size,fs.statSync(path.join(target,exe)).size)
   const changes = JSON.parse(read(path.join(vault, stamp, 'manifest.json')))

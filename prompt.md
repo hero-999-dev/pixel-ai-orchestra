@@ -1,4 +1,4 @@
-# Pixel AI Orchestra maintenance brief · 0.4.0
+# Pixel AI Orchestra maintenance brief · 0.4.1
 
 Continue work on Pixel AI Orchestra from the repository root. Read `handover.md`, `memory.md`, `log.md`, `test.md`, `docs/ARCHITECTURE.md` and `apps/office/README.md`. See the [Turkish](docs/office/guide/tr.html) and [English](docs/office/guide/en.html) user journeys.
 

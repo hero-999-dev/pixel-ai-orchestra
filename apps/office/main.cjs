@@ -20,7 +20,20 @@ const appURL = 'pomo://office/index.html'
 const smoke = process.argv.includes('--office-self-test')
 const preview = !app.isPackaged && process.argv.includes('--office-preview')
 const isolated = smoke || preview
-const appFolder = path.join(app.getPath('appData'), 'Test Orchestra', 'pixel-office')
+const { dataFolder, profileMessage } = require('./profile.cjs')
+// The self-test and the preview never look at the user's folders.
+let appFolder = null
+if (!isolated)
+  try {
+    appFolder = dataFolder({
+      appData: app.getPath('appData'),
+      resources: app.isPackaged ? process.resourcesPath : null,
+    })
+  } catch (e) {
+    console.error('profile', e.code, e.message)
+    dialog.showErrorBox('Pixel AI Orchestra', profileMessage(e, Intl.DateTimeFormat().resolvedOptions().locale))
+    process.exit(1)
+  }
 const localData = process.env.LOCALAPPDATA || app.getPath('appData')
 const usage = {
   file: path.join(localData, 'ClaWus', 'office-usage-v1.json'),

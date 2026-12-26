@@ -14,6 +14,8 @@ const vault = path.resolve(root, '../.pixel-office-work/backups/installed')
 const file = 'resources/app/package.json'
 const executable = 'Pixel AI Orchestra.exe'
 const former = 'Test Orchestra.exe'
+// Only the downloadable package has this file. It moves the data folder, so it never enters the Test copy.
+const publicMark = 'resources/orchestra-public.json'
 const flags = process.argv.slice(2)
 const restore = flags.find((s) => s.startsWith('--restore='))?.slice('--restore='.length)
 const dry = flags.includes('--dry-run')
@@ -48,6 +50,8 @@ function validate(base) {
   return p
 }
 const original = validate(target)
+if (fs.existsSync(checked(target, publicMark)))
+  throw Error('This is the public version, not Test Orchestra. Update it with its installer.')
 if (!['office/main.cjs', 'apps/desktop/main.cjs'].includes(original.main))
   throw Error('Unrecognized Test Orchestra entry point.')
 // An update that only changes JavaScript may otherwise succeed behind an open, older window.
@@ -124,7 +128,7 @@ if (restore) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const relative = (sub ? sub + '/' : '') + entry.name
       if (entry.isSymbolicLink()) throw Error('Link in package')
-      if (relative === 'resources/app/node_modules') continue
+      if (relative === 'resources/app/node_modules' || relative === publicMark) continue
       if (entry.isDirectory()) visit(relative)
       else if (entry.isFile()) {
         const src = checked(source, relative)

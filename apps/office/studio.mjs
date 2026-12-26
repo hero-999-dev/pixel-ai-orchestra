@@ -93,5 +93,6 @@ export const runtimeFiles = [
   'pdf.worker.min.mjs',
   'pomo.js',
   'preload.cjs',
+  'profile.cjs',
   'speech.py',
 ]

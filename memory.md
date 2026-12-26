@@ -11,7 +11,7 @@ The pilot's 24 calls include three starts with no meter. Preserve unknown amount
 
 For route changes, see `tests/routing.case.mjs`. Keep identity for billing, holds and failover distinct from identity for reviews and votes. A new host can serve the same model when its first account is exhausted. Reducing the surplus score for a full account must preserve the reserve, local caps and forced choices. The desktop probe uses separate watchdogs for each phase so a slow PDF does not report a startup failure.
 
-The Test application has its own lifecycle. Read [handover.md](handover.md) and [prompt.md](prompt.md) for Office 0.4.0. The checklist below is retained for the classic 0.2.0 canvas.
+The Test application has its own lifecycle. Read [handover.md](handover.md) and [prompt.md](prompt.md) for Office 0.4.1. The checklist below is retained for the classic 0.2.0 canvas.
 
 - A fresh short reading may coexist with an expired weekly cap. In strict mode require all applicable windows. Use the existing wake timer for a bounded service refresh while leaving manual readings to the owner.
 - The chat renderer computes the code hint using `taskDomain`. Pass only sanitized scope hints, counts and flags to the forecast. Model-specific history must match the provider and effort. Keep quota projection conservative with fewer than three samples.

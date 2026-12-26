@@ -6,6 +6,8 @@ import { Arch, build, Platform } from 'electron-builder'
 import { electronDist, electronVersion } from './office-runtime.mjs'
 import '../../apps/office/build.mjs'
 import {runtimeFiles} from '../../apps/office/studio.mjs'
+import profile from '../../apps/office/profile.cjs'
+const { PUBLIC_MARK } = profile
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const source = path.join(root, 'apps', 'office', 'dist')
 const pkg = JSON.parse(fs.readFileSync(path.join(source, 'package.json'), 'utf8'))
@@ -42,7 +44,12 @@ fs.writeFileSync(
 const icon = path.join(source, 'office.ico')
 const output = path.join(root, 'release', 'test', 'office')
 const dirOnly = process.argv.includes('--dir')
+// Marks the package people download. install-office.mjs leaves it out, so the
+// Test copy keeps its own data folder (docs/karar-PAO-67A.md).
+const mark = path.join(work, PUBLIC_MARK)
+fs.writeFileSync(mark, JSON.stringify({ channel: 'public' }) + '\n')
 const resources = [
+  { from: mark, to: PUBLIC_MARK },
   { from: path.join(root, 'docs'), to: 'docs', filter: ['**/*', '!handover.md'] },
   { from: root, to: 'docs', filter: ['*.md'] },
   { from: path.join(root, 'apps', 'office'), to: 'docs/office', filter: ['*.md'] },

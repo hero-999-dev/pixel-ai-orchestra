@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.0
+# Pixel AI Orchestra 0.4.1
 
 [Fable ve Opus için Türkçe görev devri · 21 Aralık 2026](HANDOVER-FABLE-OPUS.md) · [Teslim kaydı ve ilk kararlar](docs/devir-PAO-21A.md)
 
@@ -55,7 +55,7 @@ The backup manifest is under the private sibling `.pixel-office-work/backups/ins
 
 ## Runtime boundaries
 
-The active database is `%APPDATA%\Test Orchestra\pixel-office\office.sqlite`. Close Pixel AI Orchestra before copying the profile. Never move a Windows-protected key between users. The database contains task text, selected sources, attachments, proposed files and recovery copies. A task deletion retains accounting entries to prevent budget refunds. Treat the whole profile as private.
+The active database is `%APPDATA%\Pixel AI Orchestra\pixel-office\office.sqlite` in the installed version and `%APPDATA%\Test Orchestra\pixel-office\office.sqlite` in the local Test copy. `resources/orchestra-public.json` marks the installed version; `install-office.mjs` never copies that mark. The first start copies an older Test profile ([PAO-67A](docs/karar-PAO-67A.md)). Close Pixel AI Orchestra before copying the profile. Never move a Windows-protected key between users. The database contains task text, selected sources, attachments, proposed files and recovery copies. A task deletion retains accounting entries to prevent budget refunds. Treat the whole profile as private.
 
 The first live run requires the desired CLI login and a model available on the account. Vibe hosts both GLM and Mistral. Cursor model discovery and Cursor billing can have different session states. If a dashboard is unavailable, the UI leaves its window unmeasured. Disable unmeasured subscriptions through the strict workflow option if necessary. A catalogue probe confirms model discovery only.
 

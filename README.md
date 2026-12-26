@@ -4,7 +4,7 @@
 
 | Desktop | What opens | Local command |
 |---|---|---|
-| **Pixel AI Orchestra 0.4.0** | Original studio scene with live AI activity, shared project notes, automatic team sizing and usage analytics | `npm run app:test` |
+| **Pixel AI Orchestra 0.4.1** | Original studio scene with live AI activity, shared project notes, automatic team sizing and usage analytics | `npm run app:test` |
 | **Orchestra 0.2.0** | Classic terminal canvas, profiles and the local daemon | `npm run app` |
 
 ### Pixel AI Orchestra
@@ -15,9 +15,9 @@ Pick a manager and type a task. Auto shows the recommended team and its call bud
 
 - Guide: [English](docs/office/guide/en.html) · [Türkçe](docs/office/guide/tr.html) · [Polski](docs/office/guide/pl.html) · [Deutsch](docs/office/guide/de.html) · [Français](docs/office/guide/fr.html) · [Italiano](docs/office/guide/it.html) · [Español](docs/office/guide/es.html) · [Português](docs/office/guide/pt.html) · [Office setup](apps/office/README.md)
 - [Maintenance brief](prompt.md) · [Build and recovery](handover.md) · [Architecture](docs/ARCHITECTURE.md) · [Integration references](docs/office/sources.md)
-- Run `npm run office:check` for the Office suite and hidden desktop smoke test. Use `npm run dist:win:test` for the local installer at `release/test/office/Pixel-AI-Orchestra-Setup-0.4.0.exe`. The classic simulated canvas is available with `npm run app:test:legacy`.
+- Run `npm run office:check` for the Office suite and hidden desktop smoke test. Use `npm run dist:win:test` for the local installer at `release/test/office/Pixel-AI-Orchestra-Setup-0.4.1.exe`. The classic simulated canvas is available with `npm run app:test:legacy`.
 
-The Test build uses Electron 45.8.2 and a dedicated `%APPDATA%\Test Orchestra\pixel-office` profile. The normal desktop keeps its pinned runtime and existing data. The local Test package has no published release link.
+The Test build uses Electron 45.8.2 and its own profile: `%APPDATA%\Pixel AI Orchestra\pixel-office` for the installer, `%APPDATA%\Test Orchestra\pixel-office` for the local Test copy. The installed version copies an older `Test Orchestra` profile once and leaves the old folder in place. The normal desktop keeps its pinned runtime and existing data.
 
 ## Classic Orchestra
 

@@ -53,7 +53,7 @@ const uiBundle = await build({
   legalComments: 'eof',
 })
 checkRenderer(uiBundle.metafile.inputs, here, engine)
-for (const file of ['main.cjs', 'preload.cjs', 'speech.py']) copy(path.join(here, file), file)
+for (const file of ['main.cjs', 'preload.cjs', 'profile.cjs', 'speech.py']) copy(path.join(here, file), file)
 for (const file of ['pomo.js', 'engine.json']) copy(path.join(engine, file), file)
 for (const file of ['pdf.min.mjs', 'pdf.worker.min.mjs']) copy(path.join(pdf, file), file)
 for (const file of ['index.html', 'brand.svg']) copy(path.join(here, 'renderer', file), file)
