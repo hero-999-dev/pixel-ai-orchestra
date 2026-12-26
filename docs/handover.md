@@ -24,7 +24,7 @@ Paths in the table are relative to `apps/office` unless they start with `apps` o
 
 ## Rebuild on Windows
 
-Use Node 24 with npm workspaces. In the expected layout `Cursor/ai-orchestra`, `Pixel Pomo` and `Mistral/clawus` share a workspace parent. Override the latter two roots with `PIXEL_POMO_ROOT` and `CLAWUS_ROOT`. Only `npm run office:engine` reads the Pomo root: it takes the newest Office export from `Engine/dist/office` into `apps/office/engine`. That copy is private and stays out of git; `apps/office/engine.lock.json` records its fingerprints, and every build and test checks them. ClaWus must contain `office_bridge.py`, `collectors.py` and `cursor_plan.py`. A changed, missing or unreviewed engine file stops the build. An older export comes back with `npm run office:engine -- --id=<id>`.
+Use Node 24 with npm workspaces. `Pixel Pomo` and `Mistral/clawus` are looked up in the nearest folder above the repository that has them. Override the latter two roots with `PIXEL_POMO_ROOT` and `CLAWUS_ROOT`. Only `npm run office:engine` reads the Pomo root: it takes the newest Office export from `Engine/dist/office` into `apps/office/engine`. That copy is private and stays out of git; `apps/office/engine.lock.json` records its fingerprints, and every build and test checks them. ClaWus must contain `office_bridge.py`, `collectors.py` and `cursor_plan.py`. A changed, missing or unreviewed engine file stops the build. An older export comes back with `npm run office:engine -- --id=<id>`.
 
 ```powershell
 npm ci
@@ -49,9 +49,9 @@ node tools/build/install-office.mjs --dry-run
 npm run office:install
 ```
 
-The local target defaults to the sibling `Test Orchestra` directory. An explicit `TEST_ORCHESTRA_DIR` must contain the Test app ID, entry point and executable. The in-place upgrader checks the package identity, rejects links and hash changes, backs up overwritten bytes and runs a hidden desktop probe. It does not uninstall the previous package or touch user profiles. The Windows image is `Pixel AI Orchestra.exe`. Existing copies also keep the former executable path for pinned links and the uninstaller. A clean package has just the new image.
+The local target defaults to the sibling `Uygulama` directory, or `Test Orchestra` in the older layout. An explicit `TEST_ORCHESTRA_DIR` must contain the Test app ID, entry point and executable. The in-place upgrader checks the package identity, rejects links and hash changes, backs up overwritten bytes and runs a hidden desktop probe. It does not uninstall the previous package or touch user profiles. The Windows image is `Pixel AI Orchestra.exe`. Existing copies also keep the former executable path for pinned links and the uninstaller. A clean package has just the new image.
 
-The backup manifest is under the private sibling `.pixel-office-work/backups/installed/<timestamp>`. To restore an earlier entry point, close the Test desktop and use `node tools/build/install-office.mjs --restore=<timestamp> --dry-run` first. Run the same command without `--dry-run` after reviewing the preview. Restore incremental backups newest first. Files introduced by a newer build can remain dormant. The restore guards against edits made after the backup.
+The backup manifest is under the private sibling `Calisma Dosyalari/backups/installed/<timestamp>` (`.pixel-office-work` in the older layout). To restore an earlier entry point, close the Test desktop and use `node tools/build/install-office.mjs --restore=<timestamp> --dry-run` first. Run the same command without `--dry-run` after reviewing the preview. Restore incremental backups newest first. Files introduced by a newer build can remain dormant. The restore guards against edits made after the backup.
 
 ## Runtime boundaries
 

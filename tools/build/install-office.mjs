@@ -6,11 +6,15 @@ import { fileURLToPath } from 'node:url'
 import { randomUUID, createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+// The project folder names its parts in Turkish; the older sibling names keep working.
+const sibling = (...names) =>
+  names.map((n) => path.resolve(root, '..', n)).find((p) => fs.existsSync(p)) ||
+  path.resolve(root, '..', names.at(-1))
 const target = fs.realpathSync.native(
-  process.env.TEST_ORCHESTRA_DIR || path.resolve(root, '../Test Orchestra'),
+  process.env.TEST_ORCHESTRA_DIR || sibling('Uygulama', 'Test Orchestra'),
 )
 const source = path.resolve(root, 'release/test/office/win-unpacked')
-const vault = path.resolve(root, '../.pixel-office-work/backups/installed')
+const vault = path.join(sibling('Calisma Dosyalari', '.pixel-office-work'), 'backups/installed')
 const file = 'resources/app/package.json'
 const executable = 'Pixel AI Orchestra.exe'
 const former = 'Test Orchestra.exe'

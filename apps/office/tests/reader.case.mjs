@@ -49,6 +49,29 @@ test(
     assert.ok(!fs.existsSync(path.join(code, '__pycache__')))
   },
 )
+test(
+  'the widget folder is found from both workspace layouts and never from a deeper one',
+  { skip: !python },
+  async (t) => {
+    const { code } = setup(t)
+    for (const [depth, ok] of [[4, true], [5, true], [6, false]]) {
+      const root = temp(t)
+      const deep = path.join(root, ...Array.from({ length: depth }, (_, i) => 'd' + i), 'office')
+      const widget = path.join(root, 'Mistral', 'clawus')
+      fs.mkdirSync(widget, { recursive: true })
+      fs.writeFileSync(path.join(widget, 'settings.json'), '{}')
+      fs.cpSync(code, deep, { recursive: true })
+      const result = await runProcess(
+        python.bin,
+        ['-I', '-B', '-X', 'utf8', path.join(deep, 'clawus_runtime.py')],
+        // An empty LOCALAPPDATA keeps the real ClaWus folder of this computer out of the test.
+        { env: { ...publicEnv(), CLAWUS_ROOT: '', LOCALAPPDATA: root }, cwd: root, timeout: 12000 },
+      )
+      assert.equal(result.code, 0, result.stderr)
+      assert.equal(JSON.parse(result.stdout).ok, ok, 'depth ' + depth)
+    }
+  },
+)
 test('bundled bridge refuses a mismatched release even on manual refresh', { skip: !python }, async (t) => {
   const { run, code } = setup(t)
   fs.appendFileSync(path.join(code, 'collectors.py'), '\n# a different version was copied\n')

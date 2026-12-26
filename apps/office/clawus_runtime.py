@@ -19,10 +19,11 @@ def data_home():
     paths = []
     if configured and Path(configured).is_absolute():
         paths.append(Path(configured))
-    # In a local workspace both the source build and the desktop install
-    # sit five directories below the directory that holds Mistral/ and Cursor/.
-    if len(HERE.parents) >= 5:
-        paths.append(HERE.parents[4] / "Mistral" / "clawus")
+    # In a local workspace both the source build and the desktop install sit five
+    # directories below the one that holds Mistral/ and Cursor/, or six when they
+    # share a project folder.
+    for parent in HERE.parents[4:6]:
+        paths.append(parent / "Mistral" / "clawus")
     for folder in paths:
         if (folder / "settings.json").is_file() or (folder / "clawus-claude-snapshot.json").is_file():
             return folder

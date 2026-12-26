@@ -4,6 +4,7 @@
 //   npm run office:engine -- --id=<id>     a particular export, for example an older one
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { beside } from './beside.mjs'
 import { findExport, takeEngine } from '../../apps/office/engine.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -12,7 +13,7 @@ const id = args.find((a) => a.startsWith('--id='))?.slice(5)
 const unknown = args.filter((a) => a !== '--dry-run' && !a.startsWith('--id='))
 try {
   if (unknown.length || id === '') throw Error('Unknown option: ' + (unknown.join(' ') || '--id='))
-  const pomo = path.resolve(process.env.PIXEL_POMO_ROOT || path.join(root, '../..', 'Pixel Pomo'))
+  const pomo = path.resolve(process.env.PIXEL_POMO_ROOT || beside(root, 'Pixel Pomo'))
   const dry = args.includes('--dry-run')
   const r = takeEngine(findExport(pomo, id), { dry })
   console.log((dry ? 'Would take ' : 'Engine copy: ') + r.id + (r.previous ? ' (before: ' + r.previous + ')' : ''))

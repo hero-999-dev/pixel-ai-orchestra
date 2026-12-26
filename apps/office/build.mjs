@@ -1,4 +1,5 @@
 import { makeOfficeIcon } from '../../tools/build/office-icon.mjs'
+import { beside } from '../../tools/build/beside.mjs'
 import { checkRenderer } from './studio.mjs'
 import { engineDir as engine, verifiedEngine } from './engine.mjs'
 import { guides } from './guide/publish.mjs'
@@ -9,7 +10,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { build } from 'esbuild'
 const here = path.dirname(fileURLToPath(import.meta.url))
-const workspace = path.resolve(here, '../../../..')
+const root = path.resolve(here, '../..')
 // Only our own checked copy of the engine is read, never the Engine folder.
 const config = verifiedEngine()
 const dist = path.join(here, 'dist')
@@ -84,7 +85,7 @@ for (const name of [
   notices.push(name + '\n' + fs.readFileSync(lic, 'utf8'))
 }
 fs.writeFileSync(path.join(dist, 'NOTICES.txt'), notices.join('\n\n'))
-const bridge = path.resolve(process.env.CLAWUS_ROOT || path.join(workspace, 'Mistral', 'clawus'))
+const bridge = path.resolve(process.env.CLAWUS_ROOT || beside(root, 'Mistral', 'clawus'))
 const files = {}
 copy(path.join(here, 'clawus_runtime.py'), 'clawus_runtime.py')
 for (const name of ['office_bridge.py', 'collectors.py', 'cursor_plan.py']) {
