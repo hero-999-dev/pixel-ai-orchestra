@@ -663,7 +663,7 @@ export default {
   "Diğer modeller": "Other models",
   "Diğer": "Other",
   "Veriler nasıl hesaplanıyor?": "How are these numbers calculated?",
-  "Burada yalnızca Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Tarihler bilgisayarın yerel saatine göredir.": "Only calls started in Pixel AI Orchestra appear here. Dates use the computer’s local time.",
+  "Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Bilgisayarın tüm kullanımı ayrı bir bölümde, ClaWus sayımıyla gösterilir. Tarihler bilgisayarın yerel saatine göredir.": "This lists the calls started through Pixel AI Orchestra. All use on this computer is shown in a section of its own, as counted by ClaWus. Dates follow the local time of the computer.",
   "Sağlayıcı sayacı yoksa yalnızca gönderilen ve alınan metinlerin boyutundan tahmin yapılır. Görseller, araçlar ve gizli sistem iletileri tahmine dahil değildir.": "Without a provider counter, estimates use the size of sent and received text. Images, tools and hidden system messages are excluded from estimates.",
   "Farklı limit pencereleri ayrı gösterilir. Çizgi, yeterli ölçüm olmadığı anlamına gelir.": "Quota windows are kept separate. A dash means there is not enough data.",
   "API tahmini, çağrı sırasında kayıtlı birim fiyatlara dayanır. Rezerv henüz doğrulanmamış çağrılar için tutulan paydır. CLI referans tutarı abonelikten ayrı bir ödeme anlamına gelmez.": "The API estimate uses the rates saved when the call started. Holds cover unconfirmed calls. A CLI reference price does not indicate an additional subscription charge.",
@@ -1637,4 +1637,7 @@ export default {
   "Molaya alalım mı? Yanıt verene kadar çalışmaya devam eder.": "Put it on break? It keeps working until you answer.",
   "Bu kota artık %5’in altında değil.": "This quota is no longer below 5%.",
   "Uyandır · {window}": "Wake · {window}",
+  "Bu bilgisayardaki tüm kullanım": "All use on this computer",
+  "Orchestra ile": "Through Orchestra",
+  "ClaWus bu toplamlara Orchestra çağrılarını da katar. Önbellekten okunan tokenlar dahildir.": "ClaWus includes the Orchestra calls in these totals. Tokens read from the cache are counted too.",
 }

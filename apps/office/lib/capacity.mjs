@@ -46,12 +46,43 @@ function moneyFor(w, name) {
     return
   return { currency, used, cap }
 }
+// Token totals per local day that ClaWus counts for the whole computer, office calls
+// included. Numbers only. They inform the analysis and never decide a routing.
+const HOSTS = ['claude', 'codex', 'google', 'cursor', 'mistral']
+const isDay = (id) => {
+  if (typeof id !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(id)) return false
+  const time = Date.parse(id + 'T00:00:00Z')
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === id
+}
+function tokenCounts(rows) {
+  const out = {}
+  for (const name of HOSTS) {
+    const three = rows && Object.hasOwn(rows, name) ? rows[name] : null
+    if (!Array.isArray(three) || three.length !== 3) continue
+    if (three.every((n) => Number.isSafeInteger(n) && n >= 0 && n < 1e13) && three.some(Boolean))
+      out[name] = [...three]
+  }
+  return out
+}
+function tokenDays(data) {
+  if (!data || !(Number(data.at) > 0) || !isDay(data.since)) return
+  if (!data.days || typeof data.days !== 'object' || Array.isArray(data.days)) return
+  const days = {}
+  const ids = Object.keys(data.days).filter((id) => isDay(id) && id >= data.since)
+  for (const id of ids.sort().slice(-400)) {
+    const counts = tokenCounts(data.days[id])
+    if (Object.keys(counts).length) days[id] = counts
+  }
+  return { at: Number(data.at), since: data.since, days, before: tokenCounts(data.before) }
+}
 export function normalizeSnapshot(data) {
   const out = { providers: {}, schema: 1, at: Number(data?.at) || 0 }
   if (data?.schema !== 1) return out
+  const tokens = tokenDays(data.tokens)
+  if (tokens) out.tokens = tokens
   // ClaWus measures the five host accounts only. Discard retired provider
   // entries in snapshots created before 2.1.4, never reassign their usage.
-  for (const name of ['claude', 'codex', 'google', 'cursor', 'mistral']) {
+  for (const name of HOSTS) {
     const row = data.providers?.[name]
     if (!row) continue
     const managed = name === 'cursor' && row.status === 'managed_login'

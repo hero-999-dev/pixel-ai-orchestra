@@ -22,6 +22,7 @@ import { titles, providers, periods } from '../lib/catalog.mjs'
 import { duration } from '../lib/console.mjs'
 import { RETRO_TEXT, RETRO_ROLE } from '../lib/retro.mjs'
 import { chartMeasure, chartSelection, chartOrder } from '../lib/trends.mjs'
+import { computerUse } from '../lib/computer-use.mjs'
 import { tones, paintTerminal, pixelStack } from 'pomo-stage'
 import { useOffice, Avatar, Empty, Tabs, Icon, Spinner, Dot, dateTime, shortTime } from './common.jsx'
 const formats = labels({
@@ -1175,6 +1176,51 @@ function Recent({ data }) {
   )
 }
 
+// Shown for a whole period only: ClaWus knows no projects, models or tasks.
+export function ComputerUse({ data, tokens }) {
+  const use = computerUse(tokens, data.range, data.groups.pool)
+  if (!use?.rows.length) return null
+  return (
+    <section className="computer-use">
+      <header>
+        <h3>{tx('Bu bilgisayardaki tüm kullanım')}</h3>
+        <span title={tx('Son güncelleme')}>
+          <Clock3 size={12} />
+          ClaWus · {dateTime(use.at)}
+        </span>
+      </header>
+      {use.rows.map((row) => {
+        const share = (100 * row.tokens) / use.total
+        const own = Math.min(100, (100 * row.office) / row.tokens)
+        const detail = [
+          tx('Girdi') + ' ' + nfmt(row.input),
+          tx('Önbellekten') + ' ' + nfmt(row.cache),
+          tx('Çıktı') + ' ' + nfmt(row.output),
+        ].join(' · ')
+        return (
+          <div key={row.pool} className="computer-row" title={detail}>
+            <b>{providers[row.pool].name}</b>
+            <div className="share-cell">
+              <div>
+                <b>{nfmt(row.tokens)}</b>
+                <small>{percent(share, 1)}</small>
+              </div>
+              <div className="pixeltrack">
+                <i style={{ width: share + '%' }}>
+                  <i style={{ width: own + '%' }} />
+                </i>
+              </div>
+            </div>
+            <small>
+              {tx('Orchestra ile')} <strong>{row.office ? nfmt(row.office) : '—'}</strong>
+            </small>
+          </div>
+        )
+      })}
+      <p>{tx('ClaWus bu toplamlara Orchestra çağrılarını da katar. Önbellekten okunan tokenlar dahildir.')}</p>
+    </section>
+  )
+}
 function Method() {
   return (
     <details className="method">
@@ -1185,7 +1231,7 @@ function Method() {
       </summary>
       <p>
         {tx(
-          'Burada yalnızca Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Tarihler bilgisayarın yerel saatine göredir.',
+          'Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Bilgisayarın tüm kullanımı ayrı bir bölümde, ClaWus sayımıyla gösterilir. Tarihler bilgisayarın yerel saatine göredir.',
         )}
       </p>
       <p>
@@ -1456,6 +1502,7 @@ export function Analytics() {
               </div>
             )}
           </section>
+          {mode === 'live' && !target && !filtered && <ComputerUse data={data} tokens={s.snapshot.tokens} />}
           {t.calls > 0 ? (
             <>
               <Performance data={data} />

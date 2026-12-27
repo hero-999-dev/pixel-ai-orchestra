@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.1
+# Pixel AI Orchestra 0.4.2
 
 [Fable ve Opus için Türkçe görev devri · 21 Aralık 2026](HANDOVER-FABLE-OPUS.md) · [Teslim kaydı ve ilk kararlar](docs/devir-PAO-21A.md)
 
@@ -59,7 +59,7 @@ The active database is `%APPDATA%\Pixel AI Orchestra\pixel-office\office.sqlite`
 
 The first live run requires the desired CLI login and a model available on the account. Vibe hosts both GLM and Mistral. Cursor model discovery and Cursor billing can have different session states. If a dashboard is unavailable, the UI leaves its window unmeasured. Disable unmeasured subscriptions through the strict workflow option if necessary. A catalogue probe confirms model discovery only.
 
-The shared usage feed is `%LOCALAPPDATA%\ClaWus\office-usage-v1.json`. Install ClaWus separately for tray updates. The packaged fallback reader verifies its four bundled modules and accepts a data-only settings path. Refreshing meters must not trigger a model response. Local speech is optional and uses Python 3.13, faster-whisper and a local small, base or tiny model. The installer does not include personal credentials or checkpoint weights.
+The shared usage feed is `%LOCALAPPDATA%\ClaWus\office-usage-v1.json`. Install ClaWus separately for tray updates. The packaged fallback reader verifies its four bundled modules and accepts a data-only settings path. ClaWus 2.15.0 and later also writes daily token totals (`tokens`) and counts the calls in this ledger, read-only ([PAO-68A](docs/karar-PAO-68A.md)). Never add the two totals. Refreshing meters must not trigger a model response. Local speech is optional and uses Python 3.13, faster-whisper and a local small, base or tiny model. The installer does not include personal credentials or checkpoint weights.
 
 ## Workflow choices
 

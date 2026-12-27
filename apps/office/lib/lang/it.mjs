@@ -663,7 +663,7 @@ export default {
   "Diğer modeller": "Altri modelli",
   "Diğer": "Altro",
   "Veriler nasıl hesaplanıyor?": "Come vengono calcolati i dati?",
-  "Burada yalnızca Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Tarihler bilgisayarın yerel saatine göredir.": "Qui compaiono solo le chiamate avviate da Pixel AI Orchestra. Le date seguono l'ora locale del computer.",
+  "Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Bilgisayarın tüm kullanımı ayrı bir bölümde, ClaWus sayımıyla gösterilir. Tarihler bilgisayarın yerel saatine göredir.": "Qui sono elencate le chiamate avviate con Pixel AI Orchestra. Tutto l’uso di questo computer appare in una sezione a parte, contato da ClaWus. Le date seguono l’ora locale del computer.",
   "Sağlayıcı sayacı yoksa yalnızca gönderilen ve alınan metinlerin boyutundan tahmin yapılır. Görseller, araçlar ve gizli sistem iletileri tahmine dahil değildir.": "Se manca il contatore del provider, la stima si basa solo sulla dimensione dei testi inviati e ricevuti. Immagini, strumenti e messaggi di sistema nascosti non sono inclusi nella stima.",
   "Farklı limit pencereleri ayrı gösterilir. Çizgi, yeterli ölçüm olmadığı anlamına gelir.": "Le diverse finestre di limite sono mostrate separatamente. Un trattino significa che non ci sono abbastanza misurazioni.",
   "API tahmini, çağrı sırasında kayıtlı birim fiyatlara dayanır. Rezerv henüz doğrulanmamış çağrılar için tutulan paydır. CLI referans tutarı abonelikten ayrı bir ödeme anlamına gelmez.": "La stima API si basa sulle tariffe salvate al momento della chiamata. La riserva è l'importo accantonato per le chiamate non ancora confermate. Il costo di riferimento della CLI non indica un pagamento separato dall'abbonamento.",
@@ -1636,6 +1636,9 @@ export default {
   "Molaya alalım mı? Yanıt verene kadar çalışmaya devam eder.": "Mettere in pausa? Continua a lavorare finché non rispondi.",
   "Bu kota artık %5’in altında değil.": "Questa quota non è più sotto il 5%.",
   "Uyandır · {window}": "Risveglia · {window}",
+  "Bu bilgisayardaki tüm kullanım": "Tutto l’uso su questo computer",
+  "Orchestra ile": "Con Orchestra",
+  "ClaWus bu toplamlara Orchestra çağrılarını da katar. Önbellekten okunan tokenlar dahildir.": "ClaWus include in questi totali anche le chiamate di Orchestra. Sono compresi i token letti dalla cache.",
 }
 
 // Words that follow a number, by plural form.

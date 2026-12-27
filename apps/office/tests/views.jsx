@@ -14,7 +14,7 @@ import { MessageBox } from '../renderer/console.jsx'
 import { Chat } from '../renderer/chat.jsx'
 import { Top, Rail, Floor } from '../renderer/floor.jsx'
 import { Person, Rules, SettingsView, QuotaRows } from '../renderer/team.jsx'
-import { Breakdown, MeterChart, NestedUsage, RunUsage, Performance as Efficiency } from '../renderer/analytics.jsx'
+import { Breakdown, ComputerUse, MeterChart, NestedUsage, RunUsage, Performance as Efficiency } from '../renderer/analytics.jsx'
 import { chartSelection } from '../lib/trends.mjs'
 import { setLanguage } from '../lib/i18n.mjs'
 const noop = () => {}
@@ -88,6 +88,7 @@ export function draw(which, s, args = {}) {
     breakdown: () => (
       <Breakdown data={data} split={data.split} setSplit={noop} colors={colors} filter={{}} change={noop} />
     ),
+    computer: () => <ComputerUse data={data} tokens={args.tokens} />,
     nested: () => <NestedUsage row={args.row} kind={args.kind} focus={noop} />,
     runUsage: () => <RunUsage compact={!!args.compact} />,
   }
