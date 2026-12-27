@@ -33,8 +33,8 @@
 .worktabs .sleep b {
   color: var(--lav);
 }
-.work-icon.decision,
-.worktabs .decision b {
+.work-icon.awaits,
+.worktabs .awaits b {
   color: var(--gold);
 }
 .work-icon.paused {

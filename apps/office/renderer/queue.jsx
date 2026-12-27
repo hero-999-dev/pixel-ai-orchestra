@@ -6,6 +6,8 @@ import { useOffice, Avatar, Empty, Status, states, dateTime, Spinner, left } fro
 import { roundText } from './discussion.jsx'
 import './queue.css'
 const categories = ['all', 'active', 'queued', 'sleep', 'decision', 'paused']
+// `.decision` is the frame of a decision card; a small icon with that class got the frame too.
+const tone = (bucket) => (bucket === 'decision' ? 'awaits' : bucket)
 function buckets() {
   return {
     all: tx('Tümü'),
@@ -32,7 +34,7 @@ export function ProjectWork({ id, active }) {
     )
     .join('\n')
   return (
-    <span className={'work-icon ' + first.bucket} title={label} aria-label={label}>
+    <span className={'work-icon ' + tone(first.bucket)} title={label} aria-label={label}>
       {first.testing ? (
         <FlaskConical size={13} />
       ) : first.bucket === 'active' ? (
@@ -151,7 +153,7 @@ export function OfficeQueue() {
           const count = key === 'all' ? scoped.length : scoped.filter((r) => r.bucket === key).length
           if (!count && key !== 'all' && bucket !== key) return null
           return (
-            <button key={key} aria-pressed={key === bucket} onClick={() => filter(key)} className={key}>
+            <button key={key} aria-pressed={key === bucket} onClick={() => filter(key)} className={tone(key)}>
               {label[key]}
               <b>{count}</b>
             </button>

@@ -1418,6 +1418,11 @@ html:not(:lang(tr)) .miniinfo button {
   border-top: 1px solid var(--linen);
   padding-block: 7px;
 }
+.effnote {
+  display: block;
+  padding-bottom: 9px;
+  color: var(--dim);
+}
 .effgroup strong {
   color: var(--lav);
 }
