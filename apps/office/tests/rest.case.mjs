@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { test } from 'node:test'
 import { agent, finish, fixture, office, opts, snap, windowOf } from './helpers.mjs'
 import { rules } from '../lib/catalog.mjs'
@@ -224,4 +225,8 @@ test('PAO-71A: the strict reading rule never hides the end of a known rest', (t)
   assert.equal(both.until, now + 50 * HOUR)
   // Without a rest the strict rule still waits for a reading.
   assert.match(until([at(20, 1.5, 2)]).reason, /Güncel ölçüm bekleniyor/)
+})
+test('a run from the source never shares the Windows app ID of the installed program', () => {
+  const main = fs.readFileSync(new URL('../main.cjs', import.meta.url), 'utf8')
+  assert.match(main, /setAppUserModelId\('local\.orchestra\.test\.pixeloffice' \+ \(app\.isPackaged \? '' : '\.dev'\)\)/)
 })

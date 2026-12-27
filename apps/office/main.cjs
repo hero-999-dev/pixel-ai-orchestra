@@ -55,7 +55,9 @@ protocol.registerSchemesAsPrivileged([
   },
 ])
 app.setName('Pixel AI Orchestra')
-app.setAppUserModelId('local.orchestra.test.pixeloffice')
+// Electron leaves an "Electron" Start menu shortcut for the ID of an unpackaged run, and
+// Windows then shows that name and icon for every window with the same ID.
+app.setAppUserModelId('local.orchestra.test.pixeloffice' + (app.isPackaged ? '' : '.dev'))
 const profile = isolated
   ? fs.mkdtempSync(path.join(app.getPath('temp'), 'pomo-self-'))
   : path.join(appFolder, 'profile')
