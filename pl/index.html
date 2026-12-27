@@ -141,8 +141,17 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Jeden model</td><td>Wybrany model odpowiada bezpośrednio.</td><td>Pytanie, krótkie zadanie</td></tr>
 <tr><td>Utwórz + sprawdź</td><td>Jeden model wykonuje, inny sprawdza. Bez planu i głosowania.</td><td>Jasno określone zadanie z kodem</td></tr>
 <tr><td>Zespół</td><td>Plan, części, recenzja, głosowanie, połączenie i audyt.</td><td>Duże zadanie wymagające różnych opinii</td></tr>
+<tr><td>Dyskusja</td><td>Co najmniej dwa różne modele omawiają temat, a kierownik pisze jeden plan. Żaden plik się nie zmienia.</td><td>Gdy przed pracą trzeba podjąć decyzję</td></tr>
 </tbody></table></div>
 <p>W trybie „Na żywo” przed wysłaniem <strong>Zobacz przydział</strong> pokazuje, co zrobi każdy model, i szacunek limitów. Ten podgląd nie wywołuje modeli.</p>
+<h3>Jak przebiega dyskusja</h3>
+<ul>
+<li>W pierwszej rundzie każdy model pisze swoją opinię, nie widząc opinii pozostałych.</li>
+<li>W kolejnych rundach czyta pozostałe opinie bez podpisów i pisze, czy się zgadza, zgadza częściowo, czy jest przeciw. Wybierasz łącznie 2 lub 3 rundy; przy 3 rundach trzecia jest pomijana, jeśli w drugiej wszyscy zgodzą się bez zastrzeżeń.</li>
+<li>Kierownik zbiera w jednym planie decyzje, kroki, ryzyka, nierozstrzygnięte spory i pytania do Ciebie.</li>
+<li>Jeśli plan Ci odpowiada, kliknij <strong>Zacznij pracę z tym planem</strong>. Bez tego praca się nie zacznie.</li>
+</ul>
+<p>Pełna dyskusja to modele × rundy + 1 wywołań: 9 przy 4 modelach i 2 rundach. Jeśli to więcej niż limit wywołań zadania, aplikacja najpierw poprosi o Twoją zgodę.</p>
 <h3>Opcjonalna decyzja kierownika</h3>
 <p>Jeśli włączysz tę opcję w trybie „Inteligentny”, w zadaniach na żywo, których układ nie jest z góry jasny, kierownik najpierw czyta polecenie i decyduje, czy zadanie jest lekkie, czy ryzykowne, i kto je napisze. Dodaje to jedno krótkie wywołanie, a opcja jest domyślnie wyłączona.</p>
 </section>
@@ -178,6 +187,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Do zadania można dołączyć 12 plików tekstowych (łącznie 30 KB) i 4 obrazy (każdy do 4 MB).</li>
 <li>Możesz też dyktować przez mikrofon. Mowę zamienia na tekst lokalny Whisper.</li>
 </ul>
+<h3>Ultracode dla Claude</h3>
+<p>Ultracode, własny poziom Claude Code, jest na końcu listy poziomów myślenia. Claude dzieli pracę między własnych podagentów i zbiera wynik. Poziom pojawia się tylko wtedy, gdy obsługuje go zainstalowana wersja Claude Code. Wymaga Pełnego dostępu i zadania, które zmienia pliki; jeśli czegoś z tego brakuje, zadanie działa na poziomie XHigh. Może szybko zużyć limit subskrypcji.</p>
 </section>
 
 <section id="ofis"><h2>Ekran biura</h2>
@@ -250,6 +261,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="analiz"><h2>Analiza</h2>
 <p>Pokazuje, ile który projekt zużył na którym koncie, według miesiąca, modelu, subskrypcji i etapu. Wartości zmierzone, oszacowane i niemierzalne są podawane osobno. Tabelę możesz zapisać jako CSV, HTML lub PDF; treść wiadomości nie jest eksportowana.</p>
 <figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Analiza zużycia: tokeny razem, liczba wywołań, wykres dzienny i tabela według modeli"><figcaption>Ekran analizy z danymi z próby. Liczby są przykładowe.</figcaption></figure>
+<h3>Całe użycie na tym komputerze</h3>
+<p>Ta sekcja pokazuje, osobno dla każdej subskrypcji, tokeny zliczone przez ClaWus na całym komputerze. Udział Orchestry jest podany obok i nie jest do nich dodawany. Potrzebny jest ClaWus 2.15.0 lub nowszy; liczby odświeżają się najwyżej co 10 minut.</p>
 <p>Gdy w projekcie zbierze się dość wyników, na wybór modelu wpływa też wcześniejsza skuteczność. Potrzebne są do tego co najmniej trzy nadające się do oceny wywołania na żywo w tych samych warunkach.</p>
 </section>
 
@@ -276,7 +289,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Rozliczenia</td><td>Zapis tokenów i kwoty każdej próby. Zostaje nawet po usunięciu zadania.</td></tr>
 <tr><td>Pamięć i uczenie</td><td>Notatki projektu i wyniki z ostatnich 30 dni.</td></tr>
 </tbody></table></div>
-<p>Jeśli aplikacja zostanie zamknięta, po ponownym otwarciu niedokończone zadania są wstrzymane, a ukończone kroki zachowane. Interfejs jest dostępny w ośmiu językach: angielskim, tureckim, polskim, niemieckim, francuskim, włoskim, hiszpańskim i portugalskim. Modele też odpowiadają w wybranym języku. W wersji z 25 grudnia 2026 zaliczone są wszystkie testy automatyczne (1 049).</p>
+<p>Jeśli aplikacja zostanie zamknięta, po ponownym otwarciu niedokończone zadania są wstrzymane, a ukończone kroki zachowane. Interfejs jest dostępny w ośmiu językach: angielskim, tureckim, polskim, niemieckim, francuskim, włoskim, hiszpańskim i portugalskim. Modele też odpowiadają w wybranym języku. W wersji 0.4.2 zaliczone są wszystkie testy automatyczne (1 145).</p>
 </section>
 
 <section id="olcum"><h2>Co zmierzyliśmy</h2>
@@ -304,6 +317,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>20 grudnia 2026</td><td>0.4.0: płótno zastąpiło pikselowe biuro.</td></tr>
 <tr><td>24 grudnia 2026</td><td>Filtr poufnych danych objął więcej formatów kluczy. Czas kroku zapisu z pełnym dostępem wydłużono do 30 minut.</td></tr>
 <tr><td>25 grudnia 2026</td><td>Przekazywanie niedokończonej pracy, cofanie całego zadania, wstrzymanie rezultatu po niezaliczonym teście, powiadomienia Windows, drugi audyt po poprawce, instrukcje dla trwającego zadania i interfejs w ośmiu językach.</td></tr>
+<tr><td>27 grudnia 2026</td><td>0.4.2: tryb „Dyskusja”, Ultracode dla Claude i użycie na całym komputerze.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -315,6 +329,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Krok zapisu z pełnym dostępem jest przerywany po 30 minutach, a krok planu po 15. W trybie „Inteligentny” audyt zwykłego zadania jest przerywany po 6 minutach, a ryzykownego po 15.</li>
 <li>Przerwane wywołanie mogło mimo to obciążyć limit u dostawcy.</li>
 <li>Automatycznego przekazania przy prawdziwym wyczerpaniu limitu modelu nie sprawdzono jeszcze na żywo; przetestowano je na modelach zastępczych.</li>
+<li>Trybu „Dyskusja” nie sprawdzono jeszcze od początku do końca na prawdziwych modelach, a Ultracode – w zadaniu z Pełnym dostępem.</li>
 </ul>
 </section>
 
@@ -326,7 +341,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 
 
 </main></div>
-<footer>Pixel AI Orchestra · 25 grudnia 2026 · Nazwy modeli i marek należą do ich właścicieli.</footer>
+<footer>Pixel AI Orchestra · 27 grudnia 2026 · Nazwy modeli i marek należą do ich właścicieli.</footer>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},C=[['Podział pracy','#81f1c8'],['Praca','#6fb7f2'],['Recenzja i odpowiedź','#b9a3f5'],['Głosowanie','#f2bd6a'],['Rezultat','#f08a9c'],['Kontrola jakości','#d7dae8']];

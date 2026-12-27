@@ -141,8 +141,17 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Ein Modell</td><td>Das gewählte Modell antwortet direkt.</td><td>Fragen, kurze Aufgaben</td></tr>
 <tr><td>Erstellen + prüfen</td><td>Ein Modell erledigt die Aufgabe, ein anderes prüft. Plan und Abstimmung gibt es nicht.</td><td>Klar umrissene Programmieraufgaben</td></tr>
 <tr><td>Team</td><td>Plan, Teilaufgaben, Kritik, Abstimmung, Zusammenführung und Prüfung.</td><td>Große Aufgaben, die verschiedene Sichtweisen brauchen</td></tr>
+<tr><td>Diskutieren</td><td>Mindestens zwei verschiedene Modelle diskutieren das Thema, der Manager schreibt daraus einen einzigen Plan. Keine Datei wird geändert.</td><td>Wenn vor der Arbeit eine Entscheidung nötig ist</td></tr>
 </tbody></table></div>
 <p>Im Live-Modus zeigt <strong>Verteilung ansehen</strong> vor dem Senden, welches Modell was übernimmt und wie viel Kontingent das voraussichtlich kostet. Diese Vorschau ruft kein Modell auf.</p>
+<h3>So läuft eine Diskussion ab</h3>
+<ul>
+<li>In der ersten Runde schreibt jedes Modell seine Meinung, ohne die der anderen zu sehen.</li>
+<li>In den weiteren Runden liest es die anderen Meinungen ohne Namen und sagt, ob es zustimmt, teilweise zustimmt oder widerspricht. Du wählst insgesamt 2 oder 3 Runden; bei 3 Runden entfällt die dritte, wenn sich in der zweiten alle ohne Einwand einig sind.</li>
+<li>Der Manager fasst Entscheidungen, Schritte, Risiken, offene Streitpunkte und Fragen an dich in einem Plan zusammen.</li>
+<li>Gefällt er dir, klickst du auf <strong>Mit diesem Plan loslegen</strong>. Vorher beginnt keine Arbeit.</li>
+</ul>
+<p>Eine Diskussion über alle Runden braucht Modelle × Runden + 1 Aufrufe: 9 bei 4 Modellen und 2 Runden. Liegt das über dem Aufruflimit der Aufgabe, fragt die App dich vorher.</p>
 <h3>Entscheidung des Managers auf Wunsch</h3>
 <p>Schaltest du das im Smart-Modus ein, liest der Manager bei Live-Aufgaben, deren Arbeitsweise nicht von vornherein feststeht, zuerst die Anfrage und entscheidet, ob sie leicht oder riskant ist und wer schreibt. Das kostet einen kurzen Aufruf zusätzlich und ist anfangs aus.</p>
 </section>
@@ -178,6 +187,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>An eine Aufgabe kannst du 12 Textdateien (zusammen 30 KB) und 4 Bilder (je 4 MB) anhängen.</li>
 <li>Du kannst auch diktieren. Das lokale Whisper wandelt die Sprache in Text um.</li>
 </ul>
+<h3>Ultracode für Claude</h3>
+<p>Ultracode, eine Stufe von Claude Code selbst, steht am Ende der Denkstufen-Liste. Claude verteilt die Arbeit auf eigene Unteragenten und führt das Ergebnis zusammen. Die Stufe erscheint nur, wenn die installierte Version von Claude Code sie unterstützt. Sie braucht Vollzugriff und eine Aufgabe, die Dateien ändert; fehlt eines davon, läuft die Aufgabe mit XHigh. Sie kann das Kontingent deines Abos schnell aufbrauchen.</p>
 </section>
 
 <section id="ofis"><h2>Die Büroansicht</h2>
@@ -250,6 +261,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="analiz"><h2>Analyse</h2>
 <p>Zeigt nach Monat, Modell, Abo und Phase, welches Projekt über welches Konto was verbraucht hat. Gemessene, geschätzte und nicht messbare Werte stehen getrennt. Die Tabelle bekommst du als CSV, HTML oder PDF; Nachrichtentexte werden nicht exportiert.</p>
 <figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Nutzungsanalyse: Tokens insgesamt, Zahl der Aufrufe, Tagesdiagramm und Tabelle nach Modell"><figcaption>Die Analyse mit Probedaten. Die Zahlen hier sind Beispiele.</figcaption></figure>
+<h3>Gesamte Nutzung auf diesem Computer</h3>
+<p>Dieser Bereich zeigt je Abo die Tokens, die ClaWus auf dem ganzen Computer gezählt hat. Der Anteil von Orchestra steht getrennt daneben; beide werden nicht addiert. Nötig ist ClaWus 2.15.0 oder neuer; die Zahlen werden höchstens alle 10 Minuten aktualisiert.</p>
 <p>Gibt es im Projekt genug Ergebnisse, beeinflussen auch frühere Erfolge die Modellauswahl. Dafür braucht es mindestens drei auswertbare Live-Aufrufe unter gleichen Bedingungen.</p>
 </section>
 
@@ -276,7 +289,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Buchführung</td><td>Tokens und Betrag jedes Versuchs. Bleibt auch erhalten, wenn die Aufgabe gelöscht wird.</td></tr>
 <tr><td>Gedächtnis und Lernen</td><td>Projektnotizen und die Ergebnisse der letzten 30 Tage.</td></tr>
 </tbody></table></div>
-<p>Wird die App geschlossen, sind unterbrochene Aufgaben beim nächsten Start angehalten, und abgeschlossene Schritte bleiben erhalten. Die Oberfläche gibt es in acht Sprachen: Englisch, Türkisch, Polnisch, Deutsch, Französisch, Italienisch, Spanisch und Portugiesisch. Auch die Modelle antworten in der gewählten Sprache. In der Version vom 25. Dezember 2026 laufen alle automatischen Tests erfolgreich durch (1.049).</p>
+<p>Wird die App geschlossen, sind unterbrochene Aufgaben beim nächsten Start angehalten, und abgeschlossene Schritte bleiben erhalten. Die Oberfläche gibt es in acht Sprachen: Englisch, Türkisch, Polnisch, Deutsch, Französisch, Italienisch, Spanisch und Portugiesisch. Auch die Modelle antworten in der gewählten Sprache. In Version 0.4.2 laufen alle automatischen Tests erfolgreich durch (1.145).</p>
 </section>
 
 <section id="olcum"><h2>Was wir gemessen haben</h2>
@@ -304,6 +317,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>20. Dezember 2026</td><td>0.4.0: Das Pixelbüro ersetzt die Arbeitsfläche.</td></tr>
 <tr><td>24. Dezember 2026</td><td>Der Filter für geheime Angaben erkennt mehr Schlüsselformate. Ein Schreibschritt mit Vollzugriff darf jetzt 30 Minuten dauern.</td></tr>
 <tr><td>25. Dezember 2026</td><td>Übergabe halb fertiger Aufgaben, Zurücknehmen einer ganzen Aufgabe, nicht bestandene Tests halten die Abgabe auf, Windows-Benachrichtigungen, zweite Prüfung nach einer Korrektur, Anweisungen für laufende Aufgaben und eine Oberfläche in acht Sprachen.</td></tr>
+<tr><td>27. Dezember 2026</td><td>0.4.2: der Modus Diskutieren, Ultracode für Claude und die Nutzung auf dem ganzen Computer.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -315,6 +329,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Ein Schreibschritt mit Vollzugriff wird nach 30 Minuten abgebrochen, ein Planschritt nach 15. Im Smart-Modus endet die Prüfung einer gewöhnlichen Aufgabe nach 6 Minuten, die einer riskanten nach 15.</li>
 <li>Auch ein abgebrochener Aufruf kann beim Anbieter Kontingent verbraucht haben.</li>
 <li>Die automatische Übergabe bei einem wirklich aufgebrauchten Kontingent wurde noch nicht live erprobt; getestet wurde sie mit simulierten Modellen.</li>
+<li>Der Modus Diskutieren wurde noch nicht komplett mit echten Modellen erprobt, Ultracode noch nicht bei einer Aufgabe mit Vollzugriff.</li>
 </ul>
 </section>
 
@@ -326,7 +341,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 
 
 </main></div>
-<footer>Pixel AI Orchestra · 25. Dezember 2026 · Modell- und Markennamen gehören ihren jeweiligen Inhabern.</footer>
+<footer>Pixel AI Orchestra · 27. Dezember 2026 · Modell- und Markennamen gehören ihren jeweiligen Inhabern.</footer>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},C=[['Aufteilung','#81f1c8'],['Arbeit','#6fb7f2'],['Kritik und Antwort','#b9a3f5'],['Abstimmung','#f2bd6a'],['Abgabe','#f08a9c'],['Qualitätsprüfung','#d7dae8']];

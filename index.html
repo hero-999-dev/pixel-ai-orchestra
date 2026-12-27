@@ -142,8 +142,17 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Single model</td><td>The model you choose answers directly.</td><td>A question, a short job</td></tr>
 <tr><td>Create + check</td><td>One does it, another model checks it. There is no plan and no voting.</td><td>A coding job with clear limits</td></tr>
 <tr><td>Team</td><td>Plan, branches, critique, voting, merging and checking.</td><td>A big job that needs different views</td></tr>
+<tr><td>Discuss</td><td>At least two different models discuss the topic and the manager writes a single plan. No files change.</td><td>When you need a decision before the work starts</td></tr>
 </tbody></table></div>
 <p>In live mode, before you send, <strong>Preview allocation</strong> shows which model will do what, with a quota estimate. This preview does not call any model.</p>
+<h3>How a discussion works</h3>
+<ul>
+<li>In the first round each model writes its view without seeing what the others said.</li>
+<li>In later rounds it reads the other views without names and says whether it agrees, partly agrees or disagrees. You choose 2 or 3 rounds in total; with 3 rounds, the third is skipped if everyone fully agrees in the second.</li>
+<li>The manager puts the decisions, steps, risks, remaining disagreements and questions for you into one plan.</li>
+<li>If you like it, press <strong>Start work with this plan</strong>. No work starts until you do.</li>
+</ul>
+<p>A discussion that runs its full length makes models × rounds + 1 calls: 9 for 4 models and 2 rounds. If that is above the task's call ceiling, the app asks for your approval first.</p>
 <h3>Optional manager decision</h3>
 <p>If you turn it on in Auto mode, then for live jobs whose setup is not clear from the start the manager first reads the request and decides whether the job is light or risky and who will write it. It adds one short call and is off by default.</p>
 </section>
@@ -179,6 +188,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>You can attach 12 text files (30 KB in total) and 4 images (4 MB each) to a job.</li>
 <li>You can also dictate with the microphone. A local Whisper turns your speech into text.</li>
 </ul>
+<h3>Ultracode for Claude</h3>
+<p>Claude Code's own Ultracode level is the last item in the thinking level list. Claude splits the work among its own sub-agents and gathers the result. It appears only if the installed Claude Code version supports it. It needs full access and a job that changes files; if either is missing, the job runs at XHigh. It can use up your subscription's allowance quickly.</p>
 </section>
 
 <section id="ofis"><h2>The office screen</h2>
@@ -251,6 +262,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="analiz"><h2>Analytics</h2>
 <p>Shows which project used what from which account, by month, model, subscription and stage. Measured, estimated and unmeasurable values are listed separately. You can export the table as CSV, HTML or PDF; message texts are not exported.</p>
 <figure><img src="img/analiz.webp" width="864" height="902" loading="lazy" alt="Usage analytics: total tokens, number of calls, a daily chart and a table by model"><figcaption>The analytics screen with rehearsal data. The numbers here are examples.</figcaption></figure>
+<h3>All use on this computer</h3>
+<p>This section shows the tokens ClaWus counted across the whole computer, subscription by subscription. Orchestra's own share is listed separately beside it, and the two are never added together. It needs ClaWus 2.15.0 or later; the numbers refresh at most every 10 minutes.</p>
 <p>Once a project has enough results, past success also affects which model is chosen. This needs at least three live calls that can be judged under the same conditions.</p>
 </section>
 
@@ -277,7 +290,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Accounting</td><td>The token and cost record of every attempt. It stays even if the job is deleted.</td></tr>
 <tr><td>Memory and learning</td><td>Project notes and the results of the last 30 days.</td></tr>
 </tbody></table></div>
-<p>If the app closes, half-finished jobs come back paused the next time it opens, and finished steps are kept. The interface is in eight languages: English, Turkish, Polish, German, French, Italian, Spanish and Portuguese. The models also answer in the language you choose. In the 25 December 2026 version, all 1,049 automated tests pass.</p>
+<p>If the app closes, half-finished jobs come back paused the next time it opens, and finished steps are kept. The interface is in eight languages: English, Turkish, Polish, German, French, Italian, Spanish and Portuguese. The models also answer in the language you choose. In version 0.4.2, all 1,145 automated tests pass.</p>
 </section>
 
 <section id="olcum"><h2>What we measured</h2>
@@ -305,6 +318,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>20 December 2026</td><td>0.4.0: the pixel office replaced the canvas.</td></tr>
 <tr><td>24 December 2026</td><td>The secret filter covered more key formats. The time for a writing step with full access went up to 30 minutes.</td></tr>
 <tr><td>25 December 2026</td><td>Handing over half-finished jobs, undoing a whole job, a failed test holding the delivery, Windows notifications, a second check after a fix, instructions to a running job and an interface in eight languages.</td></tr>
+<tr><td>27 December 2026</td><td>0.4.2: Discuss mode, Ultracode for Claude and usage across the whole computer.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -316,6 +330,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>A writing step with full access is cut off after 30 minutes, a planning step after 15. In Auto mode the check of an ordinary job is cut off after 6 minutes, that of a risky job after 15.</li>
 <li>A call that was cut off may still have counted against the provider's quota.</li>
 <li>Automatic handoff at a model's real quota limit has not been tried live yet; it was tested with fake models.</li>
+<li>Discuss mode has not yet been run from start to finish with real models, nor Ultracode on a job with full access.</li>
 </ul>
 </section>
 
@@ -327,7 +342,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 
 
 </main></div>
-<footer>Pixel AI Orchestra · 25 December 2026 · Model and brand names belong to their owners.</footer>
+<footer>Pixel AI Orchestra · 27 December 2026 · Model and brand names belong to their owners.</footer>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},C=[['Splitting the work','#81f1c8'],['Work','#6fb7f2'],['Critique and reply','#b9a3f5'],['Voting','#f2bd6a'],['Delivery','#f08a9c'],['Quality check','#d7dae8']];

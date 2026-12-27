@@ -141,8 +141,17 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Um só modelo</td><td>O modelo que você escolheu responde diretamente.</td><td>Pergunta, trabalho curto</td></tr>
 <tr><td>Produzir + auditar</td><td>Um faz, outro modelo audita. Não há plano nem votação.</td><td>Trabalho de código bem delimitado</td></tr>
 <tr><td>Equipe</td><td>Plano, frentes, crítica, votação, combinação dos resultados e auditoria.</td><td>Trabalho grande que pede opiniões diferentes</td></tr>
+<tr><td>Discutir</td><td>Pelo menos dois modelos diferentes discutem o tema e o gerente escreve um único plano. Nenhum arquivo é alterado.</td><td>Se é preciso decidir antes de começar</td></tr>
 </tbody></table></div>
 <p>No modo Ao vivo, antes de enviar, <strong>Ver distribuição</strong> mostra qual modelo fará o quê e a estimativa de cota. Essa prévia não chama nenhum modelo.</p>
+<h3>Como funciona uma discussão</h3>
+<ul>
+<li>Na primeira rodada, cada modelo escreve sua opinião sem ver a dos outros.</li>
+<li>Nas rodadas seguintes, lê as outras opiniões sem nomes e diz se concorda, concorda em parte ou discorda. Você escolhe 2 ou 3 rodadas no total; com 3 rodadas, a terceira é dispensada se todos concordarem sem objeções na segunda.</li>
+<li>O gerente reúne em um só plano as decisões, as etapas, os riscos, as divergências restantes e as perguntas para você.</li>
+<li>Se gostar, clique em <strong>Começar com este plano</strong>. O trabalho só começa depois disso.</li>
+</ul>
+<p>Uma discussão completa faz modelos × rodadas + 1 chamadas: 9 com 4 modelos e 2 rodadas. Se isso passar do limite de chamadas da tarefa, o aplicativo pede sua aprovação antes.</p>
 <h3>Decisão opcional do gerente</h3>
 <p>Se você ativar essa opção no modo Inteligente, nas tarefas ao vivo cujo formato não está claro desde o início o gerente primeiro lê o pedido e decide se o trabalho é leve ou arriscado e quem vai escrever. Isso acrescenta uma chamada curta e vem desativado.</p>
 </section>
@@ -178,6 +187,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Cada tarefa aceita 12 arquivos de texto (30 KB no total) e 4 imagens (4 MB cada).</li>
 <li>Você também pode ditar pelo microfone. O Whisper local transcreve o áudio.</li>
 </ul>
+<h3>Ultracode para o Claude</h3>
+<p>O Ultracode, um nível próprio do Claude Code, é o último item da lista de níveis de raciocínio. O Claude divide o trabalho entre seus próprios subagentes e reúne o resultado. Só aparece se a versão instalada do Claude Code for compatível. Exige Acesso total e uma tarefa que altere arquivos; se faltar um dos dois, a tarefa roda em XHigh. Pode consumir rapidamente a cota da sua assinatura.</p>
 </section>
 
 <section id="ofis"><h2>A tela do escritório</h2>
@@ -250,6 +261,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="analiz"><h2>Análise</h2>
 <p>Mostra quanto cada projeto consumiu em cada conta, por mês, modelo, assinatura e fase. Os valores medidos, os estimados e os que não puderam ser medidos aparecem separados. Você pode exportar a tabela em CSV, HTML ou PDF; os textos das mensagens não são exportados.</p>
 <figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Análise de uso: total de tokens, número de chamadas, gráfico diário e tabela por modelo"><figcaption>A tela de análise com dados do ensaio. Os números são exemplos.</figcaption></figure>
+<h3>Todo o uso neste computador</h3>
+<p>Esta seção mostra, por assinatura, os tokens que o ClaWus contou no computador inteiro. A parte do Orchestra aparece ao lado, separada, e as duas não são somadas. É preciso ter o ClaWus 2.15.0 ou posterior; os números são atualizados no máximo a cada 10 minutos.</p>
 <p>Quando o projeto acumula resultados suficientes, o desempenho anterior também influencia a escolha do modelo. Para isso, são necessárias pelo menos três chamadas ao vivo avaliáveis nas mesmas condições.</p>
 </section>
 
@@ -276,7 +289,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Contabilidade</td><td>Registro de tokens e custo de cada tentativa. Permanece mesmo que a tarefa seja excluída.</td></tr>
 <tr><td>Memória e aprendizado</td><td>Notas do projeto e resultados dos últimos 30 dias.</td></tr>
 </tbody></table></div>
-<p>Se o aplicativo for fechado, as tarefas inacabadas voltam em pausa na próxima abertura e as etapas concluídas são preservadas. A interface está em oito idiomas: inglês, turco, polonês, alemão, francês, italiano, espanhol e português. Os modelos também respondem no idioma escolhido. Na versão de 25 de dezembro de 2026, todos os 1.049 testes automatizados passam.</p>
+<p>Se o aplicativo for fechado, as tarefas inacabadas voltam em pausa na próxima abertura e as etapas concluídas são preservadas. A interface está em oito idiomas: inglês, turco, polonês, alemão, francês, italiano, espanhol e português. Os modelos também respondem no idioma escolhido. Na versão 0.4.2, todos os 1.145 testes automatizados passam.</p>
 </section>
 
 <section id="olcum"><h2>O que medimos</h2>
@@ -304,6 +317,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>20 de dezembro de 2026</td><td>0.4.0: o escritório de pixels substituiu a tela de desenho.</td></tr>
 <tr><td>24 de dezembro de 2026</td><td>O filtro de informações secretas passou a cobrir mais formatos de chaves. O tempo da etapa de escrita com acesso total subiu para 30 minutos.</td></tr>
 <tr><td>25 de dezembro de 2026</td><td>Repasse de trabalho inacabado, desfazer uma tarefa inteira, entrega retida quando o teste falha, notificação do Windows, segunda auditoria após a correção, instruções para tarefas em andamento e interface em oito idiomas.</td></tr>
+<tr><td>27 de dezembro de 2026</td><td>0.4.2: modo Discutir, Ultracode para o Claude e o uso no computador inteiro.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -315,6 +329,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>A etapa de escrita com acesso total é cortada aos 30 minutos e a de plano, aos 15. No modo Inteligente, a auditoria de um trabalho comum é cortada aos 6 minutos e a de um trabalho arriscado, aos 15.</li>
 <li>Mesmo cortada, uma chamada pode ter sido descontada da cota do provedor.</li>
 <li>O repasse automático quando a cota de um modelo acaba de verdade ainda não foi testado ao vivo; foi testado com modelos simulados.</li>
+<li>O modo Discutir ainda não foi testado do início ao fim com modelos reais, nem o Ultracode em uma tarefa com Acesso total.</li>
 </ul>
 </section>
 
@@ -326,7 +341,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 
 
 </main></div>
-<footer>Pixel AI Orchestra · 25 de dezembro de 2026 · Os nomes de modelos e marcas pertencem aos respectivos proprietários.</footer>
+<footer>Pixel AI Orchestra · 27 de dezembro de 2026 · Os nomes de modelos e marcas pertencem aos respectivos proprietários.</footer>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},C=[['Divisão do trabalho','#81f1c8'],['Execução','#6fb7f2'],['Crítica e resposta','#b9a3f5'],['Votação','#f2bd6a'],['Entrega','#f08a9c'],['Controle de qualidade','#d7dae8']];

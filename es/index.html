@@ -141,8 +141,17 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Un solo modelo</td><td>El modelo que elijas responde directamente.</td><td>Preguntas, trabajos cortos</td></tr>
 <tr><td>Crear + auditar</td><td>Uno lo hace y otro modelo lo audita. No hay plan ni votación.</td><td>Trabajos de código bien delimitados</td></tr>
 <tr><td>Equipo</td><td>Plan, partes, crítica, votación, unión de resultados y auditoría.</td><td>Trabajos grandes que necesitan distintos puntos de vista</td></tr>
+<tr><td>Debatir</td><td>Al menos dos modelos distintos debaten el tema y el líder escribe un único plan. No cambia ningún archivo.</td><td>Si hace falta decidir antes de empezar</td></tr>
 </tbody></table></div>
 <p>En el modo Real, antes de enviar, <strong>Ver reparto</strong> muestra qué hará cada modelo y la previsión de cuota. Esta vista previa no llama a ningún modelo.</p>
+<h3>Cómo funciona un debate</h3>
+<ul>
+<li>En la primera ronda cada modelo escribe su opinión sin ver lo que dicen los demás.</li>
+<li>En las rondas siguientes lee las demás opiniones sin nombres y dice si está de acuerdo, de acuerdo en parte o en contra. Eliges 2 o 3 rondas en total; con 3 rondas, la tercera se omite si en la segunda todos coinciden sin objeciones.</li>
+<li>El líder reúne en un solo plan las decisiones, los pasos, los riesgos, los desacuerdos pendientes y las preguntas para ti.</li>
+<li>Si te convence, pulsa <strong>Empezar con este plan</strong>. El trabajo no empieza hasta que lo hagas.</li>
+</ul>
+<p>Un debate completo hace modelos × rondas + 1 llamadas: 9 con 4 modelos y 2 rondas. Si supera el límite de llamadas de la tarea, la aplicación te pide antes tu aprobación.</p>
 <h3>Decisión opcional del líder</h3>
 <p>Si la activas en el modo Inteligente, en los trabajos reales cuyo reparto no está claro de entrada el líder lee antes la petición y decide si el trabajo es ligero o arriesgado y quién lo escribe. Añade una llamada corta y viene desactivada.</p>
 </section>
@@ -178,6 +187,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>A un trabajo se le pueden añadir 12 archivos de texto (30 KB en total) y 4 imágenes (de 4 MB cada una).</li>
 <li>También puedes dictar con el micrófono. Whisper local convierte la voz en texto.</li>
 </ul>
+<h3>Ultracode para Claude</h3>
+<p>Ultracode, un nivel propio de Claude Code, aparece al final de la lista de niveles de razonamiento. Claude reparte el trabajo entre sus propios subagentes y reúne el resultado. Solo se muestra si la versión instalada de Claude Code lo admite. Necesita Acceso completo y un trabajo que cambie archivos; si falta algo de esto, se usa XHigh. Puede agotar rápido la cuota de tu suscripción.</p>
 </section>
 
 <section id="ofis"><h2>La oficina</h2>
@@ -250,6 +261,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="analiz"><h2>Análisis</h2>
 <p>Muestra cuánto ha consumido cada proyecto en cada cuenta, por mes, modelo, suscripción y etapa. Los valores medidos, los estimados y los que no se pueden medir aparecen por separado. Puedes exportar la tabla como CSV, HTML o PDF; el texto de los mensajes no se exporta.</p>
 <figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Análisis de uso: total de tokens, número de llamadas, gráfico diario y tabla por modelo"><figcaption>Pantalla de análisis con datos de ensayo. Las cifras son de ejemplo.</figcaption></figure>
+<h3>Todo el uso en este ordenador</h3>
+<p>Esta sección muestra, por suscripción, los tokens que ClaWus ha contado en todo el ordenador. La parte de Orchestra aparece al lado, por separado, y las dos cifras no se suman. Hace falta ClaWus 2.15.0 o posterior; los datos se actualizan como máximo cada 10 minutos.</p>
 <p>Cuando el proyecto acumula resultados suficientes, el éxito anterior también influye en la elección del modelo. Para eso hacen falta al menos tres llamadas reales valorables en las mismas condiciones.</p>
 </section>
 
@@ -276,7 +289,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Contabilidad</td><td>El registro de tokens e importe de cada intento. Se conserva aunque se elimine el trabajo.</td></tr>
 <tr><td>Memoria y aprendizaje</td><td>Las notas del proyecto y los resultados de los últimos 30 días.</td></tr>
 </tbody></table></div>
-<p>Si la aplicación se cierra, los trabajos a medias aparecen en pausa al volver a abrirla y los pasos terminados se conservan. La interfaz está en ocho idiomas: inglés, turco, polaco, alemán, francés, italiano, español y portugués. Los modelos también responden en el idioma que elijas. En la versión del 25 de diciembre de 2026 se superan todas las pruebas automáticas (1.049).</p>
+<p>Si la aplicación se cierra, los trabajos a medias aparecen en pausa al volver a abrirla y los pasos terminados se conservan. La interfaz está en ocho idiomas: inglés, turco, polaco, alemán, francés, italiano, español y portugués. Los modelos también responden en el idioma que elijas. En la versión 0.4.2 se superan todas las pruebas automáticas (1.145).</p>
 </section>
 
 <section id="olcum"><h2>Qué hemos medido</h2>
@@ -304,6 +317,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>20 de diciembre de 2026</td><td>0.4.0: la oficina de píxeles sustituyó al lienzo.</td></tr>
 <tr><td>24 de diciembre de 2026</td><td>El filtro de datos confidenciales pasó a cubrir más formatos de clave. El tiempo del paso de escritura con acceso completo subió a 30 minutos.</td></tr>
 <tr><td>25 de diciembre de 2026</td><td>Relevo en trabajos a medias, deshacer un trabajo entero, retención de la entrega si falla la prueba, notificación de Windows, segunda auditoría tras la corrección, instrucciones para un trabajo en curso e interfaz en ocho idiomas.</td></tr>
+<tr><td>27 de diciembre de 2026</td><td>0.4.2: modo Debatir, Ultracode para Claude y el uso en todo el ordenador.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -315,6 +329,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>El paso de escritura con acceso completo se corta a los 30 minutos y el de plan, a los 15. En el modo Inteligente, la auditoría de un trabajo normal se corta a los 6 minutos y la de uno arriesgado, a los 15.</li>
 <li>Aun así, una llamada cortada puede haber gastado cuota del proveedor.</li>
 <li>El relevo automático al agotarse de verdad la cuota de un modelo aún no se ha probado en real; se ha comprobado con modelos simulados.</li>
+<li>El modo Debatir aún no se ha probado de principio a fin con modelos reales, ni Ultracode en un trabajo con Acceso completo.</li>
 </ul>
 </section>
 
@@ -326,7 +341,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 
 
 </main></div>
-<footer>Pixel AI Orchestra · 25 de diciembre de 2026 · Los nombres de modelos y marcas pertenecen a sus propietarios.</footer>
+<footer>Pixel AI Orchestra · 27 de diciembre de 2026 · Los nombres de modelos y marcas pertenecen a sus propietarios.</footer>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},C=[['Reparto','#81f1c8'],['Trabajo','#6fb7f2'],['Crítica y respuesta','#b9a3f5'],['Votación','#f2bd6a'],['Entrega','#f08a9c'],['Control de calidad','#d7dae8']];

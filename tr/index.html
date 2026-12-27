@@ -141,8 +141,17 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Tek model</td><td>Seçtiğin model doğrudan yanıtlar.</td><td>Soru, kısa iş</td></tr>
 <tr><td>Üret + denetle</td><td>Biri yapar, başka bir model denetler. Plan ve oylama yoktur.</td><td>Sınırları belli kod işi</td></tr>
 <tr><td>Ekip</td><td>Plan, iş kolları, eleştiri, oylama, birleştirme ve denetim.</td><td>Farklı görüş gereken büyük iş</td></tr>
+<tr><td>Tartış</td><td>En az iki farklı model konuyu tartışır, yönetici tek bir plan yazar. Hiçbir dosya değişmez.</td><td>İşe başlamadan önce karar gerekiyorsa</td></tr>
 </tbody></table></div>
 <p>Canlı modda göndermeden önce <strong>Dağılımı gör</strong> hangi modelin ne yapacağını ve kota tahminini gösterir. Bu önizleme model çağırmaz.</p>
+<h3>Tartışma nasıl ilerler</h3>
+<ul>
+<li>İlk turda her model, ötekilerin ne dediğini görmeden görüşünü yazar.</li>
+<li>Sonraki turlarda ötekilerin görüşlerini adsız okur; katıldığını, kısmen katıldığını veya karşı çıktığını söyler. Toplam 2 veya 3 tur seçersin; 3 tur seçtiysen ve ikinci turda herkes itirazsız anlaşırsa üçüncü tur yapılmaz.</li>
+<li>Yönetici kararları, adımları, riskleri, süren anlaşmazlıkları ve sana kalan soruları tek planda toplar.</li>
+<li>Beğenirsen <strong>Bu planla işe başla</strong> düğmesine basarsın. Sen basmadan iş başlamaz.</li>
+</ul>
+<p>Tam süren bir tartışma, model sayısı × tur sayısı + 1 çağrı yapar: 4 model ve 2 turda 9. Bu sayı görevin çağrı tavanını aşarsa uygulama önce onayını ister.</p>
 <h3>İsteğe bağlı lider kararı</h3>
 <p>Akıllı modda açarsan, düzeni baştan belli olmayan canlı işlerde yönetici önce isteği okur, işin hafif mi riskli mi olduğuna ve kimin yazacağına karar verir. Bir kısa çağrı ekler, kapalı gelir.</p>
 </section>
@@ -178,6 +187,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>İşe 12 metin dosyası (toplam 30 KB) ve 4 görsel (her biri 4 MB) eklenebilir.</li>
 <li>Mikrofonla da yazabilirsin. Sesi yerel Whisper çevirir.</li>
 </ul>
+<h3>Claude için Ultracode</h3>
+<p>Claude Code'un kendi Ultracode düzeyi, düşünme düzeyi listesinin sonunda çıkar. Claude işi kendi alt ajanlarına böler ve sonucu toplar. Yalnızca kurulu Claude Code sürümü destekliyorsa görünür. Tam erişim ve dosya değiştiren bir iş ister; biri eksikse XHigh düzeyiyle çalışır. Aboneliğin hakkını hızla tüketebilir.</p>
 </section>
 
 <section id="ofis"><h2>Ofis ekranı</h2>
@@ -250,6 +261,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <section id="analiz"><h2>Analiz</h2>
 <p>Hangi projenin hangi hesaptan ne tükettiğini ay, model, abonelik ve aşamaya göre gösterir. Ölçülen, tahmin edilen ve ölçülemeyen değerler ayrı yazılır. Tabloyu CSV, HTML veya PDF olarak alabilirsin; mesaj metinleri dışa aktarılmaz.</p>
 <figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Kullanım analizi: toplam token, çağrı sayısı, günlük grafik ve modele göre tablo"><figcaption>Prova verisiyle analiz ekranı. Buradaki sayılar örnektir.</figcaption></figure>
+<h3>Bu bilgisayardaki tüm kullanım</h3>
+<p>Bu bölüm, ClaWus'un bilgisayarın tamamında saydığı tokenları abonelik abonelik gösterir. Orchestra'nın kendi payı yanında ayrı yazar, ikisi toplanmaz. ClaWus 2.15.0 veya üstü gerekir; sayılar en çok 10 dakikada bir yenilenir.</p>
 <p>Projede yeterli sonuç birikince geçmiş başarı da model seçimini etkiler. Bunun için aynı koşullarda en az üç değerlendirilebilir canlı çağrı gerekir.</p>
 </section>
 
@@ -276,7 +289,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Muhasebe</td><td>Her denemenin token ve tutar kaydı. İş silinse de kalır.</td></tr>
 <tr><td>Hafıza ve öğrenme</td><td>Proje notları ve son 30 günün sonuçları.</td></tr>
 </tbody></table></div>
-<p>Uygulama kapanırsa yarım kalan işler yeniden açılışta duraklatılmış gelir, biten adımlar korunur. Arayüz sekiz dildedir: İngilizce, Türkçe, Lehçe, Almanca, Fransızca, İtalyanca, İspanyolca ve Portekizce. Modeller de seçtiğin dilde yanıt verir. 25 Aralık 2026 sürümünde 1.049 otomatik testin hepsi geçiyor.</p>
+<p>Uygulama kapanırsa yarım kalan işler yeniden açılışta duraklatılmış gelir, biten adımlar korunur. Arayüz sekiz dildedir: İngilizce, Türkçe, Lehçe, Almanca, Fransızca, İtalyanca, İspanyolca ve Portekizce. Modeller de seçtiğin dilde yanıt verir. 0.4.2 sürümünde 1.145 otomatik testin hepsi geçiyor.</p>
 </section>
 
 <section id="olcum"><h2>Ne ölçtük</h2>
@@ -304,6 +317,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>20 Aralık 2026</td><td>0.4.0: tuvalin yerini piksel ofis aldı.</td></tr>
 <tr><td>24 Aralık 2026</td><td>Gizli bilgi süzgeci daha çok anahtar biçimini kapsadı. Tam erişimli yazma adımının süresi 30 dakikaya çıktı.</td></tr>
 <tr><td>25 Aralık 2026</td><td>Yarım işin devri, işin tamamını geri alma, kalan testin teslimi tutması, Windows bildirimi, düzeltmeden sonra ikinci denetim, çalışan işe talimat ve sekiz dilli arayüz.</td></tr>
+<tr><td>27 Aralık 2026</td><td>0.4.2: Tartış modu, Claude için Ultracode ve bilgisayarın tamamındaki kullanım.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -315,6 +329,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Tam erişimli yazma adımı 30, plan adımı 15 dakikada kesilir. Akıllı modda sıradan işin denetimi 6, riskli işinki 15 dakikada kesilir.</li>
 <li>Kesilen bir çağrı yine de sağlayıcının kotasından düşmüş olabilir.</li>
 <li>Bir modelin gerçek kota bitişinde otomatik devri henüz canlı denenmedi; sahte modellerle sınandı.</li>
+<li>Tartış modu gerçek modellerle, Ultracode da tam erişimli bir işte henüz baştan sona denenmedi.</li>
 </ul>
 </section>
 
@@ -326,7 +341,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 
 
 </main></div>
-<footer>Pixel AI Orchestra · 25 Aralık 2026 · Model ve marka adları sahiplerine aittir.</footer>
+<footer>Pixel AI Orchestra · 27 Aralık 2026 · Model ve marka adları sahiplerine aittir.</footer>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},C=[['İş bölümü','#81f1c8'],['Çalışma','#6fb7f2'],['Eleştiri ve yanıt','#b9a3f5'],['Oylama','#f2bd6a'],['Teslim','#f08a9c'],['Kalite kontrolü','#d7dae8']];
