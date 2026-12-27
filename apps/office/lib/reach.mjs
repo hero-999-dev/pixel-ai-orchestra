@@ -189,7 +189,8 @@ export function reachArgs(a, level, { root, staging, incremental = false, window
         join(staging, 'meter', windows),
         '--max-turns',
         // PAO-30A rule 4: an audit that reads the project gets at most 4 turns.
-        full ? '40' : ['quality', 'opinion', 'joint'].includes(stage) ? '4' : '12',
+        // A discussion needs more: at 4 a voice spent them all on reading and lost its answer (PAO-72A).
+        full ? '40' : stage === 'quality' ? '4' : String(READ_TURNS),
         ...(full ? ['--approval-policy', 'auto-approve'] : ['--enabled-tools', 'read_file', '--approval-policy', 'ask']),
         ...(effort ? ['--thinking', effort] : []),
         ...model,
@@ -223,7 +224,21 @@ const lines = {
   read: 'Your working folder is the project. You may read its files with read-only tools. No shell, network or file writes. Never open secrets, keys or credentials.',
   full: 'Your working folder is the project. The owner allowed you to edit its files and run commands there, never outside it. Never open secrets, keys or credentials. Every file you change is recorded and can be undone. Describe what you changed in the JSON answer; do not repeat changed files in it.',
 }
-export function reachBrief(text, level) {
+// Codex has no reading tool: it opens files with shell commands, and its sandbox stops
+// writes and network. "No shell" kept it from reading anything (PAO-72A).
+const codexRead =
+  'Your working folder is the project. You may read files inside it with read-only shell commands, never files outside it. The sandbox stops writes and network. Never open secrets, keys or credentials.'
+// Turns of a reading Vibe call. The model is told, so it keeps one for its answer.
+export const READ_TURNS = 12
+const DISCUSSING = ['opinion', 'joint']
+const look = (stage, pool) =>
+  (stage === 'opinion'
+    ? '\nBefore you judge, open the files the request is about and base what you say on them, with file and line. If you opened none, say so in the answer.'
+    : '') +
+  (pool === 'mistral'
+    ? '\nYou have at most ' + READ_TURNS + ' turns in all. Read several files in one turn and give your answer by turn ' + (READ_TURNS - 2) + '; without it everything you read is lost.'
+    : '')
+export function reachBrief(text, level, { stage, pool } = {}) {
   const used = reachOf(level)
   if (used === 'answer' || typeof text !== 'string') return text
   return (
@@ -234,7 +249,8 @@ export function reachBrief(text, level) {
       // The chat brief forbids commands and edits; at full that is no longer true.
       .replaceAll(' Do not execute commands or change files.', used === 'full' ? '' : ' Do not execute commands or change files.') +
     '\nACCESS ' +
-    lines[used]
+    (used === 'read' && pool === 'codex' ? codexRead : lines[used]) +
+    (DISCUSSING.includes(stage) ? look(stage, pool) : '')
   )
 }
 

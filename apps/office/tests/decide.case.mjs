@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DECIDE_MAX, decideState, decideRow, decideRequest } from '../lib/decide.mjs'
+import { DECIDE_MAX, decideState, decideRow, decideRequest, deliveryProof } from '../lib/decide.mjs'
 import { reviewStamp } from '../lib/quality.mjs'
 
 const job = (over = {}) => ({
@@ -135,4 +135,32 @@ test('decideRequest rejects bad shapes without throwing', () => {
   assert.equal(decideRequest({ action: 'accept', items: 'a' }), null)
   assert.equal(decideRequest({ action: 'accept', items: [null, 5, []] }), null)
   assert.equal(decideRequest({ action: 'accept', items: [item('a', { extra: 1 })] }).items[0].extra, undefined)
+})
+
+test('a model review, a local test and the owner decision are three separate facts', () => {
+  const read = (over) => deliveryProof(job({ files: [], ...over })).map((x) => x.tone + ':' + x.text)
+  const pass = { quality: { verdict: 'pass', at: 1 } }
+  // The reported fault: "Passed" stood alone although no test had run.
+  assert.deepEqual(read(pass), ['good:Uygun bulundu', 'none:Çalıştırılmadı', 'wait:Bekleniyor'])
+  assert.equal(read({})[0].split(':')[0], 'none')
+  const tests = [
+    [{ code: 0, at: 1 }, 'good:Geçti'],
+    [{ code: 1, at: 1 }, 'bad:Geçmedi'],
+    [{ code: 0, at: 1, stale: true }, 'wait:Güncel değil'],
+    [{ code: 0, at: 1, empty: true }, 'wait:Sonuç vermedi'],
+  ]
+  for (const [test, text] of tests) assert.equal(read({ ...pass, test })[1], text)
+  // Green only when the tested folder really held the delivery.
+  const file = (over) => ({ id: 'f', name: 'a.mjs', content: 'x', ...over })
+  const green = { ...pass, test: { code: 0, at: 1 } }
+  assert.equal(read({ ...green, files: [file({ applied: true })] })[1], 'good:Geçti')
+  for (const files of [[file()], [file({ applied: true }), file({ id: 'g' })]])
+    assert.equal(read({ ...green, files })[1], 'wait:Geçti, uygulanmayan dosyalar denenmedi')
+  // Stopped or never started is not a failed test.
+  assert.equal(read({ ...pass, test: { code: -1, at: 1 } })[1], 'wait:Sonuç vermedi')
+  const own = (proof) => read({ checks: { status: 'none', proof } })[1]
+  assert.equal(own({ ran: true, tests: 2, caught: 2, total: 2 }), 'wait:Yalnız teslim edilen testler geçti')
+  assert.equal(own({ ran: false, failing: ['a'] }), 'bad:Teslim edilen testler geçmedi')
+  assert.equal(read({ ...pass, status: 'done', accepted: true })[2], 'good:Onaylandı')
+  assert.equal(read({ ...pass, status: 'done' })[2], 'wait:Bekleniyor')
 })

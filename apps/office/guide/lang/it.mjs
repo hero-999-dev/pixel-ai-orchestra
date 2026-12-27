@@ -56,7 +56,7 @@ export default {
     ],
     [
       "Primo giro: opinioni indipendenti",
-      "Ogni modello esamina il tema senza vedere le altre risposte. Due connessioni allo stesso modello contano come una sola voce. La seconda connessione resta di riserva."
+      "Ogni modello esamina il tema senza vedere le altre risposte. Due connessioni allo stesso modello contano come una sola voce. La seconda connessione resta di riserva. A un modello che può leggere la cartella del progetto si chiede di aprire prima i file pertinenti. Se è certo che non ne ha aperto nessuno, accanto al parere compare “Nessun file aperto”."
     ],
     [
       "Secondo giro: critica reciproca",

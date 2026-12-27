@@ -315,6 +315,8 @@ test('PAO-25C 4: an unknown or empty Vibe model id accepts no guessed level', as
   assert.deepEqual(acceptedEfforts(seat('mistral', 'glm-5-3', 'high')), ['low', 'high', 'max'])
   // The settings screen keeps its own answer.
   assert.deepEqual(levelsFor('mistral', 'devstral-x').options, [...MISTRAL_LEVELS.other])
+  for (const id of ['mistral-5-0-flash', 'mistral-5', 'mistral-large-5-0'])
+    assert.deepEqual(levelsFor('mistral', id).options, ['low', 'high', 'max'], id)
 })
 
 test('PAO-25C 5: several workers of one stage share one note line', async () => {

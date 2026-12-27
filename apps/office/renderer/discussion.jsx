@@ -130,6 +130,11 @@ export function Opinion({ m }) {
               {displayModel(m.route || a, { compact: true })}
             </b>
             <Stance value={m.stance} />
+            {m.unread && (
+              <span className="stance unread" title={tx('Bu görüş proje dosyaları açılmadan yazıldı.')}>
+                {tx('Dosya açmadı')}
+              </span>
+            )}
           </span>
           {/* A one-sentence opinion is not shown twice when it is opened. */}
           {!(open && m.text === m.summary) && <span className="opinion-summary">{m.summary || m.short}</span>}

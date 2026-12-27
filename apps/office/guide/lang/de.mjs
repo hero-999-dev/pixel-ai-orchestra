@@ -56,7 +56,7 @@ export default {
     ],
     [
       "Erste Runde: unabhängige Meinungen",
-      "Jedes Modell prüft das Thema, ohne die anderen Antworten zu sehen. Zwei Verbindungen zum selben Modell zählen als eine Stimme. Die zweite Verbindung bleibt als Reserve."
+      "Jedes Modell prüft das Thema, ohne die anderen Antworten zu sehen. Zwei Verbindungen zum selben Modell zählen als eine Stimme. Die zweite Verbindung bleibt als Reserve. Ein Modell, das den Projektordner lesen kann, soll zuerst die passenden Dateien öffnen. Hat es sicher keine geöffnet, steht „Keine Dateien geöffnet“ neben seiner Meinung."
     ],
     [
       "Zweite Runde: gegenseitige Kritik",

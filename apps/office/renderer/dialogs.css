@@ -1084,6 +1084,44 @@ button.note.revision span {
   color: var(--mint);
   background: #152e2d;
 }
+.proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #202637;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.proof span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.proof small {
+  opacity: 0.75;
+  font-weight: 400;
+}
+.proof i {
+  width: 8px;
+  height: 8px;
+  background: #7d86a0;
+}
+.proof .good i {
+  background: var(--mint);
+}
+.proof .wait i {
+  background: var(--gold);
+}
+.proof .bad i {
+  background: var(--warning);
+}
+button.proof:hover {
+  filter: brightness(1.2);
+}
 .auditstrip.held {
   color: var(--warning);
   background: #392931;

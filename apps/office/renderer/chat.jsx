@@ -20,7 +20,7 @@ import { taskDomain } from '../lib/benchmarks.mjs'
 import { localScope, decide, kindName, reasonName } from '../lib/smart.mjs'
 import { selectedNotes } from '../lib/memory.mjs'
 import { DeliveryRating, NoteHint, useDecision } from './smart.jsx'
-import { qualityVerdict, qualityLabel } from '../lib/quality.mjs'
+import { qualityVerdict } from '../lib/quality.mjs'
 import { intl } from '../lib/i18n.mjs'
 import React, { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -74,6 +74,7 @@ import {
   left,
   PreviewButton,
   previousOK,
+  ProofRows,
 } from './common.jsx'
 import { useVoice, VoiceBar } from './voice.jsx'
 import { Answer, CopyText } from './answer.jsx'
@@ -529,12 +530,9 @@ export function RunActions() {
   const revise = verdict === 'revise' || held || late
   return (
     <>
-      {verdict && (
-        <button className={'auditstrip ' + verdict} onClick={() => open('delivery')}>
-          <FileCheck2 size={14} />
-          {tx('Kalite kontrolü')} · {qualityLabel(verdict)}
-        </button>
-      )}
+      <button className="proof" title={tx('Teslimi incele')} onClick={() => open('delivery')}>
+        <ProofRows j={j} />
+      </button>
       {held && (
         <button className="auditstrip held" onClick={() => open('delivery')}>
           <TriangleAlert size={14} />

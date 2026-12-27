@@ -56,7 +56,7 @@ export default {
     ],
     [
       "Primeira rodada: opiniões independentes",
-      "Cada modelo analisa o tema sem ver as outras respostas. Duas conexões com o mesmo modelo contam como uma só voz. A segunda conexão fica de reserva."
+      "Cada modelo analisa o tema sem ver as outras respostas. Duas conexões com o mesmo modelo contam como uma só voz. A segunda conexão fica de reserva. A um modelo que pode ler a pasta do projeto pede-se que abra primeiro os arquivos relevantes. Se é certo que não abriu nenhum, aparece “Não abriu arquivos” junto à sua opinião."
     ],
     [
       "Segunda rodada: crítica mútua",

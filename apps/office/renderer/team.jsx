@@ -44,6 +44,7 @@ import {
   normalizeRules,
   levelsFor,
   keepsUltracode,
+  seatName,
   listing,
   visibleAccount,
   cast,
@@ -676,7 +677,7 @@ export function Person({ id, close, composeFor }) {
             <input
               value={name}
               maxLength={24}
-              placeholder={base.name}
+              placeholder={seatName(base, model)}
               onChange={(e) => rename(e.target.value)}
             />
           </label>

@@ -34,7 +34,7 @@ import { markTargetCrossing, jobCalls, targetPause, targetNote } from './token-t
 import { stageEffort, stageEffortLine } from './stage-effort.mjs'
 import { ULTRACODE, ULTRA_BRIEF, ULTRA_FALLBACK, ULTRA_LIMIT, isUltra, ultraBlock, ultraNote } from './ultracode.mjs'
 import { canCap, ceilingFor, spentOf } from './ceiling.mjs'
-import { absentIn, agreed, answered, callsLeft, opinionKey, voiceSeats, voicesOf } from './discuss.mjs'
+import { absentIn, agreed, answered, callsLeft, opinionKey, unseen, voiceSeats, voicesOf } from './discuss.mjs'
 import { callRoom, hasRoom, missed, stepTitle, stepWrote, uncovered } from './steer.mjs'
 
 const label = (j, id) => {
@@ -664,6 +664,7 @@ export class Workflow {
             voice: call.voice,
             stance: saved.stance,
             changed: saved.changed,
+            ...(saved.unread ? { unread: true } : {}),
             objections: saved.objections,
             // The collapsed row in the chat; the whole answer is in text.
             summary: compact(result.summary, 220),
@@ -1060,7 +1061,7 @@ export class Workflow {
                 ...(ctx.flags?.time ? { time: true } : {}),
               }
             : {}
-        prompt = reachBrief(prompt, access.used)
+        prompt = reachBrief(prompt, access.used, { stage, pool: agent.pool })
         let worker = level.agent
         if (isUltra(worker)) {
           const blocked = ultraBlock({
@@ -1114,6 +1115,8 @@ export class Workflow {
           }
           ticket.verdict = answer.verdict
         }
+        // PAO-72A: only a voice that surely never saw a project file is marked.
+        if (stage === 'opinion' && access.used === 'read' && out.looked === false && unseen(j, call)) answer.unread = true
         this.receive(j, call, key, shown, answer)
         if (told) {
           // The delivery and the audit are this same record (receive).

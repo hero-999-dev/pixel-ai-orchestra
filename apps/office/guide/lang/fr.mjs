@@ -56,7 +56,7 @@ export default {
     ],
     [
       "Premier tour : avis indépendants",
-      "Chaque modèle étudie le sujet sans voir les autres réponses. Deux connexions au même modèle comptent pour une seule voix. La seconde connexion reste en réserve."
+      "Chaque modèle étudie le sujet sans voir les autres réponses. Deux connexions au même modèle comptent pour une seule voix. La seconde connexion reste en réserve. Un modèle qui peut lire le dossier du projet doit d’abord ouvrir les fichiers utiles. S’il est certain qu’il n’en a ouvert aucun, « Aucun fichier ouvert » s’affiche à côté de son avis."
     ],
     [
       "Deuxième tour : critique mutuelle",

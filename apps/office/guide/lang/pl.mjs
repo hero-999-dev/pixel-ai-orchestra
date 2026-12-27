@@ -56,7 +56,7 @@ export default {
     ],
     [
       "Pierwsza runda: niezależne opinie",
-      "Każdy model analizuje temat, nie widząc innych odpowiedzi. Dwa połączenia z tym samym modelem liczą się jako jeden głos. Drugie połączenie pozostaje w rezerwie."
+      "Każdy model analizuje temat, nie widząc innych odpowiedzi. Dwa połączenia z tym samym modelem liczą się jako jeden głos. Drugie połączenie pozostaje w rezerwie. Model, który może czytać folder projektu, ma najpierw otworzyć właściwe pliki. Jeśli na pewno żadnego nie otworzył, obok jego opinii widać „Nie otwarto plików”."
     ],
     [
       "Druga runda: wzajemna krytyka",

@@ -70,7 +70,7 @@ export const copy = {
       ],
       [
         'Birinci tur: bağımsız görüşler',
-        'Her model konuyu diğerlerinin yanıtını görmeden inceler. Aynı modelin iki bağlantısı varsa tek ses sayılır. İkinci bağlantı yedek kalır.',
+        'Her model konuyu diğerlerinin yanıtını görmeden inceler. Aynı modelin iki bağlantısı varsa tek ses sayılır. İkinci bağlantı yedek kalır. Proje klasörünü okuyabilen modelden önce ilgili dosyaları açması istenir. Görüşünü hiç dosya açmadan yazdığı kesinse yanında Dosya açmadı yazar.',
       ],
       [
         'İkinci tur: karşılıklı eleştiri',
@@ -413,7 +413,7 @@ export const copy = {
       ],
       [
         'Round one: independent opinions',
-        'Every model studies the topic without seeing the other answers. Two connections to the same model count as one voice. The second connection stays as a backup.',
+        'Every model studies the topic without seeing the other answers. Two connections to the same model count as one voice. The second connection stays as a backup. A model that can read the project folder is asked to open the relevant files first. If it certainly wrote its opinion without opening any, Opened no files appears next to it.',
       ],
       [
         'Round two: critiquing each other',

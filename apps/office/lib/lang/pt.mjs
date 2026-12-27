@@ -1,5 +1,17 @@
 // pt: Turkish source text -> translation. Same keys as lib/en.mjs.
 export default {
+  "Geçti, uygulanmayan dosyalar denenmedi": "Aprovado, arquivos não aplicados não testados",
+  "Yalnız teslim edilen testler geçti": "Só os testes entregues passaram",
+  "Teslim edilen testler geçmedi": "Os testes entregues falharam",
+  "Dosya açmadı": "Não abriu arquivos",
+  "Bu görüş proje dosyaları açılmadan yazıldı.": "Esta opinião foi escrita sem abrir os arquivos do projeto.",
+  "Toplam {n} görev. Çalışırken akışı değişen {m} görev yalnızca son akışında sayılır.": "Total de tarefas: {n}. Mudança de fluxo durante o trabalho: {m}, contadas só no último.",
+  "Model incelemesi": "Revisão do modelo",
+  "Yerel test": "Teste local",
+  "Senin kararın": "Sua decisão",
+  "Geçmedi": "Não passou",
+  "Sonuç vermedi": "Sem resultado",
+  "Bekleniyor": "Pendente",
   "İlk sürüm için görevleri, riskleri ve teslim kontrollerini belirleyin.": "Defina as tarefas, os riscos e as verificações de entrega da primeira versão.",
   "ile başla": "Comece com",
   "Ofiste bir görevin nasıl paylaşıldığını, devredildiğini ve oylamaya sunulduğunu izle.": "Veja no escritório como uma tarefa é dividida, repassada e levada a votação.",

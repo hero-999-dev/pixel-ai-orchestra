@@ -914,6 +914,22 @@ export function cliResponse(a, r, cwd, bounds, ultra = false) {
   if (!text?.trim()) throw Object.assign(new OfficeError('invalid', tx('CLI boş cevap döndürdü.')), { usage })
   return { text, usage }
 }
+// Did this run use any tool? undefined = the CLI does not tell. Only for a reading run,
+// where a tool means reading. Codex may read through a tool of its own instead of a
+// command, so any tool counts: false must be certain (PAO-72A).
+const SPOKEN = ['agent_message', 'reasoning', 'error', 'todo_list']
+export function lookedAround(pool, stdout, usage) {
+  if (pool === 'codex')
+    return stdout
+      .split(/\r?\n/)
+      .map(parse)
+      .some((e) => /^item\./.test(e?.type) && e.item?.type && !SPOKEN.includes(e.item.type))
+  if (pool === 'mistral') return usage?.steps == null ? undefined : usage.steps > 1
+  if (pool === 'claude') {
+    const turns = resultEnvelope(stdout)?.num_turns
+    return Number.isSafeInteger(turns) ? turns > 1 : undefined
+  }
+}
 // Cursor rejects a fresh headless workspace before it reads the task. Limit
 // the launcher's decision about trust to our single-use, verified staging
 // folder. Never pass a project path, the temp root, user config or --force.
@@ -1101,7 +1117,10 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
           : 3_000_000,
     })
     check(signal)
-    return cliResponse(a, result, cwd, scope?.bounds, ultra)
+    const answer = cliResponse(a, result, cwd, scope?.bounds, ultra)
+    return scope?.reach === 'read'
+      ? { ...answer, looked: lookedAround(a.pool, result.stdout.trim(), answer.usage) }
+      : answer
   } finally {
     fs.rmSync(cwd, { force: true, recursive: true, maxRetries: 3 })
   }

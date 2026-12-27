@@ -33,6 +33,7 @@ import {
   previousMembers,
   levelsFor,
   keepsUltracode,
+  MORE_MODELS,
 } from './catalog.mjs'
 import { REACHES } from './reach.mjs'
 import { isLow, isSpent, restAsks, restEnd, restKey, tidyRests } from './rest.mjs'
@@ -473,7 +474,7 @@ export class OfficeController {
   }
   async readModels(pool, force = false) {
     if (!Object.hasOwn(providers, pool)) fail(tx('Bağlantı bulunamadı.'))
-    const fixed = cast.filter((a) => a.pool === pool && a.model).map((a) => a.model)
+    const fixed = [...cast.filter((a) => a.pool === pool && a.model).map((a) => a.model), ...(MORE_MODELS[pool] || [])]
     const fallback = { access: 'presets', models: fixed }
     if (pool === 'codex') {
       if (

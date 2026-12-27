@@ -1,5 +1,5 @@
 import { tx, labels } from './i18n.mjs'
-import { geminiModels, hostedVariant, EFFORTS } from './model-labels.mjs'
+import { geminiModels, hostedVariant, modelLabel, EFFORTS } from './model-labels.mjs'
 import { familyOf } from './benchmarks.mjs'
 import { ULTRACODE, hasUltracode } from './ultracode.mjs'
 // Names are roles. A versioned model id, the connection and the quota pool are independent.
@@ -103,15 +103,20 @@ export function listing(team) {
   return team.slice().sort((a, b) => weight(a) - weight(b))
 }
 // Measured against Vibe 3.1.4 on 2026-12-21: the API refuses any other level.
-// A model outside the two families gets the levels both accept.
+// Mistral 5 was measured on 2026-12-27; it has Max and no Medium.
+// A model outside these families gets the levels all of them accept.
 export const MISTRAL_LEVELS = Object.freeze({
   glm: Object.freeze(['low', 'high', 'max']),
   mistral: Object.freeze(['low', 'medium', 'high']),
+  mistral5: Object.freeze(['low', 'high', 'max']),
   other: Object.freeze(['low', 'high']),
 })
+// Vibe has no command that lists its models; these can be picked beside the seats' own.
+export const MORE_MODELS = Object.freeze({ mistral: Object.freeze(['mistral-5-0-flash']) })
 export function mistralLevels(model) {
   const id = String(model || '').toLowerCase()
   if (/^(zai-)?glm-/.test(id)) return MISTRAL_LEVELS.glm
+  if (/^mistral-(?:[a-z]+-)?5(?:-|$)/.test(id)) return MISTRAL_LEVELS.mistral5
   if (/^mistral-/.test(id)) return MISTRAL_LEVELS.mistral
   return MISTRAL_LEVELS.other
 }
@@ -297,6 +302,11 @@ export function applicable(snapshot, a) {
         !windows.some((r) => r.scope === 'neon' && r.period === w.period && r.observed >= w.observed)),
   )
 }
+// The Mistral seat is named after its model, so another version changes the name too.
+export function seatName(id, model) {
+  const a = typeof id === 'string' ? cast.find((x) => x.id === id) : id
+  return (a.id === 'mistral' && model && model !== a.model && modelLabel(model)) || a.name
+}
 export function withRoster(overrides = {}, models = [], capabilities = {}) {
   return cast.map((a) => {
     const mod = overrides[a.id] || {}
@@ -310,7 +320,7 @@ export function withRoster(overrides = {}, models = [], capabilities = {}) {
     const levels = levelsFor(a.pool, variant, capabilities)
     return {
       ...a,
-      name: mod.name || a.name,
+      name: mod.name || seatName(a, variant),
       alias: mod.name || '',
       effort:
         levels.options.includes(mod.effort) || keepsUltracode(a.pool, variant, mod.effort)

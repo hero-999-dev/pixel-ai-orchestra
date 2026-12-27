@@ -690,6 +690,19 @@ test('paired attempts keep a separate count and timeline alongside older group a
   assert.deepEqual([w.pair.runs, w.pair.calls, w.pair.results], [1, 2, 1])
   assert.match(csvReport(r.ledger, projects, {}, now), /pair/)
 })
+test('a job that changed its workflow counts once, in the last one', (t) => {
+  const r = make(t)
+  const a = call('astra', 92, { stage: 'chat' })
+  const b = call('carbon', 120, { stage: 'final', workflow: 'pair', at: a.at + 500, run: a.run })
+  const c = call('sol', 61, { stage: 'chat', at: a.at + 20 })
+  save(r, [b, a, c])
+  const w = get(r).performance
+  assert.equal(w.runs, 2)
+  assert.equal(w.moved, 1)
+  assert.deepEqual([w.solo.runs, w.pair.runs], [1, 1])
+  assert.deepEqual([w.solo.calls, w.solo.tokens, w.pair.tokens], [2, 153, 120])
+  assert.equal(w.solo.runs + w.pair.runs + w.squad.runs + w.crew.runs + w.discuss.runs, w.runs)
+})
 test('unpriced zero references are not presented as a free bill, metered zero is preserved', (t) => {
   const r = make(t)
   const a = call('mistral', 0)

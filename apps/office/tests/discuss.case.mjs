@@ -5,7 +5,7 @@ import path from 'node:path'
 import { agent, finish, office, temp, testImage } from './helpers.mjs'
 import { caps, contributorIdentity, estimateCalls, normalizeRules, rules } from '../lib/catalog.mjs'
 import { OfficeError } from '../lib/capacity.mjs'
-import { basePlan, latest, opinionKey, openDissent, planStamp, voicesOf, PLAN_BYTES } from '../lib/discuss.mjs'
+import { basePlan, latest, opinionKey, openDissent, planStamp, unseen, voicesOf, PLAN_BYTES } from '../lib/discuss.mjs'
 import { buildPrompt, readReply } from '../lib/protocol.mjs'
 import { createJob, extraNeeded } from '../lib/workflow.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
@@ -287,16 +287,16 @@ test('nobody sees an answer of the running round or the name of another model', 
   assert.doesNotMatch(joint.prompt, /POS-V1-R1/)
 })
 
-test('an open objection the manager left out is added once, in its own words', async (t) => {
+test('every open objection the manager left out is added once, in its own words', async (t) => {
   for (const [given, expected] of [
-    [[], [{ text: 'No backup exists', held: ['V3'], added: true }]],
+    [[], ['No backup exists', 'Nor a way back'].map((text) => ({ text, held: ['V3'], added: true }))],
     [[{ text: 'V3 wants a backup', held: ['V3', 'V9'] }], [{ text: 'V3 wants a backup', held: ['V3'] }]],
   ]) {
     const { c, start } = room(t, ({ call }) =>
       call.stage === 'joint'
         ? { disagreements: given }
         : call.round === 2 && call.voice === 'V3'
-          ? { stance: 'disagree', objections: [{ to: 'V1', text: 'No backup exists' }, { to: 'V3', text: 'self' }] }
+          ? { stance: 'disagree', objections: [{ to: 'V1', text: 'No backup exists' }, { to: 'V3', text: 'Nor a way back' }] }
           : undefined,
     )
     const j = await finish(c, start())
@@ -425,6 +425,86 @@ test('seats with full access only read: no writer, no files, the access sentence
     assert.equal(plain.split('No shell, tools, network or file writes.').length, 2)
   }
   assert.ok(reachReasons.discuss)
+})
+
+// docs/karar-PAO-72A.md rule 5.
+test('why a voice changed its mind reaches the next round, shortened', async (t) => {
+  const { c, trace, start } = room(
+    t,
+    ({ call }) =>
+    call.stage === 'opinion' && call.round === 2 && call.voice === 'V2'
+      ? { stance: 'partly', changed: 'V1 showed the missing index. ' + 'x'.repeat(390), objections: [{ to: 'V1', text: 'Too slow' }] }
+      : undefined,
+    { over: { discussRounds: 3 } },
+  )
+  const j = await finish(c, start({ callsOK: 13 }))
+  assert.equal(j.status, 'review')
+  const third = trace.filter((r) => r.call.round === 3)
+  assert.equal(third.length, 4)
+  for (const r of trace) assert.equal(r.prompt.includes('V1 showed the missing index.'), third.includes(r), r.call.stage + r.call.round)
+  assert.ok(third.every((r) => !r.prompt.includes('x'.repeat(200))))
+})
+// docs/karar-PAO-72A.md rule 3.
+test('an opinion written without opening a file is marked for the owner, the others and the manager', async (t) => {
+  const dir = temp(t)
+  const { c, trace } = room(t, ({ call }) =>
+    call.stage === 'opinion' ? { ...json(say(call)), looked: { V1: false, V2: true }[call.voice] } : undefined,
+  )
+  c.settings({ overrides: Object.fromEntries(FOUR.map((id) => [id, { reach: 'read' }])) })
+  c.project().dir = dir
+  const j = await finish(c, c.newRun({ request: 'Plan it', callsOK: 9 }))
+  const marked = j.events.filter((m) => m.type === 'message' && m.unread)
+  assert.ok(marked.length >= 2)
+  assert.ok(marked.every((m) => m.voice === 'V1' && m.stage === 'opinion'))
+  for (const r of trace.filter((x) => x.call.round === 2 || x.call.stage === 'joint'))
+    assert.equal(r.prompt.split('"unread":true').length, 2, r.call.stage)
+})
+test('a voice that saw the files earlier or was given them is not marked', () => {
+  const call = (round, omitted) => ({ round, voice: 'V1', omitted })
+  const j = (context, answers = {}) => ({ context, answers })
+  assert.equal(unseen(j([]), call(1)), true)
+  assert.equal(unseen(j([{ name: 'a.js' }]), call(1)), false)
+  // Selected, but too large to be sent.
+  assert.equal(unseen(j([{ name: 'a.js' }]), call(1, ['a.js'])), true)
+  assert.equal(unseen(j([], { 'opinion-1-V1': {} }), call(2)), false)
+  assert.equal(unseen(j([], { 'opinion-1-V1': { unread: true } }), call(2)), true)
+  assert.equal(unseen(j([], { 'opinion-1-V1': { unread: true }, 'opinion-2-V1': {} }), call(3)), false)
+  // Another voice's reading says nothing about this one.
+  assert.equal(unseen(j([], { 'opinion-1-V2': {} }), call(2)), true)
+})
+test('objections the app added are shortened before the steps are', () => {
+  const brief = 'b'.repeat(300)
+  const plan = (n) => ({
+    id: 'j',
+    title: 'T',
+    steers: [],
+    final: {
+      at: 1,
+      summary: 's',
+      decisions: [],
+      risks: [],
+      questions: [],
+      steps: Array.from({ length: 10 }, (_, i) => ({ title: 'T' + i, brief, who: '' })),
+      disagreements: [
+        { text: 'k'.repeat(300), held: ['V1'] },
+        ...Array.from({ length: n }, () => ({ text: 'o'.repeat(400), held: ['V2'], added: true })),
+      ],
+    },
+  })
+  assert.doesNotMatch(basePlan(plan(2)).text, /shortened/)
+  const { text } = basePlan(plan(20))
+  assert.ok(Buffer.byteLength(text) <= PLAN_BYTES)
+  assert.equal(text.split(brief).length, 11, 'every step keeps its brief')
+  assert.ok(text.includes('k'.repeat(300)), 'an objection the manager named stays whole')
+  assert.match(text, /plan shortened/)
+})
+test('a voice that may not open files is never blamed for it', async (t) => {
+  const { c, trace, start } = room(t, ({ call }) =>
+    call.stage === 'opinion' ? { ...json(say(call)), looked: false } : undefined,
+  )
+  const j = await finish(c, start())
+  assert.ok(!j.events.some((m) => m.unread))
+  assert.ok(trace.every((r) => !r.prompt.includes('"unread":true')))
 })
 
 test('another manager writes the plan when the first one fails, inside the agreed calls', async (t) => {
@@ -660,7 +740,9 @@ test('long answers of fourteen voices fit the request with every voice and objec
   )
   assert.equal(joint.steps.length, 12)
   assert.equal(joint.steps[0].who, '')
-  assert.equal(joint.disagreements.length, 14)
+  const open = latest(job).filter((a) => a.stance !== 'agree')
+  assert.equal(open.length, 14)
+  assert.equal(joint.disagreements.length, open.reduce((n, a) => n + a.objections.length, 0))
   job.final = { ...joint, at: 5 }
   const base = basePlan(job, 'My own answer. '.repeat(100).trim())
   assert.match(base.text, /\(plan shortened[^)]*\)/)

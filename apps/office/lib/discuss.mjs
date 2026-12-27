@@ -58,12 +58,28 @@ export function callsLeft(j) {
   }
   return n
 }
+// PAO-72A rule 3: files selected for the request reach every voice in round 1, and a
+// voice that opened files in an earlier round still knows them.
+export function unseen(j, call) {
+  if (call.round === 1) return j.context.length <= (call.omitted?.length || 0)
+  for (let r = 1; r < call.round; r++) {
+    const a = j.answers[opinionKey(r, call.voice)]
+    if (a && !a.unread) return false
+  }
+  return true
+}
 // Rule 9: open disagreement the manager left out, in the words of the voice itself.
 export function openDissent(j, disagreements) {
   const named = new Set(disagreements.flatMap((d) => d.held))
   return latest(j)
     .filter((a) => a.round > 1 && a.stance !== 'agree' && !named.has(a.voice))
-    .map((a) => ({ text: (a.objections[0]?.text || a.summary).slice(0, 400), held: [a.voice], added: true }))
+    .flatMap((a) =>
+      (a.objections.length ? a.objections.map((o) => o.text) : [a.summary]).map((text) => ({
+        text: text.slice(0, 400),
+        held: [a.voice],
+        added: true,
+      })),
+    )
 }
 // The owner's version of the plan. `nameOf` gives a voice its display name, `seatName` a seat.
 export function planText(j, plan, nameOf, seatName = (id) => id) {
@@ -136,10 +152,15 @@ export function basePlan(j, said = '') {
     // section as long as it fits; what is left out is named for the next team.
     const left = new Map()
     const cut = () => '(plan shortened' + (left.size ? '; left out: ' + [...left].map(([k, n]) => k + ' ' + n).join(', ') : '') + ')'
-    let brief = 0,
-      row = 0
+    let brief = Infinity,
+      row = Infinity
     const fits = () => bytes((text = body(brief, row, sections) + '\n' + cut())) <= room
+    // Objections the app added give way before the steps do.
+    const open = sections.find(([title]) => title === 'Open disagreements')
+    for (const n of [160, 100])
+      if (!fits()) open[1] = f.disagreements.map((d) => clip(flat(d.text), d.added ? n : Infinity))
     const sizes = [
+      [Infinity, Infinity],
       ...[900, 600, 400, 300, 200, 120].map((n) => [n, Infinity]),
       ...[400, 250, 160, 100, 60].map((n) => [60, n]),
       [30, 60],

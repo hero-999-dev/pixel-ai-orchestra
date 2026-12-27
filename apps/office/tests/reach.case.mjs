@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { cliModel, REACHES, reachLevel, reachArgs, reachBrief, takeWriter, writerOf } from '../lib/reach.mjs'
-import { reachCommand } from '../lib/runner.mjs'
+import { lookedAround, reachCommand } from '../lib/runner.mjs'
 import { snapshotProject, projectChanges, undoChanges } from '../lib/workspace.mjs'
 import { withRoster, cast } from '../lib/catalog.mjs'
 import { temp, office, finish, fixture } from './helpers.mjs'
@@ -96,6 +96,42 @@ test('the brief allows edits only at full', () => {
   assert.match(full, /edit its files/)
   assert.match(read, /read-only tools/)
   assert.ok(!read.includes('edit its files'))
+})
+
+test('a discussing voice is told to open files, and Vibe how many turns it has', () => {
+  const brief = (level, stage, pool) => reachBrief('Rules.', level, { stage, pool })
+  assert.match(brief('read', 'opinion', 'codex'), /open the files the request is about/)
+  assert.doesNotMatch(brief('read', 'opinion', 'codex'), /turns in all/)
+  assert.match(brief('read', 'opinion', 'mistral'), /at most 12 turns in all/)
+  assert.match(brief('read', 'joint', 'mistral'), /at most 12 turns in all/)
+  assert.doesNotMatch(brief('read', 'joint', 'mistral'), /open the files/)
+  // Without a project nothing can be opened, and other stages keep their brief.
+  assert.equal(brief('answer', 'opinion', 'mistral'), 'Rules.')
+  for (const stage of ['quality', 'final', 'chat']) assert.equal(brief('read', stage, 'mistral'), reachBrief('Rules.', 'read'), stage)
+})
+
+test('Codex may read with commands, everyone else keeps the reading line', () => {
+  const brief = (pool, level = 'read') => reachBrief('Rules.', level, { stage: 'quality', pool })
+  assert.match(brief('codex'), /read-only shell commands/)
+  assert.doesNotMatch(brief('codex'), /No shell/)
+  assert.match(brief('codex'), /stops writes and network/)
+  for (const pool of pools.filter((p) => p !== 'codex')) assert.equal(brief(pool), reachBrief('Rules.', 'read'), pool)
+  assert.equal(brief('codex', 'full'), reachBrief('Rules.', 'full'))
+})
+test('only a run that surely used no tool counts as not having looked', () => {
+  const item = (type) => JSON.stringify({ type: 'item.completed', item: { type } })
+  const codex = (...types) => lookedAround('codex', types.map(item).join('\n'))
+  assert.equal(codex('agent_message'), false)
+  assert.equal(codex('error', 'reasoning', 'agent_message'), false)
+  assert.equal(codex('command_execution', 'agent_message'), true)
+  // Measured on 27 December 2026: without a command it read through a tool of its own.
+  assert.equal(codex('mcp_tool_call', 'agent_message'), true)
+  assert.equal(lookedAround('mistral', '', { steps: 1 }), false)
+  assert.equal(lookedAround('mistral', '', { steps: 4 }), true)
+  assert.equal(lookedAround('mistral', '', undefined), undefined)
+  assert.equal(lookedAround('claude', JSON.stringify({ type: 'result', num_turns: 1 })), false)
+  assert.equal(lookedAround('claude', JSON.stringify({ type: 'result', num_turns: 3 })), true)
+  for (const pool of ['google', 'cursor', 'grok']) assert.equal(lookedAround(pool, '{"type":"result","num_turns":1}'), undefined, pool)
 })
 
 test('one writer per project', () => {

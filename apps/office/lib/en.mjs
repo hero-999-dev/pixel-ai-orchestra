@@ -1,5 +1,17 @@
 // English messages. Keys match the Turkish source text.
 export default {
+  "Geçti, uygulanmayan dosyalar denenmedi": "Passed, unapplied files not tested",
+  "Yalnız teslim edilen testler geçti": "Only the delivered tests passed",
+  "Teslim edilen testler geçmedi": "The delivered tests failed",
+  "Dosya açmadı": "Opened no files",
+  "Bu görüş proje dosyaları açılmadan yazıldı.": "This opinion was written without opening the project files.",
+  "Toplam {n} görev. Çalışırken akışı değişen {m} görev yalnızca son akışında sayılır.": "Total tasks: {n}. Tasks that changed workflow while running: {m}, counted only in the last one.",
+  "Model incelemesi": "Model review",
+  "Yerel test": "Local test",
+  "Senin kararın": "Your decision",
+  "Geçmedi": "Failed",
+  "Sonuç vermedi": "No result",
+  "Bekleniyor": "Pending",
   "İlk sürüm için görevleri, riskleri ve teslim kontrollerini belirleyin.": "Define the tasks, risks and release checks for our first version.",
   "ile başla": "Get started with",
   "Ofiste bir görevin nasıl paylaşıldığını, devredildiğini ve oylamaya sunulduğunu izle.": "Watch the team divide a task, hand off work and vote on the result.",

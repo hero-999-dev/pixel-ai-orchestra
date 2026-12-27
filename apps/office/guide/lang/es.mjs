@@ -56,7 +56,7 @@ export default {
     ],
     [
       "Primera ronda: opiniones independientes",
-      "Cada modelo estudia el tema sin ver las demás respuestas. Dos conexiones al mismo modelo cuentan como una sola voz. La segunda conexión queda de reserva."
+      "Cada modelo estudia el tema sin ver las demás respuestas. Dos conexiones al mismo modelo cuentan como una sola voz. La segunda conexión queda de reserva. A un modelo que puede leer la carpeta del proyecto se le pide que abra primero los archivos pertinentes. Si es seguro que no abrió ninguno, junto a su opinión aparece «No abrió archivos»."
     ],
     [
       "Segunda ronda: crítica mutua",

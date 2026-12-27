@@ -8,7 +8,7 @@ import { office, fixture, finish, temp, agent } from './helpers.mjs'
 import { assessTask } from '../lib/scope.mjs'
 import { decide, smartExplicit } from '../lib/smart.mjs'
 import { rules, cast, titles } from '../lib/catalog.mjs'
-import { reachLevel, reachArgs } from '../lib/reach.mjs'
+import { READ_TURNS, reachLevel, reachArgs } from '../lib/reach.mjs'
 import { stageEffort } from '../lib/stage-effort.mjs'
 import { qualityVerdict } from '../lib/quality.mjs'
 import { auditFits, Workflow } from '../lib/workflow.mjs'
@@ -175,6 +175,8 @@ test('rule 4: a reading Mistral audit gets 4 turns, other stages and CLIs stay a
   const turns = (a) => a[a.indexOf('--max-turns') + 1]
   assert.equal(turns(at('mistral', 'read', 'quality')), '4')
   assert.equal(turns(at('mistral', 'read', 'final')), '12')
+  // PAO-72A: at 4 a discussing voice read until it was cut off.
+  for (const stage of ['opinion', 'joint']) assert.equal(turns(at('mistral', 'read', stage)), String(READ_TURNS), stage)
   assert.equal(turns(at('mistral', 'full', 'final')), '40')
   for (const pool of ['codex', 'claude', 'google', 'cursor', 'grok'])
     assert.deepEqual(at(pool, 'read', 'quality'), at(pool, 'read', 'final'), pool)

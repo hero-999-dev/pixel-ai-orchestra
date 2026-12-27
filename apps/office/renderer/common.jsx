@@ -1,5 +1,5 @@
 import { tx, say, labels, intl } from '../lib/i18n.mjs'
-import { testHeld } from '../lib/decide.mjs'
+import { deliveryProof, testHeld } from '../lib/decide.mjs'
 import { useEffect, useRef, useState, createContext, useContext } from 'react'
 import { paintPortrait, tones } from 'pomo-stage'
 import { freeAction } from '../lib/cues.mjs'
@@ -108,6 +108,15 @@ export function Icon({
       {children}
     </button>
   )
+}
+// Model review, local test and the owner's decision, side by side and never merged.
+export function ProofRows({ j }) {
+  return deliveryProof(j).map((x) => (
+    <span key={x.key} className={x.tone}>
+      <i aria-hidden="true" />
+      <small>{x.title}</small> {x.text}
+    </span>
+  ))
 }
 export function Spinner({ size = 16 }) {
   return <LoaderCircle className="spin" size={size} />

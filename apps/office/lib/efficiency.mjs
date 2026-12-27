@@ -45,7 +45,10 @@ export function workload() {
     squad = { ...solo },
     discuss = { ...solo },
     modes = { solo, pair, squad, crew, discuss }
-  const runs = { solo: new Set(), pair: new Set(), squad: new Set(), crew: new Set(), discuss: new Set() }
+  // A job may change its workflow, for example from one model to a pair. It counts once,
+  // where its newest call ran. Calls, tokens and time stay with the workflow that used them.
+  const last = new Map(),
+    moved = new Set()
   const audit = { pass: 0, revise: 0, uncertain: 0, failed: 0 }
   // Two overlapping questions, not a partition. A failed check is both
   // quality work and an unsuccessful attempt, never two billable calls.
@@ -66,7 +69,10 @@ export function workload() {
     seen.add(t.run)
     const key = workflowOf(t)
     const bucket = modes[key]
-    runs[key].add(t.run)
+    const at = Number.isFinite(t.at) ? t.at : -Infinity,
+      known = last.get(t.run)
+    if (known && known.key !== key) moved.add(t.run)
+    if (!known || at > known.at) last.set(t.run, { at, key })
     const tokens = t.meter?.total
     bucket.calls++
     if (tokens == null) bucket.unmeasured++
@@ -93,8 +99,9 @@ export function workload() {
     const right = { solo: -Infinity, pair: -Infinity, squad: -Infinity, crew: -Infinity, discuss: -Infinity }
     for (const key of Object.keys(modes)) {
       modes[key].activeMs = 0
-      modes[key].runs = runs[key].size
+      modes[key].runs = 0
     }
+    for (const { key } of last.values()) modes[key].runs++
     for (const [start, end, key] of spans.sort((a, b) => a[0] - b[0])) {
       activeMs += Math.max(0, end - Math.max(start, edge))
       edge = Math.max(end, edge)
@@ -106,6 +113,7 @@ export function workload() {
       medianMs = n ? (durations[Math.floor((n - 1) / 2)] + durations[Math.floor(n / 2)]) / 2 : null
     return {
       runs: seen.size,
+      moved: moved.size,
       processMs,
       activeMs,
       medianMs,

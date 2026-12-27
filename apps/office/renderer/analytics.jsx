@@ -306,7 +306,7 @@ export function Performance({ data }) {
             <div key={key} className="effgroup">
               <strong>
                 {title}
-                <small>{countLabel(x.runs, 'görev', 'task')}</small>
+                {x.runs > 0 && <small>{countLabel(x.runs, 'görev', 'task')}</small>}
               </strong>
               <span>
                 {x.ok}/{x.calls} {tx('başarılı')}
@@ -327,6 +327,11 @@ export function Performance({ data }) {
             </div>
           )
         })}
+        {w.moved > 0 && (
+          <small className="effnote">
+            {say('Toplam {n} görev. Çalışırken akışı değişen {m} görev yalnızca son akışında sayılır.', { n: w.runs, m: w.moved })}
+          </small>
+        )}
         {qCount > 0 && (
           <div className="effgroup audit">
             <strong>{tx('Kalite kontrolü')}</strong>

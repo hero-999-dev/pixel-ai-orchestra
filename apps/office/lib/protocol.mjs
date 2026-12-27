@@ -748,9 +748,9 @@ function recheckPrompt(job, call, agent) {
 const DISCUSS = {
   first:
     'Give your own independent opinion on the request before any work starts. Other models answer it separately and you cannot see them. Do not do the work and do not guess what others think. Say what should be done, in which order and why, what you would not do, and what could go wrong. If the request itself is a bad idea, say so. Name a file or fact only if you saw it here. Put what is missing in questions instead of guessing.',
-  next: 'opinions holds the latest position of every participant under an id; yours:true marks your own. Judge the arguments, not how many hold them or how sure they sound. Answer the strongest points, not everyone. Keep your position unless a specific argument or fact defeats it; if you change it, say in changed which argument from whom caused it. Do not agree to be polite. stance agree means you would sign the shared direction as it is; partly and disagree need at least one objection that names the participant and says what to do instead. An empty objections list is a valid answer.',
+  next: 'opinions holds the latest position of every participant under an id; yours:true marks your own. Judge the arguments, not how many hold them or how sure they sound. Answer the strongest points, not everyone. Keep your position unless a specific argument or fact defeats it; if you change it, say in changed which argument from whom caused it. Do not agree to be polite. stance agree means you would sign the shared direction as it is; partly and disagree need at least one objection that names the participant and says what to do instead. An empty objections list is a valid answer. unread:true means that participant opened no project file: check its claims about the project before you use them.',
   joint:
-    'You are the selected manager. Write one plan from this discussion for the owner to approve. No work has been done yet. Ids hide who wrote what and one may be you: give your own view no extra weight. Decide by argument and evidence, not by count. Order the steps; each must be small enough for one worker and have a result that can be checked. who is a suggested seat id from team, or empty. Keep every disagreement that is still open and name who holds it, also when it is against you. Use the ids V1, V2 and so on only in held, never inside a text. Never report agreement the replies do not show. absent lists who did not answer: do not speak for them. If nobody objected to anything, put the shared assumption most likely to be wrong in risks. Put only choices the owner must make in questions.',
+    'You are the selected manager. Write one plan from this discussion for the owner to approve. No work has been done yet. Ids hide who wrote what and one may be you: give your own view no extra weight. Decide by argument and evidence, not by count. Order the steps; each must be small enough for one worker and have a result that can be checked. who is a suggested seat id from team, or empty. Keep every disagreement that is still open and name who holds it, also when it is against you. Use the ids V1, V2 and so on only in held, never inside a text. Never report agreement the replies do not show. unread:true means that participant opened no project file; do not rest a decision about the code on it alone. absent lists who did not answer: do not speak for them. If nobody objected to anything, put the shared assumption most likely to be wrong in risks. Put only choices the owner must make in questions.',
 }
 const DISCUSS_SHAPE = {
   first: { summary: '', answer: 'at most 350 words', risks: [''], questions: [''] },
@@ -779,8 +779,7 @@ function discussPrompt(job, call, agent) {
     'Pixel AI Orchestra • ' +
       agent.name +
       '. Return ONLY one valid JSON object. No Markdown fences, no hidden reasoning. User-facing text in ' +
-      promptLanguage(job.language) +
-      ' unless the user asks for another language.',
+      'the language the request is written in, ' + promptLanguage(job.language) + ' if that is unclear, unless the user asks for another language.',
     DISCUSS[kind],
     job.steers?.length ? INSTRUCTIONS_NOTE : '',
     job.attachments?.length && !call.usePhotos
@@ -810,8 +809,10 @@ function discussPrompt(job, call, agent) {
       ...(!joint && a.voice === call.voice ? { yours: true } : {}),
       round: a.round,
       stance: a.stance || undefined,
+      ...(a.unread ? { unread: true } : {}),
       summary: excerpt(a.summary, 200),
       answer: a.answer,
+      changed: a.changed ? excerpt(a.changed, 200) : undefined,
       objections: a.objections.length ? a.objections : undefined,
     })),
     absent: joint ? absentIn(job, job.discuss.round).map((a) => a.voice) : undefined,

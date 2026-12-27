@@ -1,6 +1,7 @@
 import { cleanChecks } from './efficiency.mjs'
 import { missed } from './steer.mjs'
-import { qualityVerdict, reviewStamp, testEvidence } from './quality.mjs'
+import { tx } from './i18n.mjs'
+import { auditFiles, qualityLabel, qualityVerdict, reviewStamp, testEvidence } from './quality.mjs'
 
 export const DECIDE_MAX = 200
 
@@ -13,6 +14,48 @@ export function testWarning(j) {
   if (run === 'passed') return null
   if (run === 'failed' || due === 'failed') return 'failed'
   return run || ['skipped', 'stale', 'empty', 'error'].includes(due) ? 'missing' : null
+}
+
+// The project test runs on the folder, so a proposal that is not there was not tried.
+const untested = (j) =>
+  auditFiles(j).some((f) => !f.applied && !f.deleted) ||
+  (j.files || []).some(
+    (f, i) => !f.applied && !f.deleted && !j.files.some((x, k) => k > i && x.applied && x.name.toLowerCase() === f.name.toLowerCase()),
+  )
+// Three separate facts about a delivery: what a model said about it, whether the local
+// test really ran, and the owner's own decision. None of them stands in for another.
+export function deliveryProof(j) {
+  const own = j?.test ? null : j?.checks?.proof
+  const verdict = qualityVerdict(j),
+    warning = testWarning(j),
+    run = testEvidence(j?.test)?.status
+  const test =
+    run === 'passed'
+      ? untested(j)
+        ? ['wait', tx('Geçti, uygulanmayan dosyalar denenmedi')]
+        : ['good', tx('Geçti')]
+      : own?.ran || own?.failing?.length
+        ? own.ran
+          ? ['wait', tx('Yalnız teslim edilen testler geçti')]
+          : ['bad', tx('Teslim edilen testler geçmedi')]
+        : run === 'failed' && j.test.code === -1
+        ? ['wait', tx('Sonuç vermedi')]
+        : warning === 'failed'
+        ? ['bad', tx('Geçmedi')]
+        : run === 'stale'
+          ? ['wait', tx('Güncel değil')]
+          : run || (warning && cleanChecks(j?.checks)?.status !== 'skipped')
+            ? ['wait', tx('Sonuç vermedi')]
+            : ['none', tx('Çalıştırılmadı')]
+  const row = (key, title, [tone, text]) => ({ key, title, tone, text })
+  return [
+    row('model', tx('Model incelemesi'), [
+      verdict === 'pass' ? 'good' : verdict === 'revise' ? 'bad' : verdict ? 'wait' : 'none',
+      qualityLabel(verdict),
+    ]),
+    row('test', tx('Yerel test'), test),
+    row('owner', tx('Senin kararın'), j?.accepted && j.status === 'done' ? ['good', tx('Onaylandı')] : ['wait', tx('Bekleniyor')]),
+  ]
 }
 
 // docs/karar-PAO-61A.md: a delivery whose newest local test failed is held. The saved

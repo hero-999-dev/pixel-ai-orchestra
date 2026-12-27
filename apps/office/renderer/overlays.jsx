@@ -51,6 +51,7 @@ import {
   Toggle,
   Field,
   Confirm,
+  ProofRows,
 } from './common.jsx'
 import { Add, Team, Rules, Person, Limits, SettingsView } from './team.jsx'
 import { FileShelf } from './floor.jsx'
@@ -1253,6 +1254,11 @@ function Delivery({ close }) {
         <div className="calc">{tx('Prova · Örnek yanıtlar ve dosyalar. Projeye yazma kapalı.')}</div>
       )}
       {mark('review')}
+      {!j.direct && !j.discuss && (
+        <div className="proof">
+          <ProofRows j={j} />
+        </div>
+      )}
       {!j.direct && !j.discuss && <QualityPanel />}
       {mark('answer')}
       <h3>
