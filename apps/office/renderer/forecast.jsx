@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Clock3, Gauge, Route, Settings2, TriangleAlert } from 'lucide-react'
 import { providers, periods, titles } from '../lib/catalog.mjs'
-import { tx, percent, countLabel, intl } from '../lib/i18n.mjs'
+import { tx, say, percent, countLabel, intl } from '../lib/i18n.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
 import { recentPerformance } from '../lib/efficiency.mjs'
 import { duration } from '../lib/console.mjs'
@@ -17,6 +17,7 @@ import {
   amount,
   Header,
 } from './common.jsx'
+import { discussing } from './discussion.jsx'
 import './forecast.css'
 import './call-estimates.css'
 
@@ -278,6 +279,9 @@ export function ForecastResult({ plan }) {
             )}
           </div>
         </div>
+        {plan.needsConsent && (
+          <p>{say('Bu tartışma proje sınırını aşar. Gönderirken {n} çağrıyı ayrıca onaylarsın.', { n: plan.expected })}</p>
+        )}
         {!!missing.length && (
           <p>
             {tx('Güncel ölçümü olmayan hesaplar')} · {missing.map(groupLabel).join(', ')}
@@ -484,7 +488,7 @@ export function Forecast({ close, photos = 0, code = false, scope, request = '',
           <i>{strict && <Check size={12} />}</i>
           {tx('Güncel ölçüm şartı')}
         </button>
-        {!p.direct && !p.rules.pair && (!p.smart || plan?.smart?.requested === 'crew') && (
+        {!p.direct && !p.rules.pair && !discussing(p) && (!p.smart || plan?.smart?.requested === 'crew') && (
           <button
             className="btn"
             aria-pressed={reviewAll}

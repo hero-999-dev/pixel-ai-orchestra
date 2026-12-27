@@ -56,6 +56,28 @@ export function readMeter(pool, envelope) {
   return { in: input, out: output, total, cached: read, written, reasoning, referenceUsd, effective }
 }
 
+// PAO-70A rule 7: `usage` covers one turn of the main agent. `modelUsage` of the
+// last result covers the whole run with every sub-agent, so it is read once.
+export function runMeter(envelope) {
+  const own = readMeter('claude', envelope)
+  const rows = Object.values(envelope?.modelUsage || {})
+  const known = rows.length && rows.every((r) => first(r?.inputTokens) != null && first(r?.outputTokens) != null)
+  // Without it the sub-agents are missing: never pass that off as the whole.
+  if (!known) return own && { ...own, total: undefined, partial: true }
+  const sum = (field) => rows.reduce((n, r) => n + (first(r[field]) || 0), 0)
+  return readMeter('claude', {
+    model: envelope.model,
+    modelUsage: envelope.modelUsage,
+    total_cost_usd: envelope.total_cost_usd,
+    usage: {
+      input_tokens: sum('inputTokens'),
+      output_tokens: sum('outputTokens'),
+      cache_read_input_tokens: sum('cacheReadInputTokens'),
+      cache_creation_input_tokens: sum('cacheCreationInputTokens'),
+    },
+  })
+}
+
 export function combineMeters(meters) {
   const valid = meters.filter(Boolean)
   if (!valid.length) return
@@ -79,7 +101,7 @@ export function captureMeter(ticket, usage, prompt, answer) {
   const ref = amount(usage?.referenceUsd, reported?.referenceUsd)
   const input = first(usage?.in, reported?.in)
   const output = first(usage?.out, reported?.out)
-  const total = first(usage?.total, reported?.total)
+  const total = usage?.partial ? undefined : first(usage?.total, reported?.total)
   const estimate = answer && total == null
   const source =
     ticket.mode === 'demo'

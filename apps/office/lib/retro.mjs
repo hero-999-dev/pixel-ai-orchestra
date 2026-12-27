@@ -6,7 +6,7 @@ import { signals } from './performance.mjs'
 import { cleanChecks } from './efficiency.mjs'
 import { qualityVerdict } from './quality.mjs'
 
-const ORDER = ['lead', 'plan', 'branch', 'review', 'reply', 'vote', 'final', 'quality', 'repair', 'fix', 'chat']
+const ORDER = ['lead', 'plan', 'branch', 'review', 'reply', 'vote', 'opinion', 'joint', 'final', 'quality', 'repair', 'fix', 'chat']
 const stageOrder = (a, b) => {
   const x = ORDER.indexOf(a),
     y = ORDER.indexOf(b)
@@ -87,6 +87,8 @@ function appliedAuthors(files) {
 export function jobRetro(job, calls, options) {
   // Rule 2.
   if (!isObject(job) || job.status !== 'done' || job.direct || job.mode !== 'live') return null
+  // PAO-69A: a plan is not a delivery to learn from.
+  if (job.discuss) return null
   // Rule 3: a running call is not counted.
   const done = (Array.isArray(calls) ? calls : []).filter((t) => isObject(t) && !t.busy)
   if (!done.length) return null

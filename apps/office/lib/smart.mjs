@@ -24,6 +24,7 @@ const reasons = {
   review: 'Bağımsız inceleme istendi',
   revision: 'Önceki teslim düzeltiliyor',
   plan: 'Plan onayı açık',
+  planned: 'Ekibin ortak planından başladı',
   ceiling: 'Çağrı tavanına uyarlandı',
   availability: 'Uygun modeller sınırlı',
   branches: 'İş kolu sayısı sınırlı',
@@ -40,7 +41,7 @@ export const kindName = (kind) =>
 export function reasonName(key) {
   return Object.hasOwn(reasons, key) ? tx(reasons[key]) : ''
 }
-export function localScope(request, { files = 0, images = 0, revision = false, priorRisk } = {}) {
+export function localScope(request, { files = 0, images = 0, revision = false, priorRisk, planned = false } = {}) {
   const hint = assessTask(request, { files, images })
   if (revision) {
     hint.reasons = ['revision', ...hint.reasons.filter((x) => x !== 'simple')]
@@ -51,6 +52,11 @@ export function localScope(request, { files = 0, images = 0, revision = false, p
       hint.reasons = [...new Set([...hint.reasons, ...priorRisk])]
     }
   }
+  // PAO-69A: the team already discussed it, so it is never treated as light work.
+  if (planned) {
+    hint.reasons = ['planned', ...hint.reasons.filter((x) => x !== 'simple')]
+    delete hint.work
+  }
   const code = taskDomain({ request }, { stage: 'branch' }) === 'code'
   return {
     ...hint,
@@ -60,7 +66,7 @@ export function localScope(request, { files = 0, images = 0, revision = false, p
   }
 }
 // PAO-30B rule 2: these reasons, like risk, always outrank a light work code.
-const NOT_LIGHT = ['review', 'full_team', 'parallel_work', 'one_model', 'plan', 'revision', 'multi_domain']
+const NOT_LIGHT = ['review', 'full_team', 'parallel_work', 'one_model', 'plan', 'planned', 'revision', 'multi_domain']
 function safeWork(hint) {
   if (!works.includes(hint?.work) || hint.risk === true || ['squad', 'crew'].includes(hint.kind)) return null
   const why = Array.isArray(hint.reasons) ? hint.reasons : []
@@ -100,6 +106,8 @@ export function safeScope(hint) {
 }
 export function decide(project, raw, team, hint, available) {
   const rules = normalizeRules(raw)
+  // A project that was last used for discussions keeps the setting; a smart plan never reads it.
+  if (project.smart && !project.direct) rules.discuss = false
   if (project.direct || !project.smart) return { direct: !!project.direct, rules, smart: null }
   const base = safeScope(hint)
   // PAO-30B rules 2 and 9: a plan gate or a rehearsal never counts as light work.

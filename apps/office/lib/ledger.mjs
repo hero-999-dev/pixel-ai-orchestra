@@ -20,6 +20,7 @@ const metadata = (ticket) => {
     ceiling,
     steps,
     sub,
+    workflows,
     agent,
     pool,
     quotaPool,
@@ -71,6 +72,7 @@ const metadata = (ticket) => {
     ceiling,
     steps,
     sub,
+    workflows,
   }
 }
 function scopeMatches(w, all, t) {

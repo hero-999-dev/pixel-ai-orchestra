@@ -22,6 +22,7 @@ export const EFFORTS = Object.freeze([
   'max',
   'ultra',
   'persistent',
+  'ultracode',
 ])
 const VENDOR_WORDS = ['claude', 'anthropic', 'openai', 'google']
 
@@ -145,8 +146,8 @@ export function displayModel(a, { compact = false } = {}) {
 // settings or a future replacement of the same seat into the activity log.
 export function routeSnapshot(a) {
   if (!a) return null
-  const { model, effort, pool, name, alias } = a
-  return { model, effort, pool, name, alias }
+  const { model, effort, pool, name, alias, seatEffort } = a
+  return { model, effort, pool, name, alias, ...(seatEffort ? { seatEffort } : {}) }
 }
 export const hostLabel = (pool) =>
   ({

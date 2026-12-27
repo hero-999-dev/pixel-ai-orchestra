@@ -2,6 +2,20 @@ import { tx, say, countLabel } from '../lib/i18n.mjs'
 import { testHeld, testWarning } from '../lib/decide.mjs'
 import { STEER_CHARS, STEER_MAX, canTake, jobTitle, missed, noSpare, stepTitle } from '../lib/steer.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
+import {
+  AbsentLine,
+  BasePlanLink,
+  Opinion,
+  PlanActions,
+  RoundLine,
+  Standing,
+  discussing,
+  discussionHint,
+  discussionPlan,
+  discussionProgress,
+  discussionRows,
+  enterKey,
+} from './discussion.jsx'
 import { taskDomain } from '../lib/benchmarks.mjs'
 import { localScope, decide, kindName, reasonName } from '../lib/smart.mjs'
 import { selectedNotes } from '../lib/memory.mjs'
@@ -28,6 +42,7 @@ import {
   ImagePlus,
   Info,
   ListChecks,
+  MessageSquareQuote,
   MessagesSquare,
   Mic,
   Moon,
@@ -91,12 +106,16 @@ function Welcome({ a, send, write, working }) {
               ? tx(
                   'Seçtiğin yönetici teslimi hazırlar. İkinci model dosyaları ve yanıtı bağımsız olarak denetler.',
                 )
-              : demo
-                ? tx('Ofiste bir görevin nasıl paylaşıldığını, devredildiğini ve oylamaya sunulduğunu izle.')
-                : say(
-                    '{name} görevi ekibe dağıtacak. Eleştirileri, oylamayı ve teslimi buradan izleyebilirsin.',
-                    { name: a.name },
-                  )}
+              : p.rules.discuss
+                ? tx(
+                    'Her model kendi görüşünü bildirir, sonra birbirlerini eleştirirler. Yönetici tek bir plan yazar. Hiçbir dosya değişmez. İşi bu plandan sen başlatırsın.',
+                  )
+                : demo
+                  ? tx('Ofiste bir görevin nasıl paylaşıldığını, devredildiğini ve oylamaya sunulduğunu izle.')
+                  : say(
+                      '{name} görevi ekibe dağıtacak. Eleştirileri, oylamayı ve teslimi buradan izleyebilirsin.',
+                      { name: a.name },
+                    )}
       </p>
       {demo ? (
         <>
@@ -140,7 +159,7 @@ function Welcome({ a, send, write, working }) {
           </button>
         </div>
       )}
-      {!p.smart && !p.direct && !p.rules.pair && (
+      {!p.smart && !p.direct && !p.rules.pair && !p.rules.discuss && (
         <div className="miniinfo">
           <button onClick={() => open('rules')}>
             <GitBranch size={15} />
@@ -203,6 +222,7 @@ export function Message({ m, prior }) {
     return f && <PreviewButton file={f} />
   }
   if (m.type === 'route') return null
+  if (m.type === 'message' && m.stage === 'opinion') return <Opinion m={m} />
   if (m.type === 'revision') return <RevisionLink revision={j.revisionOf} />
   if (m.type !== 'message')
     return (
@@ -251,6 +271,7 @@ export function Message({ m, prior }) {
           {vote}
         </div>
       )}
+      {m.stage === 'joint' && <Standing />}
       <Answer text={m.text} key={s.general.ui} />
       {['chat', 'final'].includes(m.stage) && j.mode === 'live' && (
         <FormatNotice request={j.request} answer={m.text} />
@@ -346,9 +367,13 @@ export function SteerBox({ close }) {
       />
       <small>
         {!open
-          ? tx('Bu iş artık talimat almıyor. Bitince Düzeltme iste ile gönder.')
+          ? j.discuss
+            ? tx('Bu tartışma artık talimat almıyor. Yeni bir mesajla sürdür.')
+            : tx('Bu iş artık talimat almıyor. Bitince Düzeltme iste ile gönder.')
           : full
-            ? tx('Bir işe en çok 5 talimat eklenir. Kalanını Düzeltme iste ile gönder.')
+            ? j.discuss
+              ? tx('Bir işe en çok 5 talimat eklenir. Kalanını yeni bir mesajla gönder.')
+              : tx('Bir işe en çok 5 talimat eklenir. Kalanını Düzeltme iste ile gönder.')
             : noSpare(j)
               ? tx('Bu işte boş çağrı yok. Talimat yetişmezse uyarı görürsün ve düzeltme isteğine eklenir.')
               : tx('Çalışan adım bunu görmez, sonraki adım görür.')}
@@ -407,7 +432,7 @@ export function RunActions() {
     return (
       <>
       {steering === j.id && <SteerBox key={j.id} close={() => steer(null)} />}
-      <div className="runline">
+      <div className={'runline' + (j.discuss ? ' talk' : '')}>
         <Spinner size={15} />
         <div className="expand">
           <b className="activeauthor" title={activeNames.join(', ')}>
@@ -415,22 +440,25 @@ export function RunActions() {
             {activeNames.length === 1 ? ' · ' + activeNames[0] : ''}
           </b>
           <small>
+            {j.discuss && j.stage === 'opinion' ? discussionProgress(j) + ' · ' : ''}
             {say('{used} / {max} çağrı', { used: j.used, max: j.rules.maxCalls })}
             {' · '}
             {countLabel(Object.keys(j.inflight).length, 'çalışan', 'active', 'active')}
           </small>
         </div>
-        {canTake(j) && steering !== j.id && (
-          <button type="button" className="btn" onClick={() => steer(j.id)}>
-            {tx('Talimat ekle')}
-          </button>
-        )}
-        <Icon title={tx('Duraklat')} disabled={j.status === 'stopping'} onClick={() => control('pause')}>
-          <Pause size={15} />
-        </Icon>
-        <Icon title={tx('İptal et')} onClick={cancel}>
-          <Square size={14} />
-        </Icon>
+        <div className="runbuttons">
+          {canTake(j) && steering !== j.id && (
+            <button type="button" className="btn" onClick={() => steer(j.id)}>
+              {tx('Talimat ekle')}
+            </button>
+          )}
+          <Icon title={tx('Duraklat')} disabled={j.status === 'stopping'} onClick={() => control('pause')}>
+            <Pause size={15} />
+          </Icon>
+          <Icon title={tx('İptal et')} onClick={cancel}>
+            <Square size={14} />
+          </Icon>
+        </div>
       </div>
       </>
     )
@@ -491,6 +519,8 @@ export function RunActions() {
         </div>
       </div>
     )
+  // The plan has its own card at its end; there are no files to undo.
+  if (j.discuss) return null
   if (!previousOK(j) || j.direct) return <UndoJob />
   const verdict = qualityVerdict(j)
   const late = missed(j).length > 0
@@ -739,9 +769,14 @@ export function Chat() {
         load(false)
       }
     })
-  const answerOnly = !demo && !!p.dir && only
+  const members = s.roster.filter((a) => p.members.includes(a.id))
+  // PAO-69A: a discussion only reads, so the write switch has no meaning there.
+  const talk = discussing(p) ? discussionPlan(p, members) : null
+  const answerOnly = !demo && !!p.dir && only && !talk
+  const tooFew = !!talk && talk.voices < 2
+  const consent = useRef(null)
   async function send(txt, example = false) {
-    if (sending.current || reading.current || working || voice.rec) return
+    if (sending.current || reading.current || working || voice.rec || tooFew) return
     if (!txt.trim() && !photos.length) return
     const request = txt.trim() || tx('Ekli görselleri inceleyip bulguları ve önerileri paylaş.')
     const prev =
@@ -760,6 +795,8 @@ export function Chat() {
         memoryVersion: s.memory?.version,
         rehearseLimit: demo,
         answerOnly: !example && answerOnly,
+        // The number is on the button; the office refuses any other one.
+        ...(talk?.consent ? { callsOK: talk.calls } : {}),
       })
       if (!example) {
         drafts.delete(key)
@@ -779,7 +816,6 @@ export function Chat() {
   const query =
     text.trim() || (photos.length ? tx('Ekli görselleri inceleyip bulguları ve önerileri paylaş.') : '')
   const scope = p.smart ? localScope(query, { files: names.length, images: photos.length }) : undefined
-  const members = s.roster.filter((a) => p.members.includes(a.id))
   const selection =
     scope &&
     decide(
@@ -880,19 +916,29 @@ export function Chat() {
           />
         </div>
         <Tabs
-          value={p.smart ? 'smart' : p.direct ? 'solo' : p.rules.pair ? 'pair' : 'crew'}
+          value={p.smart ? 'smart' : p.direct ? 'solo' : p.rules.pair ? 'pair' : talk ? 'discuss' : 'crew'}
           onChange={(v) =>
-            act('project', { direct: v === 'solo', smart: v === 'smart', rules: { pair: v === 'pair' } })
+            act('project', {
+              direct: v === 'solo',
+              smart: v === 'smart',
+              rules: { pair: v === 'pair', discuss: v === 'discuss' },
+            })
           }
-          className="channel"
+          className="channel five"
           tabs={[
             ['smart', tx('Akıllı'), Sparkles],
             ['solo', tx('Tek model'), MessagesSquare],
             ['pair', tx('Üret + denetle'), FileCheck2],
             ['crew', tx('Ekip'), UsersRound],
+            ['discuss', tx('Tartış'), MessageSquareQuote, tx('Tartış ve planla')],
           ]}
         />
       </div>
+      {talk && (
+        <button className={'discusshint' + (tooFew ? ' short' : '')} onClick={() => open('rules')} title={tx('Çalışma kuralları')}>
+          {discussionHint(talk)}
+        </button>
+      )}
       {!demo && (
         <button className="livehint" onClick={forecast} title={tx('Canlı dağılım tahmini')}>
           <Dot status={available ? 'ok' : 'sleep'} />
@@ -921,9 +967,11 @@ export function Chat() {
                 ? ' · ' + kindName(j.smart.kind)
                 : !j.direct && j.rules.pair
                   ? ' · ' + tx('Üret + denetle')
-                  : j.consoleSeat
-                    ? ' · CLI'
-                    : ''}
+                  : j.discuss
+                    ? ' · ' + tx('Tartışma')
+                    : j.consoleSeat
+                      ? ' · CLI'
+                      : ''}
             </span>
             {j.via === 'inbox' && (
               <span className="runmode inbox" title={j.from || ''}>
@@ -968,16 +1016,26 @@ export function Chat() {
                   ))}
                 </React.Fragment>
               ))}
-              {!!j.parent && !s.history?.length && (
+              {!!j.parent && !(s.planGone && j.parent === j.basePlan?.id) && !s.history?.length && (
                 <button className="link" onClick={() => act('select', { job: j.parent })}>
                   <History size={13} />
                   {tx('Önceki teslim')}
                 </button>
               )}
-              {visibleEvents(j).map((m) => (
-                <Message m={m} key={m.id} />
-              ))}
+              {discussionRows(visibleEvents(j), j).map((row) =>
+                row.event ? (
+                  <React.Fragment key={row.event.id}>
+                    <Message m={row.event} />
+                    {row.event.type === 'user' && <BasePlanLink plan={j.basePlan} />}
+                  </React.Fragment>
+                ) : row.absent ? (
+                  <AbsentLine key={'absent-' + row.absent[0].round} rows={row.absent} />
+                ) : (
+                  <RoundLine key={'round-' + row.round} round={row.round} />
+                ),
+              )}
               <DeliveryRating />
+              {j.discuss && previousOK(j) && <PlanActions />}
             </>
           )}
         </div>
@@ -1007,7 +1065,7 @@ export function Chat() {
             {linked && <X size={12} />}
           </button>
         )}
-        {!demo && !!p.dir && (
+        {!demo && !!p.dir && !talk && (
           <button
             className="parent"
             aria-pressed={answerOnly}
@@ -1054,9 +1112,11 @@ export function Chat() {
               placeholder={
                 p.direct
                   ? tx('Sohbete bir mesaj yaz…')
-                  : demo
-                    ? tx('Prova için bir görev yaz…')
-                    : say('{name} için bir görev yaz…', { name: a.name })
+                  : talk
+                    ? tx('Ekibin tartışacağı konuyu yaz…')
+                    : demo
+                      ? tx('Prova için bir görev yaz…')
+                      : say('{name} için bir görev yaz…', { name: a.name })
               }
               rows={2}
               maxLength={10000}
@@ -1070,10 +1130,10 @@ export function Chat() {
                 }
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault()
-                  send(text)
-                }
+                const press = enterKey(e, talk)
+                if (press) e.preventDefault()
+                if (press === 'send') send(text)
+                else if (press) consent.current?.focus()
               }}
             />
           )}
@@ -1088,7 +1148,7 @@ export function Chat() {
               e.target.value = ''
             }}
           />
-          <div className="row composebar">
+          <div className={'row composebar' + (talk?.consent ? ' consent' : '')}>
             <Icon
               title={tx('Görsel ekle')}
               disabled={loading || working}
@@ -1120,12 +1180,16 @@ export function Chat() {
               <Mic size={18} />
             </Icon>
             <Icon
-              className="send"
-              disabled={working || loading || !!voice.rec || (!text.trim() && !photos.length)}
-              title={p.direct ? tx('Mesajı gönder') : demo ? tx('Provayı gönder') : tx('Canlı görevi gönder')}
+              ref={consent}
+              className={'send' + (talk?.consent ? ' wide' : '')}
+              // The Enter that led here must be released first; holding it is not a yes.
+              onKeyDown={(e) => e.repeat && e.preventDefault()}
+              disabled={tooFew || working || loading || !!voice.rec || (!text.trim() && !photos.length)}
+              title={tooFew ? tx('Tartışma için en az iki farklı model seç.') : talk?.consent ? say('{n} çağrıyla başlat', { n: talk.calls }) : p.direct ? tx('Mesajı gönder') : demo ? tx('Provayı gönder') : tx('Canlı görevi gönder')}
               onClick={() => send(text)}
             >
               {working ? <Spinner /> : <ArrowUp size={19} strokeWidth={2.5} />}
+              {talk?.consent && say('{n} çağrıyla başlat', { n: talk.calls })}
             </Icon>
           </div>
         </div>
@@ -1140,7 +1204,9 @@ export function Chat() {
                 ? tx('Sohbet')
                 : p.rules.pair
                   ? tx('Üret ve denetle · 2 çağrı')
-                  : say('{n} çağrı sınırı', { n: p.rules.maxCalls })}
+                  : talk
+                    ? tx('Tartışma')
+                    : say('{n} çağrı sınırı', { n: p.rules.maxCalls })}
           <span>{tx('Shift + Enter · Yeni satır')}</span>
         </div>
       </div>

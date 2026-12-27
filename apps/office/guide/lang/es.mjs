@@ -47,6 +47,34 @@ export default {
       "Cinco partes, dos revisiones y una ronda requieren 13 llamadas. Con los mismos ajustes, revisar todas las partes usa 19. El control independiente predeterminado usa una más. El total es entonces de 14 o 20. Los reintentos también se descuentan del límite."
     ]
   ],
+  "discuss": [
+    "Debatir y planificar",
+    "Deja que tu equipo hable antes de empezar el trabajo.",
+    [
+      "Qué hace",
+      "Antes de una tarea grande, elige la pestaña Debatir y escribe el tema. No cambia ningún archivo. Al final ves un único plan conjunto y las preguntas que esperan tu decisión."
+    ],
+    [
+      "Primera ronda: opiniones independientes",
+      "Cada modelo estudia el tema sin ver las demás respuestas. Dos conexiones al mismo modelo cuentan como una sola voz. La segunda conexión queda de reserva."
+    ],
+    [
+      "Segunda ronda: crítica mutua",
+      "Los modelos leen las opiniones de los demás y dicen De acuerdo, En parte o En contra. También escriben sus objeciones. Si todos están de acuerdo sin objeciones, el debate termina antes. En las reglas de trabajo puedes añadir una tercera ronda."
+    ],
+    [
+      "Plan conjunto",
+      "El líder escribe las decisiones, los pasos, los riesgos y los desacuerdos pendientes. Si omite una objeción sin resolver, la aplicación la añade al plan. Los modelos que no pudieron participar aparecen debajo de las respuestas."
+    ],
+    [
+      "Del plan al trabajo",
+      "Responde a las preguntas, elige el modo de trabajo y pulsa Empezar con este plan. La nueva tarea recibe este plan, que solo se puede iniciar una vez. El modo elegido se aplica únicamente a esa tarea."
+    ],
+    [
+      "Número de llamadas",
+      "Cuatro modelos y dos rondas necesitan como máximo nueve llamadas previstas: ocho opiniones y un plan. Si el número supera el límite del proyecto, el botón de envío lo muestra y el debate solo empieza con tu aprobación. Puede hacer falta una llamada más si otro miembro sustituye al líder."
+    ]
+  ],
   "intelligence": [
     "Reparto inteligente",
     "Elige Inteligente en el chat. El plan se crea en este ordenador a partir del texto, el número de fuentes, el riesgo y los miembros disponibles. Antes de enviar, comprueba los modelos y la previsión de límites con Ver reparto.",
@@ -113,6 +141,10 @@ export default {
     [
       "Potencia y razonamiento del modelo",
       "Haz clic en un trabajador para ver la versión, la cuenta y el nivel de razonamiento comunicado. En la lista de Gemini están Neon, Carbon, Helium y Hydrogen. Los datos de BenchLM y CursorBench 4.1 son un resumen local del 20 de diciembre de 2026. La puntuación de CursorBench solo se muestra para el mismo nivel de razonamiento. Si hay cuota suficiente, pesan más el tipo de trabajo y la capacidad del modelo. Las reglas de presupuesto y acceso siempre tienen prioridad."
+    ],
+    [
+      "Ultracode",
+      "Si la versión instalada de Claude Code lo ofrece, Ultracode aparece al final de la lista de razonamiento de un trabajador de Claude. Claude reparte el trabajo entre sus propios subagentes; tarda más y consume tu límite más rápido. Solo funciona con acceso completo y en trabajos que cambian archivos; si no, la llamada usa XHigh y así consta en el registro. La aplicación nunca elige este nivel por sí misma.",
     ],
     [
       "¿Quién está en descanso?",

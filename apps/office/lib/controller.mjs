@@ -1,3 +1,4 @@
+import { withUltracode, hasUltracode } from './ultracode.mjs'
 import { tx, setLanguage, language, isLanguage } from './i18n.mjs'
 import { sameEndpoint, exhaustedCLI } from './drafts.mjs'
 import pkg from '../package.json' with { type: 'json' }
@@ -18,6 +19,7 @@ import { memoryRefs, resolveNotes, proposedDecision } from './memory.mjs'
 import { Repository, legacyProjects } from './repository.mjs'
 import { createJob, Workflow, event, extraNeeded } from './workflow.mjs'
 import { smallRequest } from './small-writer.mjs'
+import { answered, basePlan, planStamp, voiceSeats } from './discuss.mjs'
 import { assessTask } from './scope.mjs'
 import { STEER_BYTES, STEER_CHARS, STEER_MAX, canTake, missed, steerBytes, steerTexts, stepWrote, uncovered } from './steer.mjs'
 import {
@@ -30,6 +32,7 @@ import {
   distinctModels,
   previousMembers,
   levelsFor,
+  keepsUltracode,
 } from './catalog.mjs'
 import { REACHES } from './reach.mjs'
 import { isLow, restAsks, restEnd, restKey, tidyRests } from './rest.mjs'
@@ -52,6 +55,8 @@ import {
   which,
   vibeFlags,
   probeVibe,
+  claudeStamp,
+  claudeUltracode,
 } from './runner.mjs'
 import {
   capture,
@@ -190,6 +195,9 @@ export function publicJob(j) {
     'steerAudit',
     'via',
     'from',
+    'discuss',
+    'basePlan',
+    'startedJob',
   ]
   const fields = Object.fromEntries(keys.filter((k) => Object.hasOwn(j, k)).map((k) => [k, j[k]]))
   return {
@@ -246,7 +254,11 @@ export class OfficeController {
     this.hasSecret = options.hasSecret || this.secret
     const catalog = options.models ? { models: options.models, capabilities: {} } : localCatalog()
     this.models = catalog.models
-    this.capabilities = options.capabilities || catalog.capabilities
+    // PAO-70A rule 1: the last positive answer counts until the CLI denies it.
+    this.capabilities = withUltracode(
+      options.capabilities || catalog.capabilities,
+      this.repo.get('claudeUltracode', false) || hasUltracode(options.capabilities),
+    )
     this.connections = options.connections || availability(this.hasSecret)
     this.snapshot = options.snapshot || normalizeSnapshot(null)
     this.ledger = this.repo.ledger
@@ -475,8 +487,7 @@ export class OfficeController {
         this.codexRead ??= activeCodexModels(this.options.signal)
           .then((result) => {
             if (result && !this.stopping) {
-              this.models = result.models
-              this.capabilities = result.capabilities
+              this.useCodex(result)
               this.connections.codex = { ...this.connections.codex, ready: true, kind: 'cli' }
               this.notify()
             }
@@ -528,6 +539,45 @@ export class OfficeController {
       .finally(() => this.reads.delete(pool))
     this.reads.set(pool, read)
     return read
+  }
+  // The Codex list replaces its own levels only; Claude's answer stays.
+  useCodex({ models, capabilities }) {
+    this.models = models
+    this.capabilities = withUltracode(capabilities, hasUltracode(this.capabilities))
+  }
+  // PAO-70A rule 1: asked once per program file, outside any job and without a prompt.
+  async readUltracode(force = false) {
+    const ask = this.options.ultracode || claudeUltracode
+    if (this.claudeRead) return this.claudeRead
+    if (
+      this.options.noLive ||
+      this.stopping ||
+      (!this.options.ultracode && (this.options.connections || this.options.models)) ||
+      !this.connections.claude?.ready ||
+      this.general.policies.claude?.off
+    )
+      return
+    const stamp = claudeStamp()
+    if (this.claudeSeen?.stamp !== stamp) this.claudeSeen = { stamp, tries: 0, known: false }
+    const seen = this.claudeSeen
+    // A copy that never answers is left alone until the owner refreshes.
+    if (!force && (seen.known || seen.tries >= 3)) return
+    seen.tries++
+    this.claudeRead = Promise.resolve(ask(this.options.signal))
+      .then((answer) => {
+        // Unknown says nothing about the CLI: the last clear answer stays.
+        if (this.stopping || !['yes', 'no'].includes(answer)) return
+        seen.known = true
+        const next = withUltracode(this.capabilities, answer === 'yes')
+        if (next === this.capabilities) return
+        this.capabilities = next
+        this.repo.set('claudeUltracode', answer === 'yes')
+        this.notify()
+      })
+      .finally(() => {
+        this.claudeRead = null
+      })
+    return this.claudeRead
   }
   async verifyCursor() {
     if (
@@ -681,6 +731,7 @@ export class OfficeController {
     this.listenToTray()
     this.readModels('codex', manual).catch(() => {})
     if (!this.options.connections) probeVibe()
+    this.readUltracode(manual).catch(() => {})
     // A CLI installed or removed while the office is open counts from this
     // refresh on, without the previous program's account state.
     if (!this.options.connections) {
@@ -749,8 +800,10 @@ export class OfficeController {
           round: j?.round,
           maxCalls: j?.rules.maxCalls,
           wake: j?.wake,
-          complete: j?.parts.filter((p) => p.output).length,
-          parts: j?.parts.length,
+          complete: j?.discuss
+            ? answered(j, j.discuss.round || 1).length
+            : j?.parts.filter((p) => p.output).length,
+          parts: j?.discuss ? j.discuss.voices.length : j?.parts.length,
           ...(via ? { via, ...(from ? { from } : {}) } : {}),
         }
       })
@@ -824,6 +877,7 @@ export class OfficeController {
       work: this.workItems().map((row) => sameHeld(row, job)),
       cliReplacement: exhaustedCLI(job) ? this.repo.replacement(job.id) : undefined,
       job: publicJob(job),
+      planGone: !!job?.basePlan && !this.repo.has(job.basePlan.id),
       usage: runUsage(this.ledger, job),
       // docs/karar-PAO-27A.md rule 11: computed per state, never saved. PAO-27B 9:
       // the ledger is read only for a finished live team task.
@@ -924,7 +978,9 @@ export class OfficeController {
     const p = this.project()
     const members = Array.isArray(o.members) ? cast.map((a) => a.id).filter((id) => o.members.includes(id)) : p.members
     const boss = o.boss || p.boss
-    const direct = typeof o.direct === 'boolean' ? o.direct : !!p.direct
+    // PAO-69A: single chat, smart, pair and discussion exclude each other; the last choice wins.
+    const talk = o.rules?.discuss === true
+    const direct = talk ? false : typeof o.direct === 'boolean' ? o.direct : !!p.direct
     if (!members.includes(boss) || (!direct && members.length < 2))
       fail(direct ? tx('Sohbet modelini ekibe ekle.') : tx('Bir yönetici ve en az bir ekip arkadaşı seç.'))
     if (p.kind !== 'chat' && o.name && appLabel(o.name, 70) && o.name !== projectLabel(p)) {
@@ -934,10 +990,15 @@ export class OfficeController {
     if (['demo', 'live'].includes(o.mode)) p.mode = o.mode
     if (typeof o.direct === 'boolean') p.direct = o.direct
     if (typeof o.smart === 'boolean') p.smart = o.smart
+    if (talk) {
+      p.direct = false
+      p.smart = false
+    }
     if (p.direct || o.rules?.pair === true) p.smart = false
     p.members = members
     p.boss = boss
-    if (o.rules || p.smart) p.rules = normalizeRules({ ...p.rules, ...o.rules, ...(p.smart ? { pair: false } : {}) })
+    const other = p.smart ? { pair: false, discuss: false } : talk ? { pair: false } : {}
+    if (o.rules || p.smart) p.rules = normalizeRules({ ...p.rules, ...o.rules, ...other })
     this.saveSettings()
   }
   settings(o) {
@@ -960,13 +1021,18 @@ export class OfficeController {
           const previous = g.overrides[a.id]
           const effort = item.effort ?? (model === previous?.model ? previous.effort : '')
           const levels = levelsFor(a.pool, model, this.capabilities)
-          if (item.effort && !levels.options.includes(item.effort))
+          // PAO-70A: a level the CLI lost for now is kept, but cannot be chosen anew.
+          const kept =
+            model === (previous?.model ?? a.model) &&
+            previous?.effort === effort &&
+            keepsUltracode(a.pool, model, effort)
+          if (item.effort && !kept && !levels.options.includes(item.effort))
             fail(tx('Bu model bu düşünme düzeyini desteklemiyor.'))
           if (model && !/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,87}$/.test(model))
             fail(tx('Model kimliğinde beklenmeyen karakter var.'))
           g.overrides[a.id] = {
             model,
-            effort: levels.options.includes(effort) ? effort : '',
+            effort: kept || levels.options.includes(effort) ? effort : '',
             name: appLabel(item.name ?? g.overrides[a.id]?.name, 24).replace(/[\u202a-\u202e\u2066-\u2069]/g, ''),
             look:
               Number.isInteger(item.look) && item.look >= 0 && item.look < 12
@@ -997,6 +1063,7 @@ export class OfficeController {
   requestRevision(o) {
     const p = this.project(),
       prior = this.getJob(o.id)
+    if (prior.discuss) fail(tx('Tartışma için bu işlem yok. Yeni bir mesajla sürdür.'))
     if (!['review', 'done'].includes(prior.status) || prior.direct || !prior.final || this.tests.has(o.id))
       fail(tx('İncelemeye hazır bir ekip teslimi seç.'))
     if (p.mode !== prior.mode || p.direct)
@@ -1054,6 +1121,7 @@ export class OfficeController {
       {
         id: prior.id,
         title: prior.title,
+        basePlan: prior.basePlan,
         // Correcting risky work stays risky, whatever the correction says.
         risk: prior.smart?.risk === true ? prior.smart.reasons.filter((x) => x.startsWith('risk_')) : undefined,
         pair,
@@ -1063,7 +1131,54 @@ export class OfficeController {
   }
   // origin is internal only (dispatch never passes it): the inbox names the
   // registered project and marks the job. Every check below runs unchanged.
-  newRun(o, revision = null, consoleSeat = null, origin = null) {
+  // docs/karar-PAO-69A.md rule 10: the owner starts exactly the plan that was shown.
+  // The way of working is chosen for this one job; the project keeps its own.
+  startPlan(o) {
+    const j = this.getJob(o.id)
+    if (!j.discuss || !j.final || !['review', 'done'].includes(j.status) || this.tasks.has(j.id))
+      fail(tx('Bu aşamada seçilen işlem kullanılamıyor.'))
+    if (j.startedJob || this.repo.startedFrom(j.projectId, j.id)) fail(tx('Bu planla iş zaten başlatıldı.'))
+    if (planStamp(j) !== o.stamp) fail(tx('İnceleme değişti. Güncel sürümü kontrol et.'))
+    if (!['smart', 'solo', 'pair', 'crew'].includes(o.mode)) fail(tx('Çalışma biçimi seç.'))
+    if (this.project().mode !== j.mode)
+      fail(tx('Proje, model veya çalışma modu değişti. Bağlantıyı yeniden seç.'))
+    const said = typeof o.answers === 'string' ? o.answers.trim() : ''
+    if (said.length > 2000 || redact(said) !== said) fail(tx('Yanıtın çok uzun ya da gizli bilgi içeriyor.'))
+    const photos = this.repo.photos(j.id).map((p, i) => ({
+      name: j.attachments[i]?.name,
+      data: 'data:' + p.mime + ';base64,' + p.bytes.toString('base64'),
+    }))
+    // The project notes the owner approved for the discussion go on with its plan, in
+    // exactly the versions that were shown. Anything newer stays out.
+    const memory = j.noteRefs?.length ? loadMemory(this.repo, j.projectId) : null
+    const held =
+      memory?.enabled && memory.epoch === j.memoryEpoch
+        ? j.noteRefs.filter((ref) => memory.notes.some((n) => n.id === ref.id && n.updated === ref.updated))
+        : []
+    // Nothing of the discussion changes before the new job is saved.
+    const id = this.newRun(
+      {
+        request: j.request,
+        names: j.context.map((f) => f.name),
+        photos,
+        rehearseLimit: false,
+        projectId: j.projectId,
+        answerOnly: j.answerDelivery === true,
+        ...(held.length
+          ? { useNotes: true, memoryVersion: memory.version, previewNotes: held.map((ref) => ref.id) }
+          : {}),
+      },
+      null,
+      null,
+      null,
+      { id: j.id, mode: o.mode, thread: j.thread || j.id, previous: j.previous || null, base: basePlan(j, said) },
+    )
+    j.startedJob = id
+    if (j.status === 'review') this.approve(j)
+    this.persist(j)
+    return id
+  }
+  newRun(o, revision = null, consoleSeat = null, origin = null, plan = null) {
     if (this.unsaved.size) fail(writeIssue())
     const home = origin ? this.project(origin.projectId) : this.project()
     const p = revision?.pair
@@ -1083,7 +1198,14 @@ export class OfficeController {
             smart: false,
             rules: { ...home.rules, autoHandoff: false, apiRouting: 'off', apiLimit: 0 },
           }
-        : home
+        : plan
+          ? {
+              ...home,
+              direct: plan.mode === 'solo',
+              smart: plan.mode === 'smart',
+              rules: { ...home.rules, discuss: false, pair: plan.mode === 'pair' },
+            }
+          : home
     if (this.queue.length > 60) fail(tx('Çok sayıda bekleyen görev var.'))
     if (!Array.isArray(o.photos || []) || (o.photos?.length || 0) > caps.photos)
       fail(tx('En fazla dört görsel seçebilirsin.'))
@@ -1146,12 +1268,14 @@ export class OfficeController {
         if (!q.ready) fail(q.reason || tx('Seçilen bağlantı şu anda kullanılamıyor.'))
       }
     } else if (last?.consoleSeat) fail(tx('CLI konuşmasını CLI sekmesinden sürdür.'))
-    const previous =
-      last && last.final && last.mode === p.mode && (p.rules.includeContext || revision)
+    const previous = plan
+      ? plan.previous
+      : last && last.final && last.mode === p.mode && (p.rules.includeContext || revision)
         ? {
             request: last.request.slice(0, 1400),
             ...(last.steers?.length ? { instructions: steerTexts(last).join('\n').slice(0, 1400) } : {}),
-            result: last.final.answer.slice(0, 3400),
+            // A plan is the whole result of a discussion and longer than a delivery note.
+            result: last.final.answer.slice(0, last.discuss ? 9000 : 3400),
             changed: last.files.filter((f) => f.applied).map((f) => f.name),
           }
         : null
@@ -1169,10 +1293,17 @@ export class OfficeController {
       context,
       attachments,
       previous,
-      parent: previous ? last.id : '',
+      parent: previous && last ? last.id : '',
       rehearseLimit: o.rehearseLimit !== false,
+      callsOK: o.callsOK,
+      planned: !!plan,
     })
-    j.thread = previous ? last.thread || last.id : j.id
+    j.thread = previous && last ? last.thread || last.id : j.id
+    if (plan) {
+      j.basePlan = plan.base
+      j.parent = plan.id
+      j.thread = plan.thread
+    }
     // PAO-43A: chosen by the owner for this job, never guessed from the text.
     if (j.mode === 'live' && (o.answerOnly === true || (retry && this.getJob(retry).answerDelivery === true)))
       j.answerDelivery = true
@@ -1211,6 +1342,8 @@ export class OfficeController {
     }
     if (revision) {
       if (revision.pair) j.revisionPair = revision.pair
+      // The plan the owner approved still holds for a correction of that work.
+      if (revision.basePlan) j.basePlan = { ...revision.basePlan, inherited: true }
       j.revisionOf = { id: revision.id, title: revision.title, proposals: revision.files.map((f) => f.name) }
       j.revisionFiles = revision.files
       if (
@@ -1221,7 +1354,7 @@ export class OfficeController {
         fail(tx('Kaynak ve öneri toplamı en fazla 30 KB olabilir.'))
       event(j, 'revision', { text: tx('Düzeltme · ') + revision.title })
     }
-    if (j.direct && previous && last.direct) {
+    if (j.direct && previous && last?.direct) {
       j.previous = this.chatHistory(j, 8).map((row) => ({
         request: row.request.slice(0, 1200),
         result: row.answer.slice(0, 2800),
@@ -1506,7 +1639,18 @@ export class OfficeController {
         j.approvedPlan = true
       }
       if (exhaustedCLI(j)) fail(tx('CLI sekmesinden yeni bir mesaj gönder.'))
-      if (extraNeeded(j) > 0) {
+      // PAO-69A rule 3: the owner already agreed to the whole discussion. Calls that failed
+      // or were stopped must never keep it from being finished.
+      if (j.discuss) {
+        // Counted with the team it goes on with.
+        const team = o.updateTeam && !j.final ? this.roster(p).filter((a) => a.enabled) : j.team
+        const need = extraNeeded({ ...j, team })
+        if (need > 0) {
+          if (96 - j.rules.maxCalls < need) fail(tx('Ek çağrı hakkı gerekli. Görev başına üst sınır 96.'))
+          const extra = Math.min(24, Math.floor(Number(o.extra)) || 0)
+          j.rules.maxCalls = Math.min(96, j.rules.maxCalls + Math.max(need, extra))
+        }
+      } else if (extraNeeded(j) > 0) {
         const extra = Math.min(24, Math.floor(Number(o.extra)))
         if (!(extra >= extraNeeded(j)) || 96 - j.rules.maxCalls < extraNeeded(j))
           fail(tx('Ek çağrı hakkı gerekli. Görev başına üst sınır 96.'))
@@ -1524,6 +1668,9 @@ export class OfficeController {
         const members = this.roster(p).filter((a) => a.enabled)
         if (!j.direct && members.length < Math.max(2, j.rules.reviewers))
           fail(tx('İnceleme için daha fazla ekip üyesi gerekli.'))
+        // The voices stay as they were; at least two of them must still have their model.
+        if (j.discuss && !j.final && j.discuss.voices.filter((v) => voiceSeats(v, members).length).length < 2)
+          fail(tx('Tartışma için en az iki farklı model seç.'))
         if (!j.direct && distinctModels(members) < Math.max(2, j.rules.reviewers))
           fail(tx('Bağımsız inceleme ve oy için farklı model seç. Aynı model farklı aboneliklerde de tek kez sayılır.'))
         j.team = [
@@ -1568,6 +1715,8 @@ export class OfficeController {
         // saved HTML/PDF reports must never receive this text.
         j.validationNote = { at: Date.now(), text: body, stamp: o.stamp, stale: false }
       }
+    } else if (op === 'quality' && j.discuss) {
+      fail(tx('Tartışma için bu işlem yok. Yeni bir mesajla sürdür.'))
     } else if (op === 'quality' && j.status === 'review' && j.final && !j.direct && !this.tests.has(j.id)) {
       if (j.mode === 'live' && this.options.noLive) fail(tx('Önizlemede canlı çalışma kapalı.'))
       if (j.used >= 96) fail(tx('Çağrı sınırı'))
@@ -1656,7 +1805,7 @@ export class OfficeController {
   approve(j) {
     j.status = 'done'
     j.accepted = Date.now()
-    event(j, 'note', { text: tx('Teslimi onayladın. Seçilmemiş dosyalar öneri olarak kaldı.') })
+    event(j, 'note', { text: j.discuss ? tx('Planı onayladın.') : tx('Teslimi onayladın. Seçilmemiş dosyalar öneri olarak kaldı.') })
   }
   // docs/karar-PAO-51A.md: every review the owner still has to decide on.
   decideList() {
@@ -2272,6 +2421,8 @@ export class OfficeController {
         return inventory(this.project().dir)
       case 'run':
         return this.newRun(o)
+      case 'startPlan':
+        return this.startPlan(o)
       case 'revise':
         return this.requestRevision(o)
       case 'control':

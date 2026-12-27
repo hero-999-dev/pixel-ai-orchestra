@@ -8,7 +8,7 @@ export const LOADS = Object.freeze(['light', 'normal', 'risky'])
 const MIN_CALLS = 5
 const MAX_SEATS = 12
 // The owner already decided these, or the plan has several branches.
-const DECIDED = ['review', 'full_team', 'parallel_work', 'one_model', 'plan', 'revision', 'multi_domain']
+const DECIDED = ['review', 'full_team', 'parallel_work', 'one_model', 'plan', 'planned', 'revision', 'multi_domain']
 
 // Rules 1-3. `cap` is the project's own call ceiling, before the smart plan.
 export function leaderDue(job, cap) {

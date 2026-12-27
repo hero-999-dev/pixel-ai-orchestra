@@ -36,6 +36,8 @@ export function personLog(job, seat, attempts, history = []) {
   }
   const owner = { id: 'owner', type: 'input', text: job.request, at: job.created }
   let first = job.consoleSeat !== seat
+  // PAO-69A: seats of one model share one voice in a discussion.
+  const voice = job.discuss?.voices.find((v) => v.seats.includes(seat))?.id
   if (!first) rows.push(owner)
   for (const e of job.events) {
     if (!allowed.has(e.type)) continue
@@ -48,6 +50,7 @@ export function personLog(job, seat, attempts, history = []) {
       assigned ||
       e.actor === seat ||
       e.to === seat ||
+      (voice && e.voice === voice) ||
       (e.type === 'meeting' && e.participants?.includes(seat))
     if (!involved) continue
     if (first) {

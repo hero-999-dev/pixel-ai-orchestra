@@ -47,6 +47,34 @@ export default {
       "Cinq volets, deux relectures et un tour demandent 13 appels. Avec les mêmes réglages, relire tous les volets en demande 19. Le contrôle indépendant activé par défaut ajoute un appel, soit 14 ou 20 au total. Les nouvelles tentatives comptent aussi dans la limite."
     ]
   ],
+  "discuss": [
+    "Discuter et planifier",
+    "Laissez votre équipe discuter avant de commencer le travail.",
+    [
+      "À quoi cela sert",
+      "Avant une grande tâche, choisissez l’onglet Discuter et indiquez le sujet. Aucun fichier n’est modifié. À la fin, vous voyez un seul plan commun et les questions qui attendent votre décision."
+    ],
+    [
+      "Premier tour : avis indépendants",
+      "Chaque modèle étudie le sujet sans voir les autres réponses. Deux connexions au même modèle comptent pour une seule voix. La seconde connexion reste en réserve."
+    ],
+    [
+      "Deuxième tour : critique mutuelle",
+      "Les modèles lisent les avis des autres et répondent D’accord, En partie ou Contre. Ils notent aussi leurs objections. Si tous sont d’accord sans objection, la discussion se termine plus tôt. Vous pouvez ajouter un troisième tour dans les paramètres du flux de travail."
+    ],
+    [
+      "Plan commun",
+      "Le responsable écrit les décisions, les étapes, les risques et les désaccords restants. S’il oublie une objection non résolue, l’application l’ajoute au plan. Les modèles qui n’ont pas pu participer sont indiqués sous les réponses."
+    ],
+    [
+      "Du plan au travail",
+      "Répondez aux questions, choisissez le mode de travail et cliquez sur Commencer avec ce plan. La nouvelle tâche reçoit ce plan, qui ne peut être lancé qu’une fois. Le mode choisi ne vaut que pour cette tâche."
+    ],
+    [
+      "Nombre d’appels",
+      "Quatre modèles et deux tours demandent au maximum neuf appels prévus : huit avis et un plan. Si ce nombre dépasse la limite du projet, le bouton d’envoi l’affiche et la discussion ne commence qu’avec votre accord. Un appel de plus peut être nécessaire si quelqu’un remplace le responsable."
+    ]
+  ],
   "intelligence": [
     "Répartition intelligente",
     "Dans la discussion, choisissez « Intelligent ». Le plan est établi sur cet ordinateur d’après le texte, le nombre de sources, le risque et les membres prêts. Avant l’envoi, utilisez « Voir la répartition » pour vérifier les modèles et l’estimation des limites.",
@@ -113,6 +141,10 @@ export default {
     [
       "Puissance et niveau de réflexion",
       "Cliquez sur un membre pour voir sa version, son compte et son niveau de réflexion déclaré. La liste Gemini comprend Neon, Carbon, Helium et Hydrogen. Les données BenchLM et CursorBench 4.1 sont un résumé local daté du 20 décembre 2026. Le score CursorBench ne s’affiche que pour le même niveau. Quand les quotas suffisent, le type de travail et les capacités du modèle pèsent davantage dans le choix. Les règles de budget et d’accès restent toujours prioritaires."
+    ],
+    [
+      "Ultracode",
+      "Si la version installée de Claude Code le propose, Ultracode apparaît en dernier dans la liste de réflexion d’un membre Claude. Claude répartit le travail entre ses propres sous-agents ; c’est plus long et votre limite s’épuise plus vite. Il ne fonctionne qu’avec l’accès complet et pour un travail qui modifie des fichiers ; sinon, l’appel se fait en XHigh et l’historique indique XHigh. L’application ne choisit jamais ce niveau d’elle-même.",
     ],
     [
       "Qui est au repos ?",

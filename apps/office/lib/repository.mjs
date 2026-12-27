@@ -154,7 +154,28 @@ export class Repository {
       .all(id)
       .map((v) => ({ mime: v.mime, bytes: Buffer.from(v.data) }))
   }
+  // PAO-69A rule 10: the job a discussion plan was started as, also after a stop
+  // between saving that job and saving the discussion.
+  startedFrom(project, id) {
+    return (
+      this.db
+        .prepare(
+          // A revision carries the plan of its first job on, but was not started from it.
+          "SELECT id FROM jobs WHERE project=? AND json_extract(data,'$.basePlan.id')=? AND json_extract(data,'$.basePlan.inherited') IS NULL LIMIT 1",
+        )
+        .get(project, id)?.id || null
+    )
+  }
+  has(id) {
+    return !!this.db.prepare('SELECT 1 FROM jobs WHERE id=?').get(id)
+  }
   forget(id) {
+    // PAO-69A rule 10: without its job the plan can be started again.
+    this.db
+      .prepare(
+        "UPDATE jobs SET data=json_remove(data,'$.startedJob') WHERE id=(SELECT json_extract(data,'$.basePlan.id') FROM jobs WHERE id=?) AND json_extract(data,'$.startedJob')=?",
+      )
+      .run(id, id)
     if (this.db.prepare('DELETE FROM jobs WHERE id=?').run(id).changes) {
       this.historyRevision++
       this.ledger.revision++

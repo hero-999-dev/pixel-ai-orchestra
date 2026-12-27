@@ -297,6 +297,7 @@ export function Performance({ data }) {
           ['pair', tx('Üret + denetle')],
           ['squad', tx('Küçük ekip')],
           ['crew', tx('Ekip')],
+          ['discuss', tx('Tartışma')],
         ].map(([key, title]) => {
           const x = w[key]
           if (!x.calls) return null

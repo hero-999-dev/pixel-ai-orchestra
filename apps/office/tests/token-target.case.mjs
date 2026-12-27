@@ -132,7 +132,7 @@ test('rule 1: only the owner sets it in project settings; inbox and smart mode c
 // ---------- rules 2 and 3 ----------
 test('rule 2: four stage groups cover every stage; only a reported meter is measured', () => {
   assert.deepEqual(STAGE_GROUPS, {
-    plan: ['lead', 'plan', 'vote'],
+    plan: ['lead', 'plan', 'vote', 'opinion', 'joint'], // PAO-69A
     build: ['branch', 'reply', 'final', 'chat'],
     review: ['review', 'quality'],
     repair: ['repair', 'fix'], // PAO-30A kural 10

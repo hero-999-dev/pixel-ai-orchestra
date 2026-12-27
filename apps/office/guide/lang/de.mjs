@@ -47,6 +47,34 @@ export default {
       "Fünf Teilaufgaben, zwei Prüfungen und eine Runde brauchen 13 Aufrufe. Werden bei gleichen Einstellungen alle Teilaufgaben geprüft, sind es 19. Die voreingestellte unabhängige Prüfung nutzt einen weiteren Aufruf. So kommst du auf 14 oder 20. Auch Wiederholungen zählen zum Limit."
     ]
   ],
+  "discuss": [
+    "Diskutieren und planen",
+    "Lass dein Team reden, bevor die Arbeit beginnt.",
+    [
+      "Was es tut",
+      "Wähle vor einer großen Aufgabe den Tab „Diskutieren“ und schreibe das Thema. Keine Datei wird geändert. Am Ende siehst du einen gemeinsamen Plan und die Fragen, die du entscheiden musst."
+    ],
+    [
+      "Erste Runde: unabhängige Meinungen",
+      "Jedes Modell prüft das Thema, ohne die anderen Antworten zu sehen. Zwei Verbindungen zum selben Modell zählen als eine Stimme. Die zweite Verbindung bleibt als Reserve."
+    ],
+    [
+      "Zweite Runde: gegenseitige Kritik",
+      "Die Modelle lesen die Meinungen der anderen und sagen „Stimmt zu“, „Teilweise“ oder „Dagegen“. Ihre Einwände schreiben sie auf. Stimmen alle ohne Einwand zu, endet die Diskussion früher. In den Ablaufeinstellungen kannst du eine dritte Runde wählen."
+    ],
+    [
+      "Gemeinsamer Plan",
+      "Der Manager schreibt Entscheidungen, Schritte, Risiken und offene Meinungsverschiedenheiten auf. Fehlt dabei ein ungelöster Einwand, ergänzt ihn die App im Plan. Modelle, die nicht teilnehmen konnten, stehen unter den Antworten."
+    ],
+    [
+      "Vom Plan zur Arbeit",
+      "Beantworte die Fragen, wähle die Arbeitsweise und klicke auf „Mit diesem Plan loslegen“. Die neue Aufgabe erhält diesen Plan. Ein Plan lässt sich nur einmal starten. Die gewählte Arbeitsweise gilt nur für diese Aufgabe."
+    ],
+    [
+      "Zahl der Aufrufe",
+      "Vier Modelle und zwei Runden brauchen höchstens neun geplante Aufrufe: acht Meinungen und einen Plan. Liegt die Zahl über dem Projektlimit, steht sie auf der Sendeschaltfläche, und die Diskussion beginnt nur mit deiner Zustimmung. Springt jemand für den Manager ein, kann ein weiterer Aufruf nötig sein."
+    ]
+  ],
   "intelligence": [
     "Smarte Verteilung",
     "Wähle im Chat „Smart“. Der Plan entsteht auf diesem Computer anhand von Text, Zahl der Quellen, Risiko und verfügbaren Teammitgliedern. Prüfe vor dem Senden mit „Verteilung ansehen“ die Modelle und die geschätzte Limitnutzung.",
@@ -113,6 +141,10 @@ export default {
     [
       "Modellstärke und Denkstufe",
       "Klicke auf einen Mitarbeiter, um Version, Konto und gemeldete Denkstufe zu sehen. Die Liste von Gemini enthält Neon, Carbon, Helium und Hydrogen. Die Daten von BenchLM und CursorBench 4.1 sind ein lokaler Auszug vom 20. Dezember 2026. Der Wert von CursorBench wird nur bei gleicher Denkstufe angezeigt. Reichen die Kontingente, zählen Aufgabentyp und Fähigkeiten des Modells bei der Auswahl stärker. Budget- und Zugriffsregeln haben immer Vorrang."
+    ],
+    [
+      "Ultracode",
+      "Wenn die installierte Version von Claude Code es anbietet, steht Ultracode als Letztes in der Denkstufen-Liste eines Claude-Mitarbeiters. Claude teilt die Arbeit auf eigene Unteragenten auf; das dauert länger und verbraucht dein Limit schneller. Es läuft nur mit Vollzugriff und bei Arbeiten, die Dateien ändern; sonst läuft der Aufruf mit XHigh und so steht es auch im Protokoll. Die App wählt diese Stufe nie selbst.",
     ],
     [
       "Wer macht Pause?",

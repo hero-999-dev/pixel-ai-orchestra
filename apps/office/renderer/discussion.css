@@ -1,0 +1,306 @@
+/* docs/karar-PAO-69A.md: opinions stay one glance high until they are opened. */
+.discusshint {
+  display: block;
+  width: 100%;
+  padding: 7px 18px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--lav);
+  background: #232234;
+  border-bottom: 1px solid var(--border);
+}
+.discusshint:hover {
+  color: var(--mid);
+}
+.discusshint.short {
+  color: var(--gold);
+}
+.roundline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  margin: 20px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--linen);
+  font-size: 12px;
+}
+.roundline b {
+  color: var(--lav);
+}
+.roundline span {
+  color: var(--dim);
+  font-size: 11.5px;
+}
+.roundline small {
+  margin-left: auto;
+}
+.opinion {
+  margin: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #1b1e2b;
+}
+.opinion-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  text-align: left;
+  border-radius: 9px;
+}
+.opinion-head:hover {
+  background: var(--raised);
+}
+.opinion-head > svg {
+  flex: none;
+  margin-top: 5px;
+  color: var(--dim);
+  transition: transform 0.15s;
+}
+.opinion.open .opinion-head > svg {
+  transform: rotate(180deg);
+}
+.opinion-text {
+  flex: 1;
+  min-width: 0;
+}
+.opinion-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  font-size: 12.5px;
+}
+.opinion-summary {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--mid);
+  overflow-wrap: anywhere;
+}
+.stance {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 9px;
+  font-size: 10.8px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--mint);
+  background: #1d3a36;
+}
+.stance.partly {
+  color: var(--gold);
+  background: #3b3228;
+}
+.stance.disagree {
+  color: var(--warning);
+  background: #40292e;
+}
+.stance.none {
+  color: var(--dim);
+  background: #262a3a;
+}
+.opinion-body {
+  padding: 2px 11px 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.opinion-changed {
+  margin: 8px 0 0;
+  color: var(--gold);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.opinion-label {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.opinion-body > ul {
+  margin: 4px 0 0;
+  padding-left: 17px;
+  line-height: 1.5;
+  color: var(--mid);
+}
+.opinion-body li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.opinion-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+/* The progress of a discussion is long. In a narrow chat the buttons move below it. */
+.runbuttons {
+  display: contents;
+}
+.runline.talk {
+  flex-wrap: wrap;
+}
+.runline.talk > .expand {
+  flex-basis: 200px;
+}
+.runline.talk > .runbuttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.message.joint {
+  border: 1px solid #4b4570;
+  padding: 13px;
+  border-radius: 11px;
+  background: #211f31;
+}
+.standing {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 4px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #181a27;
+  font-size: 12px;
+}
+.standing > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  line-height: 1.5;
+}
+.standing > div > span:last-child {
+  min-width: 0;
+  color: var(--mid);
+}
+.standing svg {
+  flex: none;
+  align-self: center;
+}
+.standing .open,
+.standing > .open > span:last-child {
+  color: var(--gold);
+}
+.standing .closed,
+.standing > .closed > span:last-child {
+  color: var(--mint);
+}
+.planstart {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 4px;
+  padding: 13px;
+  border: 1px solid #4b4570;
+  border-radius: 11px;
+  background: #1d2331;
+}
+.planstart > .btn {
+  justify-content: center;
+}
+.planquestions {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.planquestions label {
+  font-weight: 600;
+}
+.planquestions ol {
+  margin: 3px 0 7px;
+  padding-left: 19px;
+  color: var(--mid);
+}
+.planquestions textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  resize: vertical;
+}
+.planmode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.planmode select {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.planbuttons {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+/* A long label gets a second line instead of losing its end. */
+.planbuttons .btn {
+  min-height: 34px;
+  height: auto;
+  white-space: normal;
+  justify-content: center;
+}
+.planbuttons .btn.primary {
+  flex: 1 1 210px;
+}
+.composebar.consent {
+  flex-wrap: wrap;
+}
+.send.wide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 100%;
+  width: 100%;
+  margin-top: 5px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+/* Five ways of working. Turkish and English stay on one line; the longer languages
+   get three above two, so no name is cut and none is left alone in a second line. */
+@container (max-width:520px) {
+  .chathead .tabs.channel.five {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .chathead .tabs.channel.five button {
+    grid-column: span 2;
+    justify-content: center;
+  }
+  .chathead .tabs.channel.five button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  :is(:lang(tr), :lang(en)) .chathead .tabs.channel.five {
+    display: flex;
+  }
+}
+@container (max-width:440px) {
+  :is(:lang(tr), :lang(en)) .chathead .tabs.channel.five button svg {
+    display: none;
+  }
+}
+@container (max-width:340px) {
+  .chathead .tabs.channel.five button {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+}
+.voicelist {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 12px;
+  font-size: 12px;
+}
+.voicelist > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+.voicelist small {
+  color: var(--dim);
+}

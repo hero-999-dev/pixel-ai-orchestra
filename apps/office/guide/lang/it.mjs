@@ -47,6 +47,34 @@ export default {
       "Cinque filoni, due valutazioni e un giro richiedono 13 chiamate. Con le stesse impostazioni, valutare tutti i filoni ne richiede 19. Il controllo indipendente predefinito usa un'altra chiamata. Il totale diventa quindi 14 o 20. Anche i nuovi tentativi rientrano nel limite."
     ]
   ],
+  "discuss": [
+    "Discuti e pianifica",
+    "Fai parlare il team prima di iniziare il lavoro.",
+    [
+      "Che cosa fa",
+      "Prima di un’attività grande scegli la scheda Discuti e scrivi il tema. Nessun file viene modificato. Alla fine vedi un unico piano comune e le domande che aspettano una tua decisione."
+    ],
+    [
+      "Primo giro: opinioni indipendenti",
+      "Ogni modello esamina il tema senza vedere le altre risposte. Due connessioni allo stesso modello contano come una sola voce. La seconda connessione resta di riserva."
+    ],
+    [
+      "Secondo giro: critica reciproca",
+      "I modelli leggono le opinioni degli altri e rispondono D’accordo, In parte o Contrario. Scrivono anche le loro obiezioni. Se tutti sono d’accordo senza obiezioni, la discussione finisce prima. Nelle impostazioni del flusso di lavoro puoi aggiungere un terzo giro."
+    ],
+    [
+      "Piano comune",
+      "Il responsabile scrive decisioni, passaggi, rischi e disaccordi rimasti. Se tralascia un’obiezione non risolta, l’app la aggiunge al piano. I modelli che non hanno potuto partecipare sono indicati sotto le risposte."
+    ],
+    [
+      "Dal piano al lavoro",
+      "Rispondi alle domande, scegli la modalità di lavoro e premi Inizia con questo piano. La nuova attività riceve questo piano, che si può avviare una sola volta. La modalità scelta vale solo per quell’attività."
+    ],
+    [
+      "Numero di chiamate",
+      "Quattro modelli e due giri richiedono al massimo nove chiamate previste: otto opinioni e un piano. Se il numero supera il limite del progetto, il pulsante di invio lo mostra e la discussione parte solo con la tua approvazione. Può servire una chiamata in più se qualcun altro sostituisce il responsabile."
+    ]
+  ],
   "intelligence": [
     "Distribuzione intelligente",
     "Nella chat scegli Intelligente. Il piano viene creato su questo computer in base a testo, numero di file sorgente, rischio e membri del team pronti. Prima di inviare, controlla con Vedi distribuzione i modelli e la stima dei limiti.",
@@ -113,6 +141,10 @@ export default {
     [
       "Capacità del modello e ragionamento",
       "Fai clic su un collaboratore per vedere versione, account e livello di ragionamento comunicato. L'elenco Gemini comprende Neon, Carbon, Helium e Hydrogen. I dati di BenchLM e CursorBench 4.1 sono una sintesi locale del 20 dicembre 2026. Il punteggio CursorBench compare solo per lo stesso livello di ragionamento. Quando le quote sono sufficienti, il tipo di lavoro e le capacità del modello pesano di più nella scelta. Le regole su budget e accesso hanno sempre la precedenza."
+    ],
+    [
+      "Ultracode",
+      "Se la versione installata di Claude Code lo offre, Ultracode compare per ultimo nell’elenco del ragionamento di un collaboratore Claude. Claude divide il lavoro tra i propri sottoagenti; richiede più tempo e consuma il tuo limite più in fretta. Funziona solo con accesso completo e nei lavori che modificano file; altrimenti la chiamata usa XHigh e il registro riporta XHigh. L’app non sceglie mai questo livello da sola.",
     ],
     [
       "Chi è in pausa?",

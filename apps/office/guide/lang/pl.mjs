@@ -47,6 +47,34 @@ export default {
       "Pięć części, dwie recenzje i jedna runda wymagają 13 wywołań. Recenzowanie wszystkich części przy tych samych ustawieniach zużywa 19 wywołań. Domyślna niezależna kontrola dodaje jeszcze jedno, więc łącznie jest ich 14 lub 20. Ponowienia też wliczają się do limitu."
     ]
   ],
+  "discuss": [
+    "Dyskusja i plan",
+    "Pozwól zespołowi porozmawiać, zanim zacznie się praca.",
+    [
+      "Do czego służy",
+      "Przed dużym zadaniem wybierz kartę „Dyskusja” i wpisz temat. Żaden plik się nie zmienia. Na koniec widzisz jeden wspólny plan oraz pytania, które czekają na Twoją decyzję."
+    ],
+    [
+      "Pierwsza runda: niezależne opinie",
+      "Każdy model analizuje temat, nie widząc innych odpowiedzi. Dwa połączenia z tym samym modelem liczą się jako jeden głos. Drugie połączenie pozostaje w rezerwie."
+    ],
+    [
+      "Druga runda: wzajemna krytyka",
+      "Modele czytają opinie pozostałych i odpowiadają „Zgoda”, „Częściowo” lub „Sprzeciw”. Zapisują też swoje zastrzeżenia. Jeśli wszyscy zgadzają się bez zastrzeżeń, dyskusja kończy się wcześniej. Trzecią rundę możesz dodać w zasadach pracy."
+    ],
+    [
+      "Wspólny plan",
+      "Kierownik zapisuje decyzje, kroki, ryzyka i pozostałe różnice zdań. Jeśli pominie nierozstrzygnięte zastrzeżenie, aplikacja doda je do planu. Modele, które nie mogły wziąć udziału, są wymienione pod odpowiedziami."
+    ],
+    [
+      "Od planu do pracy",
+      "Odpowiedz na pytania, wybierz tryb pracy i kliknij „Zacznij pracę z tym planem”. Nowe zadanie otrzyma ten plan, a plan można uruchomić tylko raz. Wybrany tryb dotyczy wyłącznie tego zadania."
+    ],
+    [
+      "Liczba wywołań",
+      "Cztery modele i dwie rundy to najwyżej dziewięć zaplanowanych wywołań: osiem opinii i jeden plan. Jeśli liczba przekracza limit projektu, widać ją na przycisku wysyłania, a dyskusja zaczyna się dopiero po Twojej zgodzie. Gdy ktoś zastąpi kierownika, może być potrzebne jeszcze jedno wywołanie."
+    ]
+  ],
   "intelligence": [
     "Inteligentny przydział",
     "W czacie wybierz „Inteligentny”. Plan powstaje na tym komputerze na podstawie tekstu, liczby źródeł, ryzyka i gotowych członków zespołu. Przed wysłaniem sprawdź modele i szacowane zużycie limitów przyciskiem „Zobacz przydział”.",
@@ -113,6 +141,10 @@ export default {
     [
       "Możliwości modelu i poziom myślenia",
       "Kliknij pracownika, aby zobaczyć wersję, konto i zgłoszony poziom myślenia. Na liście Gemini są Neon, Carbon, Helium i Hydrogen. Dane BenchLM i CursorBench 4.1 to lokalne podsumowanie z 20 grudnia 2026. Wynik CursorBench jest pokazywany tylko dla tego samego poziomu myślenia. Gdy limity są wystarczające, na wybór mocniej wpływają rodzaj zadania i umiejętności modelu. Zasady budżetu i dostępu zawsze mają pierwszeństwo."
+    ],
+    [
+      "Ultracode",
+      "Jeśli zainstalowana wersja Claude Code go oferuje, Ultracode jest na końcu listy poziomów myślenia pracownika Claude. Claude dzieli pracę między własnych podagentów; trwa to dłużej i szybciej zużywa Twój limit. Działa tylko z pełnym dostępem i w pracach, które zmieniają pliki; w innym razie wywołanie używa XHigh i tak jest zapisane w historii. Aplikacja nigdy sama nie wybiera tego poziomu.",
     ],
     [
       "Kto ma przerwę?",

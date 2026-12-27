@@ -32,7 +32,9 @@ import { tryTests } from './proof.mjs'
 import { publicStream } from './visible.mjs'
 import { markTargetCrossing, jobCalls, targetPause, targetNote } from './token-target.mjs'
 import { stageEffort, stageEffortLine } from './stage-effort.mjs'
+import { ULTRACODE, ULTRA_BRIEF, ULTRA_FALLBACK, ULTRA_LIMIT, isUltra, ultraBlock, ultraNote } from './ultracode.mjs'
 import { canCap, ceilingFor, spentOf } from './ceiling.mjs'
+import { absentIn, agreed, answered, callsLeft, opinionKey, voiceSeats, voicesOf } from './discuss.mjs'
 import { callRoom, hasRoom, missed, stepTitle, stepWrote, uncovered } from './steer.mjs'
 
 const label = (j, id) => {
@@ -112,6 +114,8 @@ export function createJob({
   priorRisk,
   askLeader = true,
   smallTarget,
+  callsOK,
+  planned = false,
 }) {
   if (!['live', 'demo'].includes(mode)) throw new OfficeError('setup', tx('Çalışma biçimi seç.'))
   const prompt = redact(String(request || '').trim())
@@ -125,7 +129,7 @@ export function createJob({
           { ...project, mode },
           rules,
           team,
-          scope ?? localScope(prompt, { files: context.length, images: attachments.length, revision, priorRisk }),
+          scope ?? localScope(prompt, { files: context.length, images: attachments.length, revision, priorRisk, planned }),
           available,
         )
       : null
@@ -134,6 +138,40 @@ export function createJob({
   const direct = choice?.direct ?? !!project.direct
   if (smart?.shortage)
     throw new OfficeError('setup', tx('Plan onayı ve bağımsız kontrol için çağrı tavanını yükselt.'))
+  // docs/karar-PAO-69A.md. A discussion only talks: one independent voice per model,
+  // then one plan. A plain revision in such a project is ordinary work.
+  const discuss = !direct && !smart && !revision && normalized.discuss
+  normalized.discuss = discuss
+  const voices = discuss ? voicesOf(team) : []
+  if (discuss) {
+    if (voices.length < 2)
+      throw new OfficeError(
+        'setup',
+        tx('Tartışma için en az iki farklı model seç.'),
+      )
+    // One spare call lets another manager write the plan.
+    const need = estimateCalls(normalized, false, voices.length)
+    if (need + 1 > 96)
+      throw new OfficeError('setup', tx('Bu tartışma bir işin çağrı sınırını aşıyor. Ekibi veya tur sayısını azalt.'))
+    // Rule 3: more calls than the project allows only with the owner's yes to this number.
+    if (need > normalized.maxCalls && callsOK !== need)
+      throw new OfficeError(
+        'setup',
+        say('Bu tartışma en fazla {n} çağrı yapar. Bu projenin sınırı {m}.', { n: need, m: normalized.maxCalls }),
+      )
+    Object.assign(normalized, {
+      maxCalls: need + 1,
+      parts: 1,
+      reviewers: 2,
+      pair: false,
+      quality: false,
+      reviewPlan: false,
+      reviewAll: false,
+      autoTest: false,
+      leader: false,
+      smallWriter: false,
+    })
+  }
   // A pair is a bounded alternative to the full group workflow. Keep the
   // project's full workflow settings for the next time it is selected.
   if (!direct && normalized.pair)
@@ -179,7 +217,7 @@ export function createJob({
     rules: normalized,
     used: 0,
     status: 'queued',
-    stage: direct ? 'chat' : normalized.pair || smart?.kind === 'solo' ? 'final' : 'plan',
+    stage: direct ? 'chat' : discuss ? 'opinion' : normalized.pair || smart?.kind === 'solo' ? 'final' : 'plan',
     plan: null,
     parts: [],
     exchange: [],
@@ -195,13 +233,16 @@ export function createJob({
     unavailable: {},
     poolsOff: {},
     inflight: {},
+    ...(discuss
+      ? { discuss: { rounds: normalized.discussRounds, round: 0, voices, absent: [], told: {}, ended: '' } }
+      : {}),
   }
   const cap = normalizeRules(rules).maxCalls
   if (askLeader && leaderDue(job, cap)) job.lead = { status: 'due', cap }
   // PAO-49A rule 10: decided here, once, and kept with the job. A forecast has no
   // request to read and brings the answer of the same function (`smallTarget`).
   const fits = () =>
-    smallTarget?.() ?? smallRequest({ request: prompt, sources: context.length, follows: revision || !!previous }, project.dir)
+    smallTarget?.() ?? smallRequest({ request: prompt, sources: context.length, follows: revision || !!previous || planned }, project.dir)
   if (smallWork(job, cap) && fits()) job.smallWriter = { cap }
   event(job, 'user', { text: prompt })
   return job
@@ -210,6 +251,8 @@ export function createJob({
 // for all planned calls, especially the last independent review.
 export function extraNeeded(j) {
   if (j.final || !Number.isInteger(j.used) || !Number.isInteger(j.rules?.maxCalls)) return 0
+  if (j.discuss)
+    return Math.max(0, j.used + callsLeft(j) - Object.keys(j.inflight || {}).length - j.rules.maxCalls)
   const left = j.smart
     ? j.smart.expected - Object.keys(j.answers || {}).length - Object.keys(j.inflight || {}).length
     : 1
@@ -240,7 +283,7 @@ export const readOnlyRequest = (text) => {
   return NO_WRITE.some((rule) => rule.test(plain))
 }
 export const callLimit = (j, stage, used) =>
-  auditLimit(j, stage) ??
+  (stage === 'opinion' ? AUDIT_LIMIT : auditLimit(j, stage)) ??
   (used === 'full' && WRITING.includes(stage) && !readOnlyRequest(j.request) ? WRITE_LIMIT : undefined)
 const recoverable = [
   'quota',
@@ -254,6 +297,8 @@ const recoverable = [
   'invalid',
   'budget',
 ]
+// The same model on another connection can still answer after these.
+const CONNECTION = recoverable.filter((code) => !['invalid', 'budget'].includes(code))
 // The provider turned the call away: no work was done for it.
 const REFUSED = ['quota', 'auth', 'billing', 'setup', 'model']
 const actionFor = {
@@ -268,6 +313,8 @@ const actionFor = {
   repair: 'work',
   fix: 'work',
   lead: 'think',
+  opinion: 'think',
+  joint: 'write',
 }
 // Evidence from a local test, docs/karar-PAO-22A.md rule 5: only a test the
 // app ran itself, neither stale nor empty, is trusted. Anything else is no evidence.
@@ -509,6 +556,7 @@ export class Workflow {
       index: call.index,
       branch: call.branch,
       round: call.round,
+      ...(call.voice ? { voice: call.voice } : {}),
       to: call.to,
       at: Date.now(),
       ...result,
@@ -582,7 +630,9 @@ export class Workflow {
       if (key === 'recheck' && j.quality) (j.auditHistory ??= []).push(j.quality)
       j.quality = saved
       action = saved.verdict === 'revise' ? 'paper' : 'visit'
-    } else if (stage === 'final' || stage === 'chat') {
+    } else if (stage === 'opinion') {
+      action = 'visit'
+    } else if (['final', 'chat', 'joint'].includes(stage)) {
       saved.route = routeSnapshot(agent)
       j.final = saved
       action = 'write'
@@ -609,6 +659,16 @@ export class Workflow {
       feedback: stage === 'quality' ? saved.verdict : undefined,
       progress: stage === 'vote' ? { done: j.ballots.length, total: j.rules.reviewers } : undefined,
       participants: stage === 'vote' ? unique([...j.participants, id]) : undefined,
+      ...(stage === 'opinion'
+        ? {
+            voice: call.voice,
+            stance: saved.stance,
+            changed: saved.changed,
+            objections: saved.objections,
+            // The collapsed row in the chat; the whole answer is in text.
+            summary: compact(result.summary, 220),
+          }
+        : {}),
     })
     for (const f of cards) event(j, 'proposal', { actor: id, stage, file: f.id, text: f.name })
   }
@@ -634,7 +694,9 @@ export class Workflow {
     // PAO-45A rule 8: the stopped model never repeats its step by itself. Only
     // the owner may name it again, for a requested audit.
     const spent = cut?.key === key && !source.single ? equivalents([cut.agent], [cut.model], contributorIdentity) : []
-    const unavailable = unique([...equivalents(blocked), ...independent, ...spent])
+    // PAO-69A: `only` names the connections of one voice. Nobody else may take this step.
+    const outside = source.only ? j.team.filter((a) => !source.only.includes(a.id)).map((a) => a.id) : []
+    const unavailable = unique([...equivalents(blocked), ...independent, ...spent, ...outside])
     const other = j.team.filter((a) => a.enabled && !unavailable.includes(a.id))
     const call = {
       ...source,
@@ -915,6 +977,25 @@ export class Workflow {
         ticket.effort = level.effort
       }
       noteStageEffort(j, stage, id, key, level, agent.name)
+      // PAO-70A rule 4: a call that does not run at Ultracode never carries the name.
+      // The seat's own level stays in seatEffort, so profiles keep their key.
+      let shown = agent,
+        ultra = false
+      const ranAt = (effort) => {
+        ticket.seatEffort = ULTRACODE
+        ticket.effort = effort
+        shown = { ...agent, effort, seatEffort: ULTRACODE }
+        routed.route = routeSnapshot(shown)
+      }
+      const notUltra = (why) => {
+        ranAt(ULTRA_FALLBACK)
+        if (j.mode === 'live' && !j.events.some((e) => e.ultracode === why && e.actor === id && e.stage === stage))
+          event(j, 'note', { stage, actor: id, key, ultracode: why, text: ultraNote(why) })
+      }
+      const checkTool = (usage) => {
+        if (ultra && usage?.workflows === false) notUltra('tool')
+      }
+      if (level.lowered && isUltra(agent)) ranAt(level.effort)
       let out,
         err,
         prompt = '',
@@ -980,24 +1061,40 @@ export class Workflow {
               }
             : {}
         prompt = reachBrief(prompt, access.used)
+        let worker = level.agent
+        if (isUltra(worker)) {
+          const blocked = ultraBlock({
+            used: access.used,
+            readOnly: readOnlyRequest(j.request),
+            capabilities: ctx.capabilities,
+          })
+          ultra = !blocked
+          if (ultra) prompt += '\n' + ULTRA_BRIEF
+          else {
+            worker = { ...worker, effort: ULTRA_FALLBACK }
+            notUltra(blocked)
+          }
+        }
         if (access.used === 'full') before = snapshotProject(this.root)
         // All local preparation, the booking and its checkpoint are synchronous.
         // Once committed, even an uncertain provider failure consumes an attempt.
         check(signal)
         this.save(j)
         submitted = source.sent = true
+        source.seat = id
         const reader = j.mode === 'live' && this.readers ? publicStream(agent.pool, stage) : undefined
         if (reader) this.readers.set(ticket.id, reader)
         out = await this.turn({
           reader,
-          agent: level.agent,
+          agent: worker,
           job: j,
           call,
           prompt,
           photos,
           signal,
           ...(access.used === 'answer' ? {} : { reach: access.used, root: this.root }),
-          limit: callLimit(j, stage, access.used),
+          limit: ultra ? ULTRA_LIMIT : callLimit(j, stage, access.used),
+          ...(ultra ? { ultra: true } : {}),
           ...(Object.keys(bounds).length ? { bounds } : {}),
           progress:
             j.mode === 'live' && this.progress
@@ -1008,6 +1105,7 @@ export class Workflow {
               : undefined,
         })
         check(signal)
+        checkTool(out.usage)
         const answer = readReply(out.text, call, j)
         if (stage === 'quality') {
           if (authoredEvidence(j, agent)) {
@@ -1016,7 +1114,7 @@ export class Workflow {
           }
           ticket.verdict = answer.verdict
         }
-        this.receive(j, call, key, agent, answer)
+        this.receive(j, call, key, shown, answer)
         if (told) {
           // The delivery and the audit are this same record (receive).
           j.answers[key].told = told
@@ -1028,13 +1126,14 @@ export class Workflow {
         }
       } catch (e) {
         err = signal.aborted ? new OfficeError('cancelled', tx('İş durduruldu.')) : e
+        checkTool(e?.usage)
         if (part) part.status = 'queued'
       } finally {
         // The caller learns that the folder may have changed, also on an error (PAO-22B).
         const known = j.files.length,
           cut = err?.code === 'budget' && !!ticket.ceiling?.enforced,
           lost = {}
-        if (before && submitted && this.wrote(j, agent, call, key, before, lost)) {
+        if (before && submitted && this.wrote(j, shown, call, key, before, lost)) {
           if (err) {
             const fresh = j.files.slice(known)
             for (const f of fresh) f.interrupted = true
@@ -1108,7 +1207,7 @@ export class Workflow {
       this.mark(j, err.code === 'quota' ? 'sleep' : 'warning', {
         stage,
         actor: id,
-        route: routeSnapshot(agent),
+        route: routeSnapshot(shown),
         key,
         text: reason,
         action: err.code === 'quota' ? 'sleep' : 'stop',
@@ -1251,6 +1350,7 @@ export class Workflow {
   // docs/karar-PAO-63A.md rule 5: the author follows the instructions no producing
   // call has seen, inside the calls the job already has.
   canSteer(j) {
+    if (j.discuss) return null
     if (j.mode !== 'live' || j.direct || !j.final || j.qualityPending || j.quality || j.fix) return null
     if ((j.steers?.length || 0) <= Math.max(j.steered || 0, j.steerTried || 0) || !hasRoom(j)) return null
     const author = j.team.find((a) => a.id === j.final.agent && a.enabled)
@@ -1783,6 +1883,97 @@ export class Workflow {
       this.save(j)
     }
   }
+  // docs/karar-PAO-69A.md rules 4-8. Every answer is its own checkpoint, so a restart
+  // asks only the voices that are still missing. No answer of a running round is shown.
+  async discussion(j, phase, signal) {
+    const d = j.discuss
+    if (!j.final) {
+      // Fewer than two opinions stopped it earlier: those voices are asked again.
+      if (answered(j, 1).length < 2) d.absent = d.absent.filter((a) => a.round !== 1)
+      for (let round = Math.max(1, d.round); round <= d.rounds && !d.ended; round++) {
+        d.round = round
+        // Rule 7: an instruction newer than this keeps the discussion open.
+        d.told[round] ??= j.steers?.length || 0
+        phase('opinion', round)
+        this.save(j)
+        await this.batch(j, d.voices, (v, index) => this.askVoice(j, v, index, round, signal), signal)
+        if (round === 1 && answered(j, 1).length < 2) {
+          if (absentIn(j, 1).some((a) => a.noCall))
+            throw new OfficeError('limit', tx('Çağrı tavanına ulaşıldı. Kaldığı yerden sürdürmek için ek hak ver.'))
+          const times = d.absent.map((a) => a.until).filter((t) => t > Date.now())
+          throw times.length
+            ? new OfficeError(
+                'waiting',
+                tx('Tartışma için en az iki görüş gerekli. Bağlantı açılınca sürecek.'),
+                Math.min(...times),
+              )
+            : new OfficeError('blocked', tx('Tartışma için en az iki görüş gerekli. Bağlantıları denetle.'))
+        }
+        if (agreed(j, round)) d.ended = 'agreed'
+      }
+      d.ended ||= 'rounds'
+      phase('joint')
+      this.save(j)
+      await this.call(j, 'final', { stage: 'joint', force: j.boss, usePhotos: false }, signal)
+    }
+    check(signal)
+    j.manager = j.final.agent
+    j.status = 'review'
+    j.finished = Date.now()
+    this.mark(j, 'note', { text: tx('Plan hazır, onayını bekliyor.') })
+  }
+  // One voice of one round. A voice that cannot answer is absent, never an error of the round.
+  async askVoice(j, v, index, round, signal) {
+    const d = j.discuss
+    if (j.answers[opinionKey(round, v.id)] || d.absent.some((a) => a.voice === v.id && a.round === round)) return
+    const absent = (reason, more = {}) => {
+      d.absent.push({ voice: v.id, round, reason, ...more })
+      this.save(j)
+    }
+    // Rule 2: only connections that still run this very model speak for it.
+    let seats = voiceSeats(v, j.team)
+    if (!seats.length) return absent(tx('modeli değişti ya da ekipten çıktı'))
+    // The last call belongs to the plan, otherwise everything said so far is lost.
+    if (j.rules.maxCalls - j.used < 2) return absent(tx('çağrı hakkı kalmadı'), { noCall: true })
+    let first
+    for (;;) {
+      const source = {
+        stage: 'opinion',
+        round,
+        voice: v.id,
+        index,
+        single: true,
+        noRetry: true,
+        only: seats.map((a) => a.id),
+        usePhotos: j.attachments.length > 0 && seats.some(supportedImage),
+      }
+      try {
+        await this.call(j, opinionKey(round, v.id), source, signal)
+        return
+      } catch (e) {
+        if (signal.aborted || !(e instanceof OfficeError) || e.ask || ['limit', 'cancelled', 'storage'].includes(e.code))
+          throw e
+        // The voice is named beside it, so its own name and the full stop are left out.
+        const own = seats.find((a) => shortReason(e).startsWith(a.name + ' · '))
+        const reason = shortReason(e).slice(own ? own.name.length + 3 : 0).replace(/\.$/, '')
+        const times = [first?.until, e.until].filter(Boolean)
+        const until = times.length ? { until: Math.min(...times) } : {}
+        // Rule 2: another connection of the same model takes over once, in this round,
+        // if the agreed calls still cover everybody else and the plan.
+        const rest = seats.filter((a) => a.id !== source.seat)
+        const again =
+          !first &&
+          source.sent &&
+          rest.length &&
+          j.rules.autoHandoff &&
+          ['waiting', ...CONNECTION].includes(e.code) &&
+          extraNeeded(j) === 0
+        if (!again) return absent(first?.reason || reason, until)
+        first = { reason, ...until }
+        seats = rest
+      }
+    }
+  }
   async run(j, signal) {
     try {
       check(signal)
@@ -1810,6 +2001,17 @@ export class Workflow {
             text: tx('Toplantı başladı. Oylar bağımsız veriliyor.'),
           })
         }
+        if (stage === 'opinion' && !j.met) {
+          j.met = true
+          this.mark(j, 'meeting', {
+            stage,
+            actor: j.boss,
+            participants: j.discuss.voices.map((v) => v.seats[0]),
+            action: 'meet',
+            progress: { done: 0, total: j.discuss.voices.length },
+            text: tx('Tartışma başladı.'),
+          })
+        }
       }
       if (j.lead) {
         await this.askLeader(j, signal)
@@ -1827,6 +2029,7 @@ export class Workflow {
         this.save(j)
         return
       }
+      if (j.discuss) return await this.discussion(j, phase, signal)
       if (!j.final && (j.rules.pair || j.smart?.kind === 'solo')) {
         phase('final')
         const small = planSmallWriter(this.ctx(j), j)

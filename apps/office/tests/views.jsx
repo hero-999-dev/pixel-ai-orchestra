@@ -12,6 +12,9 @@ import { Answer } from '../renderer/answer.jsx'
 import { ActivityRow, LiveReply } from '../renderer/person.jsx'
 import { MessageBox } from '../renderer/console.jsx'
 import { Chat } from '../renderer/chat.jsx'
+import { Overlays } from '../renderer/overlays.jsx'
+import { Opinion } from '../renderer/discussion.jsx'
+export { discussionRows, discussionProgress, enterKey } from '../renderer/discussion.jsx'
 import { Top, Rail, Floor } from '../renderer/floor.jsx'
 import { Person, Rules, SettingsView, QuotaRows } from '../renderer/team.jsx'
 import { Breakdown, MeterChart, NestedUsage, RunUsage, Performance as Efficiency } from '../renderer/analytics.jsx'
@@ -73,6 +76,9 @@ export function draw(which, s, args = {}) {
     forecast: () => <ForecastResult plan={args.plan} />,
     person: () => <Person close={noop} id={args.id} />,
     rules: () => <Rules close={noop} />,
+    delivery: () => <Overlays name="delivery" close={noop} />,
+    details: () => <Overlays name="details" close={noop} />,
+    opinion: () => <Opinion m={args.m} />,
     settings: () => <SettingsView close={noop} />,
     quotas: () => <QuotaRows q={args.q} />,
     chart: () => (

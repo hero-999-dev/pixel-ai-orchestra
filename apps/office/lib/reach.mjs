@@ -15,6 +15,7 @@ export const reachReasons = labels({
   writer: 'projede başka bir yazar çalışıyor',
   fits: 'denetlenecek dosyalar isteğe tam sığdı',
   delivery: 'yanıtta teslim istendi',
+  discuss: 'tartışma yalnız okur',
 })
 // Browser-safe: the renderer imports the labels above.
 const join = (dir, name, windows) => dir.replace(/[\\/]+$/, '') + (windows ? '\\' : '/') + name
@@ -56,6 +57,7 @@ export function reachLevel(pool, requested, { root, demo = false, stage, fits, d
   cap(reachSupport[pool] || 'answer', reachSupport[pool] ? 'cli' : 'api')
   // An auditor inspects the delivery. It must not change what it audits.
   if (stage === 'quality') cap('read', 'quality')
+  if (stage === 'opinion' || stage === 'joint') cap('read', 'discuss')
   if (delivery === true) cap(pool === 'mistral' ? 'answer' : 'read', 'delivery')
   return { requested: want, used, why: reason }
 }
@@ -187,7 +189,7 @@ export function reachArgs(a, level, { root, staging, incremental = false, window
         join(staging, 'meter', windows),
         '--max-turns',
         // PAO-30A rule 4: an audit that reads the project gets at most 4 turns.
-        full ? '40' : stage === 'quality' ? '4' : '12',
+        full ? '40' : ['quality', 'opinion', 'joint'].includes(stage) ? '4' : '12',
         ...(full ? ['--approval-policy', 'auto-approve'] : ['--enabled-tools', 'read_file', '--approval-policy', 'ask']),
         ...(effort ? ['--thinking', effort] : []),
         ...model,

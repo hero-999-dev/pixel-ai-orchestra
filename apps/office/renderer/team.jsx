@@ -5,6 +5,8 @@ import { tones } from 'pomo-stage'
 import { benchmark, benchmarkSources } from '../lib/benchmarks.mjs'
 import { recentPerformance } from '../lib/efficiency.mjs'
 import { duration } from '../lib/console.mjs'
+import { voicesOf } from '../lib/discuss.mjs'
+import { discussing } from './discussion.jsx'
 import { PersonFeed } from './person.jsx'
 import { Unusual } from './forecast.jsx'
 import { REACHES, reachNames, reachOf } from '../lib/reach.mjs'
@@ -35,14 +37,17 @@ import {
   shortModel,
   periods,
   estimateCalls,
+  distinctModels,
   supportedImage,
   isPaid,
   normalizeRules,
   levelsFor,
+  keepsUltracode,
   listing,
   visibleAccount,
   cast,
 } from '../lib/catalog.mjs'
+import { ULTRACODE } from '../lib/ultracode.mjs'
 import {
   useOffice,
   Avatar,
@@ -182,7 +187,8 @@ export function Team({ close, bossOnly = false }) {
             <Save
               close={close}
               disabled={
-                ids.length < (p.direct ? 1 : p.smart || p.rules.pair ? 2 : Math.max(p.rules.reviewers, 2))
+                ids.length <
+                (p.direct ? 1 : p.smart || p.rules.pair || p.rules.discuss ? 2 : Math.max(p.rules.reviewers, 2))
               }
               action={() => api('project', { members: ids, boss, name })}
             />
@@ -518,7 +524,9 @@ export function Person({ id, close, composeFor }) {
     setModel(value)
     setEffort('')
   }
-  const explicit = levels.options.includes(requested) ? requested : ''
+  // PAO-70A: a chosen Ultracode stays visible when the installed CLI lacks it.
+  const lost = !levels.options.includes(ULTRACODE) && keepsUltracode(a.pool, model, requested)
+  const explicit = lost || levels.options.includes(requested) ? requested : ''
   const effort = explicit || levels.default
   const known = s.modelLists?.[a.pool] || s.connections[a.pool]?.models || []
   const variants = ['google', 'cursor', 'grok'].includes(a.pool) ? siblingEfforts(model, known) : []
@@ -620,7 +628,7 @@ export function Person({ id, close, composeFor }) {
                 <option value="">
                   {[tx('Varsayılan'), effortLabel(levels.default)].filter(Boolean).join(' · ')}
                 </option>
-                {levels.options.map((v) => (
+                {[...levels.options, ...(lost ? [ULTRACODE] : [])].map((v) => (
                   <option key={v} value={v}>
                     {effortLabel(v)}
                   </option>
@@ -638,6 +646,15 @@ export function Person({ id, close, composeFor }) {
               <span className="chip">{effortLabel(effort) || tx('Sağlayıcı varsayılanı')}</span>
             )}
           </div>
+          {explicit === ULTRACODE && (
+            <p className="accountnote">
+              {lost
+                ? tx('Kurulu Claude Code sürümünde Ultracode yok.') + ' ' + tx('Bu kişi XHigh ile çalışır.')
+                : tx(
+                    'Claude işi kendi alt ajanlarına böler. Daha uzun sürer ve limitini daha hızlı tüketir. Tam erişim gerekir; yoksa XHigh çalışır.',
+                  )}
+            </p>
+          )}
           <div className="thinking-control">
             <label htmlFor="reach-level">{tx('Erişim düzeyi')}</label>
             {cli ? (
@@ -686,12 +703,43 @@ export function Person({ id, close, composeFor }) {
     </Modal>
   )
 }
+// PAO-69A rule 2: one voice per model. Further seats of it are only backup connections.
+function Voices({ members }) {
+  const voices = voicesOf(members)
+  const seat = (id) => members.find((a) => a.id === id)
+  const twins = voices.filter((v) => v.seats.length > 1)
+  return (
+    <div className="decision">
+      <b>
+        {tx('Tartışma')} · {countLabel(voices.length, 'ses', 'voice')}
+      </b>
+      <p>
+        {tx(
+          'Her model her turda bir kez konuşur. Yönetici sonunda tek bir plan yazar. Kimse dosya değiştirmez.',
+        )}
+      </p>
+      {!!twins.length && (
+        <div className="voicelist">
+          {twins.map((v) => (
+            <div key={v.id}>
+              <b>{displayModel(seat(v.seats[0]), { compact: true })}</b>
+              <span>{v.seats.map((id) => providers[seat(id).pool]?.name).join(' + ')}</span>
+              <small>{tx('aynı model, tek ses')}</small>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 export function Rules({ close }) {
-  const { p, api } = useOffice(),
+  const { p, s, api } = useOffice(),
     [r, set] = useState(p.rules)
   const patch = (k, n) => set((x) => ({ ...x, [k]: n }))
   const next = normalizeRules(r),
-    calls = estimateCalls(next, p.direct)
+    members = s.roster.filter((a) => p.members.includes(a.id)),
+    talk = discussing(p),
+    calls = estimateCalls(next, p.direct, talk ? distinctModels(members) : 0)
   const invalidCost = next.apiRouting !== 'off' && (Number(r.apiLimit) < 0 || Number(r.apiLimit) > 100000)
   // docs/karar-PAO-23A.md rule 1: empty, or a whole number in range. Never clamped.
   const invalidTarget = r.tokenTarget != null && r.tokenTarget !== '' && next.tokenTarget == null
@@ -704,7 +752,7 @@ export function Rules({ close }) {
       width={610}
       foot={
         <Save
-          disabled={invalidCost || invalidTarget || (!p.smart && !p.direct && !next.pair && next.reviewers > p.members.length)}
+          disabled={invalidCost || invalidTarget || (!p.smart && !p.direct && !next.pair && !talk && next.reviewers > p.members.length)}
           close={close}
           action={() => api('project', { rules: next })}
         />
@@ -725,7 +773,8 @@ export function Rules({ close }) {
           </small>
         </div>
       )}
-      {!p.smart && !p.direct && (
+      {talk && <Voices members={members} />}
+      {!p.smart && !p.direct && !talk && (
         <Toggle
           label={tx('Üret ve denetle · 2 çağrı')}
           on={next.pair}
@@ -741,10 +790,19 @@ export function Rules({ close }) {
           ['parallel', tx('Eşzamanlı iş'), 1, 5],
           ['rounds', tx('Eleştiri turu'), 1, 3],
           ['reviewers', next.reviewAll ? tx('Bağımsız oy') : tx('İnceleyen ve oy'), 1, 4],
+          ['discussRounds', tx('Tartışma turu'), 2, 3],
           ['maxCalls', tx('Çağrı tavanı'), 2, 96],
         ]
           .filter(([k]) =>
-            p.smart ? k !== 'rounds' : p.direct ? k === 'maxCalls' : !next.pair,
+            talk
+              ? ['discussRounds', 'parallel', 'maxCalls'].includes(k)
+              : k === 'discussRounds'
+                ? false
+                : p.smart
+                  ? k !== 'rounds'
+                  : p.direct
+                    ? k === 'maxCalls'
+                    : !next.pair,
           )
           .map(([k, label, min, max]) => (
             <Field
@@ -764,12 +822,14 @@ export function Rules({ close }) {
           {say('Hatasız akışta {calls}', { calls: countLabel(calls, 'çağrı', 'call') })} ·{' '}
           {!p.direct && next.pair
             ? tx('Otomatik tekrar yok')
-            : calls > next.maxCalls
-              ? tx('Tavan erken durduracak')
-              : countLabel(next.maxCalls - calls, 'ek deneme payı', 'retry available', 'retries available')}
+            : talk && calls > next.maxCalls
+              ? tx('Göndermeden önce bu sayıyı onaylarsın')
+              : calls > next.maxCalls
+                ? tx('Tavan erken durduracak')
+                : countLabel(next.maxCalls - calls, 'ek deneme payı', 'retry available', 'retries available')}
         </div>
       )}
-      {!p.smart && !p.direct && !next.pair && next.reviewers > p.members.length && (
+      {!p.smart && !p.direct && !next.pair && !talk && next.reviewers > p.members.length && (
         <p className="warn">{tx('Bağımsız oy kullanabilecek ekip üyesi sayısı yetersiz.')}</p>
       )}
       {p.smart && !p.direct && (
@@ -800,7 +860,7 @@ export function Rules({ close }) {
               )
         }
       />
-      {!p.direct && (
+      {!p.direct && !talk && (
         <Toggle
           label={tx('Aşırı tüketen çağrıyı durdur')}
           on={r.callCeiling}
@@ -810,7 +870,7 @@ export function Rules({ close }) {
           )}
         />
       )}
-      {!p.direct && (
+      {!p.direct && !talk && (
         <Toggle
           label={tx('Küçük işi GLM yazsın')}
           on={r.smallWriter}
@@ -820,7 +880,7 @@ export function Rules({ close }) {
           )}
         />
       )}
-      {!p.direct && !next.pair && (
+      {!p.direct && !next.pair && !talk && (
         <Toggle
           label={tx('Önce planı göster')}
           on={r.reviewPlan}
@@ -830,7 +890,7 @@ export function Rules({ close }) {
           )}
         />
       )}
-      {!p.direct && !next.pair && (
+      {!p.direct && !next.pair && !talk && (
         <Toggle
           label={tx('Her iş kolunu incele')}
           on={r.reviewAll}
@@ -846,7 +906,7 @@ export function Rules({ close }) {
       )}
       {!p.direct && (
         <>
-          {!p.smart && !next.pair && (
+          {!p.smart && !next.pair && !talk && (
             <Toggle
               label={tx('Bağımsız kalite kontrolü')}
               on={next.quality}
@@ -866,7 +926,7 @@ export function Rules({ close }) {
           />
         </>
       )}
-      {p.dir && (
+      {p.dir && !talk && (
         <Toggle
           label={tx('Yerel testleri sormadan çalıştır')}
           on={next.autoTest}
@@ -876,7 +936,7 @@ export function Rules({ close }) {
           )}
         />
       )}
-      {!p.direct && (
+      {!p.direct && !talk && (
         <Toggle
           label={tx('Tam dosya kanıtı gönder')}
           on={!!r.fullEvidence}

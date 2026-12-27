@@ -4,10 +4,11 @@
 import { tx, say } from './i18n.mjs'
 import { levelsFor, titles, mistralLevels, MISTRAL_LEVELS } from './catalog.mjs'
 import { hostedVariant, effortLabel } from './model-labels.mjs'
+import { ULTRACODE } from './ultracode.mjs'
 
 export const STAGE_EFFORT_MODES = Object.freeze(['off', 'balanced', 'lean'])
 // Rule 2; docs/karar-PAO-30A.md rule 5 adds the quality ceiling to balanced. A missing stage stays at the worker's own level.
-const BALANCED = Object.freeze({ lead: 'low', plan: 'low', vote: 'low', review: 'medium', reply: 'medium', final: 'medium', quality: 'medium' })
+const BALANCED = Object.freeze({ lead: 'low', plan: 'low', vote: 'low', review: 'medium', reply: 'medium', final: 'medium', quality: 'medium', opinion: 'medium', joint: 'medium' })
 export const STAGE_CEILINGS = Object.freeze({
   off: Object.freeze({}),
   balanced: BALANCED,
@@ -40,7 +41,8 @@ const EMBEDDED = ['google', 'cursor', 'grok']
 
 export const cleanStageEffort = (value) => (STAGE_EFFORT_MODES.includes(value) ? value : 'balanced')
 export const stageCeiling = (mode, stage) => STAGE_CEILINGS[cleanStageEffort(mode)][stage] || ''
-const rank = (level) => EFFORT_ORDER.indexOf(level)
+// PAO-70A rule 3: Ultracode counts as above max here and is never a target.
+const rank = (level) => (level === ULTRACODE ? EFFORT_ORDER.length : EFFORT_ORDER.indexOf(level))
 
 // The worker's own level: the seat's level, or a pool default that is known
 // (Claude: medium; Codex: the model cache default). '' is unknown.

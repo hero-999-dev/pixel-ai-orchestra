@@ -42,6 +42,8 @@ export function stepWrote(j) {
 export function canTake(j) {
   if (!j || j.status !== 'running' || j.mode !== 'live' || j.direct || j.consoleSeat) return false
   if (j.qualityPending || j.fix || j.quality) return false
+  // The plan call is the last one of a discussion: nothing after it could carry it.
+  if (j.discuss && j.stage === 'joint') return false
   // During the audit only the one fix could still carry it; "one model" never gets a fix.
   if (j.stage === 'quality') return !!j.smart && j.smart.kind !== 'solo' && !j.smart.reasons?.includes('one_model')
   return true

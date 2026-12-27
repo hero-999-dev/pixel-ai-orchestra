@@ -34,7 +34,7 @@ export function recentPerformance(calls, agent) {
 // Parallel calls share clock time. Keep process time and the union of active
 // intervals separate, excluding gaps for approvals, outages and quota resets.
 export const workflowOf = (t) =>
-  t.stage === 'chat' ? 'solo' : ['solo', 'pair', 'squad'].includes(t.workflow) ? t.workflow : 'crew'
+  t.stage === 'chat' ? 'solo' : ['solo', 'pair', 'squad', 'discuss'].includes(t.workflow) ? t.workflow : 'crew'
 export function workload() {
   const spans = []
   const durations = []
@@ -43,8 +43,9 @@ export function workload() {
   const crew = { ...solo },
     pair = { ...solo },
     squad = { ...solo },
-    modes = { solo, pair, squad, crew }
-  const runs = { solo: new Set(), pair: new Set(), squad: new Set(), crew: new Set() }
+    discuss = { ...solo },
+    modes = { solo, pair, squad, crew, discuss }
+  const runs = { solo: new Set(), pair: new Set(), squad: new Set(), crew: new Set(), discuss: new Set() }
   const audit = { pass: 0, revise: 0, uncertain: 0, failed: 0 }
   // Two overlapping questions, not a partition. A failed check is both
   // quality work and an unsuccessful attempt, never two billable calls.
@@ -72,9 +73,9 @@ export function workload() {
     else bucket.tokens += tokens
     if (t.outcome === 'ok') {
       bucket.ok++
-      if (['final', 'chat'].includes(t.stage)) bucket.results++
+      if (['final', 'chat', 'joint'].includes(t.stage)) bucket.results++
     } else account(failedCost, t)
-    if (['lead', 'plan', 'review', 'vote', 'quality'].includes(t.stage)) coordination += tokens || 0
+    if (['lead', 'plan', 'review', 'vote', 'quality', 'opinion', 'joint'].includes(t.stage)) coordination += tokens || 0
     if (t.stage === 'quality') {
       account(auditCost, t)
       if (t.outcome !== 'ok') audit.failed++
@@ -89,7 +90,7 @@ export function workload() {
   function result() {
     let activeMs = 0,
       edge = -Infinity
-    const right = { solo: -Infinity, pair: -Infinity, squad: -Infinity, crew: -Infinity }
+    const right = { solo: -Infinity, pair: -Infinity, squad: -Infinity, crew: -Infinity, discuss: -Infinity }
     for (const key of Object.keys(modes)) {
       modes[key].activeMs = 0
       modes[key].runs = runs[key].size
@@ -117,6 +118,7 @@ export function workload() {
       pair,
       squad,
       crew,
+      discuss,
     }
   }
   return { record, result }

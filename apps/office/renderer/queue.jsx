@@ -3,6 +3,7 @@ import { tx, intl, countLabel } from '../lib/i18n.mjs'
 import { titles } from '../lib/catalog.mjs'
 import { ChevronRight, CircleCheck, Clock3, FlaskConical, Layers, Moon, Pause, Search } from 'lucide-react'
 import { useOffice, Avatar, Empty, Status, states, dateTime, Spinner, left } from './common.jsx'
+import { roundText } from './discussion.jsx'
 import './queue.css'
 const categories = ['all', 'active', 'queued', 'sleep', 'decision', 'paused']
 function buckets() {
@@ -62,7 +63,12 @@ function QueueRow({ row, project }) {
     row.mode === 'demo' ? tx('Prova') : tx('Canlı'),
     row.via === 'inbox' ? tx('Gelen kutusu') + (row.from ? ' · ' + row.from : '') : '',
     row.testing ? tx('Test sürüyor') : titles[row.stage],
-    row.parts > 0 ? row.complete + '/' + row.parts + ' ' + tx('iş kolu') : '',
+    // A discussion counts voices, not branches.
+    row.round > 0 && ['opinion', 'joint'].includes(row.stage)
+      ? roundText(row.complete, row.parts, row.round)
+      : row.parts > 0
+        ? row.complete + '/' + row.parts + ' ' + tx('iş kolu')
+        : '',
     countLabel(row.steps, 'çağrı', 'call'),
   ].filter(Boolean)
   const due = row.wake ? dateTime(row.wake) + ' · ' + left(row.wake, now) : ''

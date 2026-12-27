@@ -24,6 +24,12 @@ async function scheduleOnly({ job, call }) {
     reply.checks = ['ok']
   } else if (call.stage === 'vote') {
     reply.choice = call.choices[0].id
+  } else if (call.stage === 'opinion') {
+    // Never the early end: the forecast shows the most a discussion can use.
+    reply.stance = 'partly'
+    reply.objections = [{ text: 'ok' }]
+  } else if (call.stage === 'joint') {
+    reply.steps = [{ title: 'ok', brief: 'ok' }]
   }
   return { text: JSON.stringify(reply) }
 }
@@ -63,7 +69,9 @@ export async function forecast(project, team, source, options = {}, now = Date.n
     reviewPlan: project.smart && !!project.rules.reviewPlan,
   })
   const photos = Math.max(0, Math.min(4, Math.trunc(Number(options.photos) || 0)))
-  const expected = estimateCalls(rules, project.direct)
+  const discuss = !project.direct && !project.smart && rules.discuss
+  rules.discuss = discuss
+  const expected = estimateCalls(rules, project.direct, discuss ? distinctModels(enabled) : 0)
   // Keep the historical index read-only. Only a short tail is needed for model
   // sizing, and every forecast ticket lives in its own empty book.
   const calls = source.book.calls.filter(
@@ -103,8 +111,10 @@ export async function forecast(project, team, source, options = {}, now = Date.n
     tokenTarget: rules.tokenTarget,
     eligible: [...before.values()].filter((q) => q.ready).length,
     workers: enabled.length,
-    ceiling: !project.direct && rules.pair ? 2 : rules.maxCalls,
+    ceiling: discuss ? expected + 1 : !project.direct && rules.pair ? 2 : rules.maxCalls,
     leader: project.boss,
+    // PAO-69A rule 3: the owner agrees to this many calls before the discussion starts.
+    ...(discuss ? { needsConsent: expected > rules.maxCalls } : {}),
   }
   let job
   try {
@@ -123,6 +133,7 @@ export async function forecast(project, team, source, options = {}, now = Date.n
       askLeader: false,
       // PAO-49A rule 10: a yes or no from the caller, never the draft itself.
       smallTarget,
+      callsOK: discuss ? expected : undefined,
     })
   } catch (e) {
     // PAO-23B item 5: no plan, so no reference: "no estimate" next to the target.

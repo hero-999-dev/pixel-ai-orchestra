@@ -47,6 +47,34 @@ export default {
       "Cinco frentes, duas revisões e uma rodada exigem 13 chamadas. Revisar todas as frentes com as mesmas configurações usa 19. A auditoria independente padrão usa mais uma, e o total passa a 14 ou 20. As repetições também contam para o limite."
     ]
   ],
+  "discuss": [
+    "Discutir e planejar",
+    "Deixe sua equipe conversar antes de o trabalho começar.",
+    [
+      "O que faz",
+      "Antes de uma tarefa grande, escolha a aba Discutir e escreva o tema. Nenhum arquivo é alterado. No fim, você vê um único plano conjunto e as perguntas que esperam sua decisão."
+    ],
+    [
+      "Primeira rodada: opiniões independentes",
+      "Cada modelo analisa o tema sem ver as outras respostas. Duas conexões com o mesmo modelo contam como uma só voz. A segunda conexão fica de reserva."
+    ],
+    [
+      "Segunda rodada: crítica mútua",
+      "Os modelos leem as opiniões uns dos outros e respondem Concorda, Em parte ou Discorda. Também escrevem suas objeções. Se todos concordarem sem objeções, a discussão termina antes. Nas regras de trabalho, você pode adicionar uma terceira rodada."
+    ],
+    [
+      "Plano conjunto",
+      "O gerente escreve as decisões, as etapas, os riscos e as divergências em aberto. Se deixar de fora uma objeção não resolvida, o aplicativo a acrescenta ao plano. Os modelos que não puderam participar aparecem abaixo das respostas."
+    ],
+    [
+      "Do plano ao trabalho",
+      "Responda às perguntas, escolha o modo de trabalho e clique em Começar com este plano. A nova tarefa recebe esse plano, que só pode ser iniciado uma vez. O modo escolhido vale apenas para essa tarefa."
+    ],
+    [
+      "Número de chamadas",
+      "Quatro modelos e duas rodadas exigem no máximo nove chamadas previstas: oito opiniões e um plano. Se o número passar do limite do projeto, o botão de envio o mostra e a discussão só começa com a sua aprovação. Pode ser necessária mais uma chamada se outro integrante substituir o gerente."
+    ]
+  ],
   "intelligence": [
     "Distribuição inteligente",
     "No chat, escolha Inteligente. O plano é montado neste computador com base no texto, no número de fontes, no risco e nos integrantes prontos. Antes de enviar, use Ver distribuição para conferir os modelos e a estimativa de limites.",
@@ -113,6 +141,10 @@ export default {
     [
       "Capacidade do modelo e raciocínio",
       "Clique em um integrante para ver a versão, a conta e o nível de raciocínio informado. A lista do Gemini tem Neon, Carbon, Helium e Hydrogen. Os dados do BenchLM e do CursorBench 4.1 são um resumo local de 20 de dezembro de 2026. A pontuação do CursorBench só aparece para o mesmo nível de raciocínio. Quando as cotas são suficientes, o tipo de trabalho e a habilidade do modelo pesam mais na escolha. As regras de orçamento e de acesso sempre têm prioridade."
+    ],
+    [
+      "Ultracode",
+      "Se a versão instalada do Claude Code oferecer, o Ultracode aparece por último na lista de raciocínio de um integrante Claude. O Claude divide o trabalho entre seus próprios subagentes; isso demora mais e consome seu limite mais rápido. Só funciona com acesso total e em trabalhos que alteram arquivos; caso contrário, a chamada usa XHigh e o registro mostra XHigh. O aplicativo nunca escolhe esse nível sozinho.",
     ],
     [
       "Quem está em descanso?",

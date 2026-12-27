@@ -101,7 +101,8 @@ export function DecisionSummary({ choice, blank = false, next = null }) {
 
 export function DeliveryRating() {
   const { s, j, act, open } = useOffice()
-  if (j?.mode !== 'live' || !previousOK(j) || j.consoleSeat) return null
+  // A plan is not a delivery: its use shows in the job that was started from it.
+  if (j?.mode !== 'live' || !previousOK(j) || j.consoleSeat || j.discuss) return null
   return (
     <div className="rating">
       <span>{tx('Yanıtı değerlendir')}</span>

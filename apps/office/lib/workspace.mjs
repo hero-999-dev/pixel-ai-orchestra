@@ -2,6 +2,7 @@ import { steerTexts } from './steer.mjs'
 import { tx, say, intl, language, percent, countLabel } from './i18n.mjs'
 import { auditorRoute, auditVersions, exampleResult, qualityLabel, qualityVerdict } from './quality.mjs'
 import { displayModel } from './model-labels.mjs'
+import { stanceNames, voiceRoute } from './discuss.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -824,6 +825,18 @@ function reportUsage(usage, mode) {
     '</small></p>'
   )
 }
+// PAO-69A: a shared plan has headings, lists and step names. Everything else is plain text.
+const planMarkup = (text, e) =>
+  text
+    .split('\n')
+    .map((line) =>
+      line.startsWith('## ')
+        ? '<b>' + e(line.slice(3)) + '</b>'
+        : line.startsWith('- ')
+          ? '• ' + e(line.slice(2))
+          : e(line).replace(/^(\d+\. )\*\*(.+?)\*\*/, '$1<b>$2</b>'),
+    )
+    .join('\n')
 export function renderReport(job, usage = null) {
   const e = esc
   const section = (name, body) => '<h2>' + e(name) + '</h2>' + body
@@ -895,6 +908,15 @@ export function renderReport(job, usage = null) {
     (m) => ['review', 'reply', 'vote'].includes(m.stage) && m.type === 'message',
   )
   const handovers = job.events.filter((m) => m.type === 'handoff')
+  // PAO-69A: who said what in each round, and who could not answer.
+  const opinions = job.discuss ? job.events.filter((m) => m.type === 'message' && m.stage === 'opinion') : []
+  const missing = job.discuss?.absent || []
+  const rounds = [...new Set([...opinions, ...missing].map((m) => m.round))].sort((a, b) => a - b)
+  const voice = (id) => by(id, { route: voiceRoute(job, id) })
+  const spoke = (id) => {
+    const said = opinions.find((m) => m.voice === id)
+    return said ? by(said.actor, said) : voice(id)
+  }
   const answer = job.final?.answer || job.final?.summary || tx('Teslim bekleniyor.')
   return (
     '<!doctype html><html lang="' +
@@ -924,7 +946,7 @@ export function renderReport(job, usage = null) {
     section(
       (direct ? tx('Yanıt') + ' · ' : tx('Yönetici · ')) +
         by(job.final?.agent || job.manager || job.boss, job.final),
-      '<p class="reply">' + e(answer) + '</p>',
+      '<p class="reply">' + (job.discuss ? planMarkup(answer, e) : e(answer)) + '</p>',
     ) +
     (job.quality
       ? section(
@@ -964,6 +986,38 @@ export function renderReport(job, usage = null) {
       : '') +
     (handovers.length
       ? section(tx('Görev devirleri'), handovers.map((m) => '<p>' + e(m.text) + '</p>').join(''))
+      : '') +
+    (rounds.length
+      ? section(
+          tx('Görüşler'),
+          rounds
+            .map(
+              (r) =>
+                '<h3>' +
+                e(say('{n}. tur', { n: r })) +
+                '</h3>' +
+                opinions
+                  .filter((m) => m.round === r)
+                  .map(
+                    (m) =>
+                      '<p><b>' +
+                      e(by(m.actor, m)) +
+                      (stanceNames[m.stance] ? ' · ' + e(stanceNames[m.stance]) : '') +
+                      '</b><br>' +
+                      e(m.text) +
+                      (m.objections || [])
+                        .map((o) => '<br>' + e((o.to ? '→ ' + spoke(o.to) + ': ' : '→ ') + o.text))
+                        .join('') +
+                      '</p>',
+                  )
+                  .join('') +
+                missing
+                  .filter((a) => a.round === r)
+                  .map((a) => '<p><b>' + e(voice(a.voice)) + ' · ' + tx('Katılmadı') + '</b><br>' + e(a.reason) + '</p>')
+                  .join(''),
+            )
+            .join(''),
+        )
       : '') +
     (reviews.length
       ? section(

@@ -40,6 +40,8 @@ export const roleNames = labels({
   repair: 'Testi düzeltiyor',
   fix: 'Denetim bulgusunu düzeltiyor',
   lead: 'Kimin yapacağına karar veriyor',
+  opinion: 'Görüş bildiriyor',
+  joint: 'Ortak planı yazıyor',
 })
 export const shortTime = (stamp) =>
   stamp ? new Date(stamp).toLocaleTimeString(intl(), { hour: '2-digit', minute: '2-digit' }) : '—'
@@ -241,13 +243,15 @@ export function Field({
 export function Tabs({ tabs, value, onChange, className = '' }) {
   return (
     <div className={'tabs ' + className}>
-      {tabs.map(([id, text, Icon]) => (
+      {tabs.map(([id, text, Icon, label]) => (
         <button
           type="button"
           key={id}
           className={value === id ? 'active' : ''}
           onClick={() => onChange(id)}
           aria-pressed={value === id}
+          aria-label={label}
+          title={label}
         >
           {Icon && <Icon size={15} />}
           {text}
@@ -288,6 +292,8 @@ export function activity(s, p, j, a, now, named = [], boss = p?.boss, bench = fa
         repair: 'work',
         fix: 'work',
         lead: 'think',
+        opinion: 'think',
+        joint: 'write',
       }[working.stage],
     }
   // PAO-28A rule 3: not on the team -> the leisure corner whatever the account says

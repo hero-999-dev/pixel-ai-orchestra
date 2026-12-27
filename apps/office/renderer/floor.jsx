@@ -6,6 +6,7 @@ import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Analytics } from './analytics.jsx'
 import { Terminal } from './console.jsx'
 import { ProjectWork } from './queue.jsx'
+import { discussionProgress } from './discussion.jsx'
 import { CircleHelp } from 'lucide-react'
 import { RunHistory } from './history.jsx'
 import { PixelStage, tones } from 'pomo-stage'
@@ -596,13 +597,20 @@ function ActivityPanel() {
                   [tx('Teslim'), FileCheck2],
                   [tx('Kalite kontrolü'), ListTodo],
                 ]
-              : [
-                  ['Plan', ListTodo],
-                  [countLabel(p.rules.parts, 'iş kolu', 'branch', 'branches'), Layers],
-                  [tx('Eleştiri'), Users],
-                  [tx('Oylama'), Vote],
-                  [tx('Teslim'), FileCheck2],
-                ]
+              : p.rules.discuss
+                ? [
+                    [tx('Görüşler'), MessagesSquare],
+                    [tx('Tartışma'), Users],
+                    [tx('Ortak plan'), ListTodo],
+                    [tx('Senin onayın'), FileCheck2],
+                  ]
+                : [
+                    ['Plan', ListTodo],
+                    [countLabel(p.rules.parts, 'iş kolu', 'branch', 'branches'), Layers],
+                    [tx('Eleştiri'), Users],
+                    [tx('Oylama'), Vote],
+                    [tx('Teslim'), FileCheck2],
+                  ]
           ).map(([label, I], i) => (
             <React.Fragment key={label}>
               {i !== 0 && <div className="dash" />}
@@ -623,7 +631,8 @@ function ActivityPanel() {
         <button className="title" onClick={() => open('details')}>
           <Activity size={15} />
           {jobTitle(j)}
-          {!j.direct && !j.rules.pair && j.smart?.kind !== 'solo' && (
+          {j.discuss && <span className="muted">{discussionProgress(j)}</span>}
+          {!j.direct && !j.rules.pair && !j.discuss && j.smart?.kind !== 'solo' && (
             <span className="muted">
               {say('{done}/{total} kol', { done: n, total: j.rules.parts })}
             </span>

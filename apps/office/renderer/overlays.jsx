@@ -57,6 +57,7 @@ import { FileShelf } from './floor.jsx'
 import { RunUsage } from './analytics.jsx'
 import { Forecast } from './forecast.jsx'
 import { Answer } from './answer.jsx'
+import { Standing, discussionProgress } from './discussion.jsx'
 import { AuditEvidence, JumpBar } from './evidence.jsx'
 import { testHeld, testWarning } from '../lib/decide.mjs'
 import { missed } from '../lib/steer.mjs'
@@ -91,7 +92,8 @@ function Resume({ close }) {
   const { j, api, safe } = useOffice()
   const [team, set] = useState(j.status === 'blocked'),
     [count, extra] = useState(j.smart ? Math.max(1, j.extraNeeded || 1) : Math.min(8, 96 - j.rules.maxCalls))
-  const limit = j.extraNeeded > 0 || (j.used >= j.rules.maxCalls && !j.final)
+  // PAO-69A rule 3: the owner already agreed to the whole discussion, nothing to ask here.
+  const limit = !j.discuss && (j.extraNeeded > 0 || (j.used >= j.rules.maxCalls && !j.final))
   return (
     <Modal
       title={tx('Görevi sürdür')}
@@ -125,7 +127,8 @@ function Resume({ close }) {
       <p>
         {j.mode === 'demo' ? tx('Prova') : tx('Canlı')} · {j.used} /{' '}
         {countLabel(j.rules.maxCalls, 'çağrı', 'call')}
-        {!j.direct && !j.rules.pair && (
+        {j.discuss && ' · ' + discussionProgress(j)}
+        {!j.direct && !j.rules.pair && !j.discuss && (
           <>
             {' '}
             ·{' '}
@@ -273,9 +276,11 @@ function Feedback({ job, index }) {
     </details>
   )
 }
+// These ways of working have no branches and no ballots.
+const noParts = (j) => j.direct || j.rules.pair || !!j.discuss || j.smart?.kind === 'solo'
 function Details({ close }) {
   const { j, open, api } = useOffice(),
-    [tab, go] = useState(j.direct || j.rules.pair || j.smart?.kind === 'solo' ? 'usage' : 'parts')
+    [tab, go] = useState(noParts(j) ? 'usage' : 'parts')
   const rows = j.events
     .filter((e) => e.type !== 'user')
     .slice()
@@ -314,7 +319,7 @@ function Details({ close }) {
           {j.final && (
             <button className="btn primary" onClick={() => open('delivery')}>
               <FileCheck size={16} />
-              {tx('Teslimi aç')}
+              {j.discuss ? tx('Ortak planı aç') : tx('Teslimi aç')}
             </button>
           )}
           {j.status === 'planReview' && (
@@ -344,6 +349,10 @@ function Details({ close }) {
           <span>{tx('Doğrudan sohbet')}</span>
         ) : j.rules.pair ? (
           <span>{tx('Üret + denetle')}</span>
+        ) : j.discuss ? (
+          <span>
+            {tx('Tartışma')} · {discussionProgress(j)}
+          </span>
         ) : (
           <span>
             {countLabel(j.rules.parts, 'kol', 'branch', 'branches')} ·{' '}
@@ -376,7 +385,7 @@ function Details({ close }) {
         value={tab}
         onChange={go}
         tabs={[
-          ...(j.direct || j.rules.pair || j.smart?.kind === 'solo'
+          ...(noParts(j)
             ? []
             : [
                 ['parts', tx('İş dağılımı'), GitBranch],
@@ -1205,7 +1214,7 @@ function Delivery({ close }) {
     })
   return (
     <Modal
-      title={tx('Teslim ve inceleme')}
+      title={j.discuss ? tx('Ortak plan') : tx('Teslim ve inceleme')}
       icon={<FileCheck size={19} />}
       sub={j.title}
       width={790}
@@ -1214,7 +1223,7 @@ function Delivery({ close }) {
         <>
           <Status j={j} />
           <div className="expand" />
-          {!j.direct && ['done', 'review'].includes(j.status) && (
+          {!j.direct && !j.discuss && ['done', 'review'].includes(j.status) && (
             <button className="btn" disabled={s.testing} onClick={() => open('revision')}>
               <MessageSquareReply size={15} />
               {tx('Düzeltme iste')}
@@ -1229,7 +1238,7 @@ function Delivery({ close }) {
           {j.status === 'review' && (
             <button className="btn primary" disabled={s.testing} onClick={accept}>
               <Check size={15} />
-              {decision.remember ? tx('Onayla ve kaydet') : tx('Teslimi onayla')}
+              {decision.remember ? tx('Onayla ve kaydet') : j.discuss ? tx('Onayla') : tx('Teslimi onayla')}
             </button>
           )}
           <button className="btn" onClick={close}>
@@ -1238,18 +1247,19 @@ function Delivery({ close }) {
         </>
       }
     >
-      {!j.direct && <JumpBar anchors={anchors} />}
+      {!j.direct && !j.discuss && <JumpBar anchors={anchors} />}
       {decision.preview}
       {j.mode === 'demo' && (
         <div className="calc">{tx('Prova · Örnek yanıtlar ve dosyalar. Projeye yazma kapalı.')}</div>
       )}
       {mark('review')}
-      {!j.direct && <QualityPanel />}
+      {!j.direct && !j.discuss && <QualityPanel />}
       {mark('answer')}
       <h3>
         {nameOf(j, j.final.agent, j.final)}
         {j.tally?.description ? ' · ' + j.tally.description : ''}
       </h3>
+      {j.discuss && <Standing />}
       <Answer text={j.final?.answer} />
       <RunUsage compact />
       <div className="rule" />
@@ -1326,7 +1336,7 @@ function Delivery({ close }) {
           </p>
         </>
       )}
-      {(!j.direct || j.test) && (
+      {((!j.direct && !j.discuss) || j.test) && (
         <>
           <div className="rule" />
           {mark('test')}

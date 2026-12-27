@@ -129,7 +129,8 @@ export function publicStream(pool, stage) {
     activity = '',
     at = 0,
     updates = 0
-  let snapshot = null
+  let snapshot = null,
+    fresh = false
   const record = () => {
     dirty = true
     at = Date.now()
@@ -137,6 +138,10 @@ export function publicStream(pool, stage) {
   }
   const receive = (fragment, replace = false) => {
     if (typeof fragment !== 'string' || !fragment || hidden) return
+    if (fresh) {
+      fresh = false
+      text = ''
+    }
     if (!replace && text.length >= MAX) return
     if (
       /<\/?(?:think(?:ing)?|analysis|reasoning|tool_call|scratchpad)\b/iu.test(text.slice(-24) + fragment)
@@ -167,7 +172,10 @@ export function publicStream(pool, stage) {
       privateChannel(v)
     )
       return
-    if (pool === 'claude' || pool === 'grok') {
+    // PAO-70A rule 7: a workflow gives the run a second turn. The text of the
+    // turn before it was only an interim message and must not stay in the answer.
+    if (pool === 'claude' && (v.type === 'result' || (v.type === 'system' && v.subtype === 'init'))) fresh = true
+    else if (pool === 'claude' || pool === 'grok') {
       if (v.type === 'stream_event') {
         const e = v.event
         if (privateChannel(e)) return
@@ -179,7 +187,7 @@ export function publicStream(pool, stage) {
           !privateChannel(e.content_block)
         )
           receive(e.content_block.text)
-      } else if (v.type === 'assistant' && !text) receive(textBlocks(v), true)
+      } else if (v.type === 'assistant' && (!text || fresh)) receive(textBlocks(v), true)
     } else if (pool === 'codex') {
       if (privateChannel(v.item)) return
       if (v.type === 'item.completed' && v.item?.type === 'agent_message') {

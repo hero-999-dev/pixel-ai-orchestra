@@ -61,6 +61,34 @@ export const copy = {
         'Beş kol, iki inceleme ve bir turla 13 çağrı gerekir. Tüm kolları incelemek aynı ayarlarda 19 çağrı kullanır. Varsayılan bağımsız kontrol bir çağrı daha kullanır. Böylece toplam 14 veya 20 olur. Tekrarlar da tavandan düşer.',
       ],
     ],
+    discuss: [
+      'Tartış ve planla',
+      'İşe başlamadan önce ekibin konuşsun.',
+      [
+        'Ne yapar',
+        'Büyük bir işten önce Tartış sekmesini seç ve konuyu yaz. Hiçbir dosya değişmez. Sonunda tek bir ortak plan ve kararını bekleyen soruları görürsün.',
+      ],
+      [
+        'Birinci tur: bağımsız görüşler',
+        'Her model konuyu diğerlerinin yanıtını görmeden inceler. Aynı modelin iki bağlantısı varsa tek ses sayılır. İkinci bağlantı yedek kalır.',
+      ],
+      [
+        'İkinci tur: karşılıklı eleştiri',
+        'Modeller birbirinin görüşünü okur ve Katılıyor, Kısmen ya da Karşı der. İtirazlarını yazarlar. Herkes itirazsız katılırsa tartışma erken biter. İş akışında üçüncü turu açabilirsin.',
+      ],
+      [
+        'Ortak plan',
+        'Yönetici kararları, adımları, riskleri ve kalan görüş ayrılıklarını yazar. Çözülmeyen bir itirazı atlarsa uygulama onu plana ekler. Konuşamayan modeli de yanıtların altında görürsün.',
+      ],
+      [
+        'Plandan işe geç',
+        'Soruları yanıtla, çalışma biçimini seç ve Bu planla işe başla düğmesine bas. Yeni iş bu planı alır ve plan bir kez başlatılır. Seçtiğin biçim yalnızca o iş için geçerlidir.',
+      ],
+      [
+        'Çağrı sayısı',
+        'Dört model ve iki turla en fazla dokuz çağrı planlanır: sekiz görüş ve bir plan. Sayı proje sınırını aşarsa gönder düğmesi onu gösterir ve tartışma yalnızca sen onaylarsan başlar. Yöneticinin yerine başkası geçerse bir çağrı daha gerekebilir.',
+      ],
+    ],
     intelligence: [
       'Akıllı dağılım',
       'Sohbette Akıllı seç. Metin, kaynak sayısı, risk ve hazır ekip üyelerine bakarak planı bu bilgisayarda oluşturur. Göndermeden önce Dağılımı gör ile modelleri ve limit tahminini kontrol et.',
@@ -127,6 +155,10 @@ export const copy = {
       [
         'Model gücü ve efor',
         'Çalışana tıklayarak sürüm, hesap ve bildirilen düşünme düzeyini gör. Gemini listesinde Neon, Carbon, Helium ve Hydrogen bulunur. BenchLM ve CursorBench 4.1 verileri 20 Aralık 2026 tarihli yerel bir özettir. CursorBench puanı yalnızca aynı efor için gösterilir. Kotalar yeterliyken işin türü ve model becerisi seçimde daha etkili olur. Bütçe ve erişim kuralları her zaman önceliklidir.',
+      ],
+      [
+        'Ultracode',
+        'Claude Code’un kurulu sürümü sunuyorsa Claude çalışanının düşünme listesinde en sonda Ultracode görünür. Claude işi kendi alt ajanlarına böler; bu daha uzun sürer ve limitini daha hızlı tüketir. Yalnızca tam erişimli ve dosya değiştiren işlerde çalışır; başka durumda çağrı XHigh ile yapılır ve kayıtta XHigh yazar. Uygulama bu düzeyi hiçbir zaman kendisi seçmez.',
       ],
       [
         'Kim molada?',
@@ -368,6 +400,34 @@ export const copy = {
         'Five branches, two reviews and one round take 13 calls. Reviewing every branch at those settings takes 19. The default independent check adds one more for 14 or 20 calls. Retries also count towards the ceiling.',
       ],
     ],
+    discuss: [
+      'Discuss and plan',
+      'Let your team talk before the work starts.',
+      [
+        'What it does',
+        'Before a large task, choose the Discuss tab and enter the topic. No file changes. At the end you see one shared plan and the questions that need your decision.',
+      ],
+      [
+        'Round one: independent opinions',
+        'Every model studies the topic without seeing the other answers. Two connections to the same model count as one voice. The second connection stays as a backup.',
+      ],
+      [
+        'Round two: critiquing each other',
+        'The models read each other’s opinions and say Agrees, Partly or Disagrees. They write down their objections. If everyone agrees without objections, the discussion ends early. You can add a third round in the workflow settings.',
+      ],
+      [
+        'The shared plan',
+        'The manager writes the decisions, steps, risks and open disagreements. If an unresolved objection is left out, the app adds it to the plan. Models that could not take part are listed below the answers.',
+      ],
+      [
+        'From plan to work',
+        'Answer the questions, choose how to work and press Start work with this plan. The new task receives this plan, and a plan can be started once. The way of working you choose applies to that task only.',
+      ],
+      [
+        'Number of calls',
+        'Four models and two rounds need up to nine planned calls: eight opinions and one plan. If the number is above the project limit, the send button shows it and the discussion starts only with your approval. One more call may be needed if someone else takes over from the manager.',
+      ],
+    ],
     intelligence: [
       'Auto routing',
       'Choose Auto in chat. Pixel AI Orchestra looks at your request, source count, risk and available team on this computer. Open the forecast before sending to inspect models and estimated quota use.',
@@ -434,6 +494,10 @@ export const copy = {
       [
         'Model strength and effort',
         'Select a worker to see its version, account and reported reasoning level. Gemini includes Neon, Carbon, Helium and Hydrogen. BenchLM and CursorBench 4.1 are local snapshots dated 20 December 2026. A CursorBench result requires a matching effort. With ample quota the task and model fit have more influence. Budget and access rules always take priority.',
+      ],
+      [
+        'Ultracode',
+        'If the installed Claude Code offers it, Ultracode appears last in the thinking list of a Claude worker. Claude splits the work among its own sub-agents; this takes longer and uses up your limit faster. It only runs with full access and on work that changes files; otherwise the call runs at XHigh and the record says XHigh. The app never chooses this level by itself.',
       ],
       [
         'Who is resting?',
@@ -629,6 +693,7 @@ export const copy = {
 const actions = {
   start: 'team',
   crew: 'rules',
+  discuss: 'rules',
   intelligence: 'performance',
   memory: 'memory',
   accounts: 'limits',

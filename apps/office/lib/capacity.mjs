@@ -509,7 +509,7 @@ export function reserve(ctx, job, call) {
     id: job.id + '-' + attempt,
     agent: agent.id,
     run: job.id,
-    workflow: job.smart?.kind || (job.direct ? 'solo' : job.rules.pair ? 'pair' : 'crew'),
+    workflow: job.discuss ? 'discuss' : job.smart?.kind || (job.direct ? 'solo' : job.rules.pair ? 'pair' : 'crew'),
     pool: agent.pool,
     quotaPool: quotaPool(agent),
     scope: modelPool(agent),
@@ -586,6 +586,8 @@ export function settle(ctx, ticket, usage, error, prompt = '', answer = '') {
   // PAO-45A rule 12: kept beside the meter, never added to its total.
   if (Number.isSafeInteger(usage?.steps) && usage.steps >= 0) ticket.steps = usage.steps
   if (usage?.sub) ticket.sub = usage.sub
+  // PAO-70A: did the CLI offer the workflow tool at all?
+  if (typeof usage?.workflows === 'boolean') ticket.workflows = usage.workflows
   if (ticket.cost) {
     const rates = ticket.pricing || ctx.policies?.[ticket.pool]
     if (rates && ticket.meter.source === 'reported' && ticket.meter.in > 0 && ticket.meter.out != null) {

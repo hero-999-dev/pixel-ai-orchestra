@@ -1,6 +1,7 @@
 import { tx, labels } from './i18n.mjs'
 import { geminiModels, hostedVariant, EFFORTS } from './model-labels.mjs'
 import { familyOf } from './benchmarks.mjs'
+import { ULTRACODE, hasUltracode } from './ultracode.mjs'
 // Names are roles. A versioned model id, the connection and the quota pool are independent.
 export const providers = {
   codex: { name: 'ChatGPT · Codex', cli: 'codex', vision: true },
@@ -116,7 +117,10 @@ export function mistralLevels(model) {
 }
 export function levelsFor(pool, model, capabilities = {}) {
   if (pool === 'claude' && [...Object.values(nativeClaude), ...otherClaude].includes(model))
-    return { options: ['low', 'medium', 'high', 'xhigh', 'max'], default: 'medium' }
+    return {
+      options: ['low', 'medium', 'high', 'xhigh', 'max', ...(hasUltracode(capabilities) ? [ULTRACODE] : [])],
+      default: 'medium',
+    }
   if (pool === 'codex' && Object.hasOwn(capabilities, model)) {
     const info = capabilities[model]
     return { options: EFFORTS.filter((e) => info.options.includes(e)), default: info.default }
@@ -127,6 +131,10 @@ export function levelsFor(pool, model, capabilities = {}) {
   if (pool === 'mistral') return { options: [...mistralLevels(model)], default: '' }
   return { options: [], default: '' }
 }
+// PAO-70A rule 2: a chosen Ultracode stays with the seat when the installed CLI
+// lacks it. The call then runs at XHigh and says so.
+export const keepsUltracode = (pool, model, effort) =>
+  effort === ULTRACODE && pool === 'claude' && levelsFor(pool, model).options.includes('xhigh')
 export const periods = labels({ h5: '5 saat', week: 'Hafta', month: 'Ay' })
 export const hours = { h5: 5, week: 168, month: 720 }
 export const titles = labels({
@@ -141,6 +149,8 @@ export const titles = labels({
   repair: 'Test düzeltmesi',
   fix: 'Denetim düzeltmesi',
   lead: 'Lider kararı',
+  opinion: 'Görüş',
+  joint: 'Ortak plan',
 })
 export const rules = {
   parts: 5,
@@ -158,6 +168,8 @@ export const rules = {
   learning: true,
   quality: true,
   pair: false,
+  discuss: false,
+  discussRounds: 2,
   apiRouting: 'fallback',
   apiLimit: 0,
   // Run the project's own test command after a delivery without asking (PAO-22A).
@@ -186,6 +198,7 @@ export function normalizeRules(raw = {}) {
     ['parallel', 1, 5],
     ['reviewers', 1, 4],
     ['rounds', 1, 3],
+    ['discussRounds', 2, 3],
     ['maxCalls', 2, 96],
   ]) {
     const value = Number(raw[k])
@@ -202,6 +215,7 @@ export function normalizeRules(raw = {}) {
     'learning',
     'quality',
     'pair',
+    'discuss',
     'autoTest',
     'fullEvidence',
     'leader',
@@ -216,6 +230,8 @@ export function normalizeRules(raw = {}) {
     o.apiLimit = Math.min(100000, Math.max(1, Math.floor(usd * 1e6 + 1e-8)) / 1e6)
   o.tokenTarget = cleanTarget(raw.tokenTarget)
   if (['off', 'balanced', 'lean'].includes(raw.stageEffort)) o.stageEffort = raw.stageEffort
+  // Rule 1: one way of working at a time.
+  if (o.pair) o.discuss = false
   return o
 }
 // Empty, or a whole number of tokens from 1,000 to 5,000,000. Anything else is
@@ -231,8 +247,10 @@ export function reviewTargets(o, round, total = o.parts) {
   const start = (round - 1) * count
   return Array.from({ length: count }, (_, i) => (start + i) % total)
 }
-export function estimateCalls(o, direct = false) {
+// `voices` is the number of different models and counts for a discussion only.
+export function estimateCalls(o, direct = false, voices = 0) {
   if (direct) return 1
+  if (o.discuss) return voices * o.discussRounds + 1
   if (o.pair) return 2
   const targets = reviewTargets(o, 1)
   return 2 + o.parts + o.rounds * (targets.length + new Set(targets).size) + o.reviewers + Number(!!o.quality)
@@ -294,7 +312,10 @@ export function withRoster(overrides = {}, models = [], capabilities = {}) {
       ...a,
       name: mod.name || a.name,
       alias: mod.name || '',
-      effort: levels.options.includes(mod.effort) ? mod.effort : levels.default,
+      effort:
+        levels.options.includes(mod.effort) || keepsUltracode(a.pool, variant, mod.effort)
+          ? mod.effort
+          : levels.default,
       role: tx(a.role),
       enabled: typeof mod.enabled === 'boolean' ? mod.enabled : a.enabled,
       model: variant,

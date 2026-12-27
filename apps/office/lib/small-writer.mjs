@@ -13,7 +13,7 @@ export const SMALL_TARGET = 16000
 // The writer, the manager who takes over from it (rule 4) and the audit (rule 5).
 const MIN_CALLS = 3
 // Rule 2: the owner already decided these. An independent check is not among them.
-const DECIDED = ['full_team', 'parallel_work', 'one_model', 'plan', 'revision', 'multi_domain', 'multi_component']
+const DECIDED = ['full_team', 'parallel_work', 'one_model', 'plan', 'planned', 'revision', 'multi_domain', 'multi_component']
 
 const EXT =
   '(?:mdx?|markdown|rst|adoc|txt|html?|json[c5l]?|s?css|sass|less|svg|[cm]?[jt]sx?|vue|svelte|astro|py[iw]?|ipynb|rb|dart|kts?|java|scala|swift|cpp|cc|hpp|cs|c|h|rs|go|php|lua|r|sql|toml|ya?ml|xml|csv|tsv|tex|ini|cfg|conf|properties|gradle|sh|bash|ps1|psm1|gd|graphql|proto|tf|lock|log|bat|cmd|exe|dll|wasm|png|jpe?g|gif|webp|ico|pdf|docx?|xlsx?|pptx?|zip|tar|gz|ejs|hbs|twig|erb|cshtml|prisma|zig|fish|config|csproj|sln|xaml|hs|exs|liquid|vb|glsl|sqlite|db|mp[34]|wav|ttf|woff2?)'

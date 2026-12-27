@@ -7,7 +7,7 @@ import { cleanTarget } from './catalog.mjs'
 
 // Rule 2. Four fixed stage groups.
 export const STAGE_GROUPS = Object.freeze({
-  plan: Object.freeze(['lead', 'plan', 'vote']),
+  plan: Object.freeze(['lead', 'plan', 'vote', 'opinion', 'joint']),
   build: Object.freeze(['branch', 'reply', 'final', 'chat']),
   review: Object.freeze(['review', 'quality']),
   repair: Object.freeze(['repair', 'fix']),

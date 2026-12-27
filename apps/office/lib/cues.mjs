@@ -122,7 +122,7 @@ export function stageCue(job, e, replay = false) {
   if (e.type === 'handoff') cue.text = tx('Görevi devralıyorum')
   if (e.type === 'sleep') cue.text = tx('Molada')
   if (e.type === 'meeting') {
-    cue.text = tx('Toplantı başladı. Oylar bağımsız veriliyor.')
+    cue.text = e.stage === 'opinion' ? tx('Tartışma başladı.') : tx('Toplantı başladı. Oylar bağımsız veriliyor.')
     cue.progress = e.progress
   }
   if (response && e.stage === 'vote') {

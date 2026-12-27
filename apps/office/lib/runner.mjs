@@ -1,10 +1,11 @@
 import { tx } from './i18n.mjs'
-import { readMeter, combineMeters } from './meter.mjs'
+import { readMeter, combineMeters, runMeter } from './meter.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { spawn } from 'node:child_process'
 import { providers, caps, levelsFor } from './catalog.mjs'
+import { ULTRACODE, ULTRA_ENV, ULTRA_FALLBACK, isUltra } from './ultracode.mjs'
 import { EFFORTS } from './model-labels.mjs'
 import { OfficeError } from './capacity.mjs'
 const win = process.platform === 'win32'
@@ -260,6 +261,45 @@ export async function activeCodexModels(signal, probe = runProcess, spec) {
     return info.models.length ? info : null
   } catch {
     return null
+  }
+}
+// docs/karar-PAO-70A.md rule 1. Does the installed Claude CLI know the level?
+// Its help text does not list it. Without any input the CLI checks the level and
+// then stops for want of a prompt, so no model can be reached. The arguments hold
+// no prompt and stdin is always empty.
+export const ULTRACODE_PROBE = Object.freeze([
+  '-p',
+  '--effort',
+  ULTRACODE,
+  '--no-session-persistence',
+  '--disable-slash-commands',
+  '--strict-mcp-config',
+  '--setting-sources',
+  '',
+])
+// Changes when the program file does.
+export function claudeStamp(spec = which('claude')) {
+  try {
+    return spec ? stampOf(spec.bin) : ''
+  } catch {
+    return ''
+  }
+}
+export async function claudeUltracode(signal, probe = runProcess, spec = which('claude')) {
+  if (!spec) return 'unknown'
+  try {
+    const r = await probe(spec.bin, [...spec.baseArgs, ...ULTRACODE_PROBE], {
+      signal,
+      input: '',
+      cwd: os.tmpdir(),
+      timeout: 20000,
+      maxBytes: 100000,
+    })
+    const said = (r.stdout || '') + '\n' + (r.stderr || '')
+    if (/Unknown --effort value/i.test(said)) return 'no'
+    return r.code !== 0 && /Input must be provided/i.test(said) ? 'yes' : 'unknown'
+  } catch {
+    return 'unknown'
   }
 }
 export function availability(secret) {
@@ -537,6 +577,13 @@ export function contentClaude(prompt, photos) {
     { type: 'text', text: prompt },
   ]
 }
+// PAO-70A rule 4: only a call the workflow marked runs with workflows. Any other
+// way here falls back to the level below, never to the CLI's own default.
+function claudeEffort(a, ultra = false) {
+  if (!isUltra(a)) return levelsFor('claude', a.model).options.includes(a.effort) ? a.effort : ''
+  if (!levelsFor('claude', a.model).options.includes(ULTRA_FALLBACK)) return ''
+  return ultra ? ULTRACODE : ULTRA_FALLBACK
+}
 export function cliCommand(a, prompt, photos, cwd, incremental = false) {
   const model = a.model ? ['--model', cliModel(a)] : []
   let args = [],
@@ -571,7 +618,7 @@ export function cliCommand(a, prompt, photos, cwd, incremental = false) {
       '--strict-mcp-config',
       '--no-session-persistence',
       ...model,
-      ...(levelsFor('claude', a.model).options.includes(a.effort) ? ['--effort', a.effort] : []),
+      ...(claudeEffort(a) ? ['--effort', claudeEffort(a)] : []),
     ]
     if (incremental || photos.length) {
       args.push('--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose')
@@ -710,6 +757,28 @@ function vibeMeter(data) {
   if (sub) usage.sub = { in: sub.in, out: sub.out, total: sub.total, cached: sub.cached }
   return usage
 }
+// PAO-70A rule 7. A run with a workflow writes two inits and two results. Both
+// results may arrive together at the end. `open` = it stopped before its last turn
+// or while a workflow was still at work.
+function claudeRun(stdout) {
+  const run = { results: 0, workflows: undefined, open: false }
+  let turn = false,
+    working = false
+  for (const line of stdout.split(/\r?\n/)) {
+    if (!/"(?:system|result)"/.test(line)) continue
+    const row = parse(line)
+    if (row?.type === 'result') {
+      run.results++
+      turn = false
+    } else if (row?.type === 'system' && row.subtype === 'init') {
+      turn = true
+      if (Array.isArray(row.tools)) run.workflows = row.tools.includes('Workflow')
+    } else if (row?.type === 'system' && row.subtype === 'background_tasks_changed' && Array.isArray(row.tasks))
+      working = row.tasks.some((task) => task?.task_type === 'local_workflow')
+  }
+  run.open = turn || working
+  return run
+}
 function resultEnvelope(stdout) {
   const parsed = parse(stdout)
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
@@ -768,7 +837,7 @@ function plainFailure(stdout) {
     ? stdout
     : ''
 }
-export function cliResponse(a, r, cwd, bounds) {
+export function cliResponse(a, r, cwd, bounds, ultra = false) {
   const stdout = r.stdout.trim()
   const pool = a.pool
   let text = '',
@@ -818,7 +887,10 @@ export function cliResponse(a, r, cwd, bounds) {
         diagnosticFields(env) +
         (env.is_error && typeof env.result === 'string' ? '\n' + env.result.slice(0, 4000) : '')
     }
-    usage = readMeter(pool, env)
+    const run = pool === 'claude' ? claudeRun(stdout) : null
+    usage = run && (ultra || run.results > 1) ? runMeter(env) : readMeter(pool, env)
+    if (ultra && run?.workflows != null) usage = { ...usage, workflows: run.workflows }
+    if (!bad && ultra && run?.open && r.code === 0) throw incomplete(usage)
     if (!bad && ['max_tokens', 'length', 'token_limit'].includes(env?.stop_reason)) throw incomplete(usage)
     if (typeof env?.result === 'string') text = env.result
     else if (typeof env?.response === 'string') text = env.response
@@ -961,9 +1033,11 @@ export function reachCommand(a, prompt, photos, staging, incremental, scope, uni
       ? EFFORTS.includes(a.effort)
         ? a.effort
         : ''
-      : ['claude', 'mistral'].includes(a.pool) && levelsFor(a.pool, a.model).options.includes(a.effort)
-        ? a.effort
-        : ''
+      : a.pool === 'claude'
+        ? claudeEffort(a, scope.ultra === true && level === 'full')
+        : a.pool === 'mistral' && levelsFor(a.pool, a.model).options.includes(a.effort)
+          ? a.effort
+          : ''
   const plan = reachArgs(a, level, {
     root,
     staging,
@@ -987,9 +1061,10 @@ export function reachCommand(a, prompt, photos, staging, incremental, scope, uni
   }
   return { args: plan.args, input, cwd: plan.cwd }
 }
-export async function cliTurn(a, prompt, photos, signal, progress, reader, scope) {
+// `program` replaces the installed CLI in tests.
+export async function cliTurn(a, prompt, photos, signal, progress, reader, scope, program) {
   check(signal)
-  const spec = a.pool === 'codex' ? await resolveCodex(signal) : which(providers[a.pool].cli)
+  const spec = program || (a.pool === 'codex' ? await resolveCodex(signal) : which(providers[a.pool].cli))
   if (!spec) throw new OfficeError('setup', tx('CLI bulunamadı.'))
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'px-turn-'))
   try {
@@ -999,7 +1074,9 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
     if (unified && a.model && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,87}$/.test(a.model))
       throw new OfficeError('model', tx('Bu model hesabında kullanılamıyor. Model kimliğini kontrol et.'))
     if ((native || unified) && photos?.length) throw new OfficeError('setup', tx('Bu bağlantı görsel kabul etmiyor.'))
-    const plan = reachCommand(a, prompt, photos, cwd, !!reader, scope, unified)
+    // Only the stream shows the second turn of a workflow and the offered tools.
+    const ultra = scope?.ultra === true && isUltra(a) && reachOf(scope.reach) === 'full'
+    const plan = reachCommand(a, prompt, photos, cwd, !!reader || ultra, scope, unified)
     const { args, input } =
       plan ||
       (unified
@@ -1016,11 +1093,15 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
       progress,
       reader,
       ...(scope?.limit > 0 ? { timeout: scope.limit } : {}),
-      maxBytes:
-        a.pool === 'google' || (reader && ['claude', 'cursor'].includes(a.pool)) ? 12_000_000 : 3_000_000,
+      ...(ultra ? { env: { ...publicEnv(), ...ULTRA_ENV } } : {}),
+      maxBytes: ultra
+        ? 64_000_000
+        : a.pool === 'google' || (reader && ['claude', 'cursor'].includes(a.pool))
+          ? 12_000_000
+          : 3_000_000,
     })
     check(signal)
-    return cliResponse(a, result, cwd, scope?.bounds)
+    return cliResponse(a, result, cwd, scope?.bounds, ultra)
   } finally {
     fs.rmSync(cwd, { force: true, recursive: true, maxRetries: 3 })
   }
@@ -1172,9 +1253,9 @@ export async function apiTurn(a, prompt, photos, signal, key, transport = fetch,
     throw Object.assign(new OfficeError('invalid', tx('API kullanılabilir bir cevap döndürmedi.')), { usage })
   return { text, usage }
 }
-export async function realTurn({ agent, prompt, photos, signal, progress, reader, reach, root, call, limit, bounds }, secret) {
+export async function realTurn({ agent, prompt, photos, signal, progress, reader, reach, root, call, limit, bounds, ultra }, secret) {
   return providers[agent.pool].cli
-    ? cliTurn(agent, prompt, photos, signal, progress, reader, { reach, root, stage: call?.stage, limit, bounds })
+    ? cliTurn(agent, prompt, photos, signal, progress, reader, { reach, root, stage: call?.stage, limit, bounds, ultra })
     : apiTurn(agent, prompt, photos, signal, await secret(agent.pool))
 }
 

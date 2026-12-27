@@ -13,7 +13,8 @@ import { FLOOR_SEATS, floorPeople, floorNamed, floorNeeded, freeAction, floorCas
 
 const here = fileURLToPath(new URL('../', import.meta.url))
 const engine = path.join(here, 'engine/scene.js')
-const read = (f) => fs.readFileSync(path.join(here, f), 'utf8')
+// A Windows checkout may carry CRLF; the checks below look at the code only.
+const read = (f) => fs.readFileSync(path.join(here, f), 'utf8').replaceAll('\r\n', '\n')
 
 function load(t) {
   const outfile = path.join(temp(t), 'activity.cjs')

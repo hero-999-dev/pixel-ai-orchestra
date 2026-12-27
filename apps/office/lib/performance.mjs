@@ -48,6 +48,8 @@ const counters = () => Object.fromEntries(tallyFields.map((k) => [k, 0]))
 // paths or code. One row per job is replaced on edit, undo, rating or reopen.
 export function signals(j) {
   const domain = taskDomain({ request: j.request || '' }, { stage: 'branch' })
+  // PAO-69A: a plan is not a delivery and says nothing about who writes well.
+  if (j.discuss) return { domain, rows: [], checks: cleanChecks(j.checks) }
   const rows = new Map()
   const actor = (x) => x?.route || j.team?.find((a) => a.id === (x?.agent || x?.from))
   const row = (a, stage) => {
