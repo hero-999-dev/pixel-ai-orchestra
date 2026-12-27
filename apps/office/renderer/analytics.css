@@ -373,6 +373,7 @@ html:not(:lang(tr)) .miniinfo button {
 }
 .metricscreen,
 .usage-breakdown,
+.computer-use,
 .recent-calls {
   border: 1px solid var(--linen);
   border-radius: 10px;
@@ -586,8 +587,62 @@ html:not(:lang(tr)) .miniinfo button {
 .lastsync {
   margin-left: auto;
 }
-.usage-breakdown {
+.usage-breakdown,
+.computer-use {
   margin-top: 14px;
+}
+.computer-use {
+  padding: 13px 17px;
+}
+.computer-use header,
+.computer-use header span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.computer-use header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.computer-use h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.computer-use header span,
+.computer-use p,
+.computer-use small {
+  font-size: 11px;
+  color: var(--dim);
+}
+.computer-use p {
+  margin: 8px 0 0;
+}
+.computer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  font-size: 12px;
+}
+.computer-row > b {
+  font-weight: 600;
+}
+.computer-row > small {
+  text-align: right;
+}
+.computer-row strong {
+  color: var(--mint);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.computer-row .pixeltrack > i {
+  background: #8692b1;
+}
+.computer-row .pixeltrack > i > i {
+  background: var(--mint);
 }
 .groupby.tabs {
   padding: 9px 13px;

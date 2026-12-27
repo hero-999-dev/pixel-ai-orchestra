@@ -279,6 +279,10 @@ export default {
       "Les tokens indiqués par le modèle, ceux estimés d’après le texte et les demandes non mesurables sont affichés à part. Un appel réel est enregistré dès son début, et les compteurs se mettent à jour à la fin. Ouvrez « Performance » pour voir la part de tokens de l’audit et des appels en échec. Un audit en échec apparaît dans les deux indicateurs et ne compte qu’une fois dans le total."
     ],
     [
+      "Tout l’ordinateur",
+      "« Toute l’utilisation sur cet ordinateur » affiche les tokens comptés par ClaWus pour chaque abonnement. La part d’Orchestra figure sur la même ligne et n’est pas ajoutée une seconde fois au total. La section suit la période choisie et reste masquée si un filtre de projet, de modèle ou d’étape est actif. Il faut ClaWus 2.15.0 ou une version ultérieure. Le décompte est actualisé au plus toutes les dix minutes."
+    ],
+    [
       "Effet sur le quota",
       "La hausse entre deux lectures de la mesure du compte est répartie entre les appels concernés selon leur part de tokens. Par exemple, passer de 60 % à 62 % représente deux points de pourcentage. D’autres outils qui utilisent le compte peuvent aussi causer une hausse. N’additionnez pas des durées différentes."
     ],

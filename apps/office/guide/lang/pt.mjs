@@ -279,6 +279,10 @@ export default {
       "Os tokens informados pelo modelo, os estimados a partir do texto e as solicitações sem medição aparecem separados. O registro é aberto quando a chamada ao vivo começa e os contadores são atualizados quando ela termina. Abra Eficiência do trabalho para ver a parcela de tokens das auditorias e das chamadas com falha. Uma auditoria com falha aparece nos dois indicadores e conta uma só vez no total."
     ],
     [
+      "O computador inteiro",
+      "“Todo o uso neste computador” mostra os tokens que o ClaWus contou em cada assinatura. A parte do Orchestra aparece na mesma linha e não volta a ser somada ao total. A seção segue o período escolhido e fica oculta quando há um filtro de projeto, modelo ou etapa. Requer o ClaWus 2.15.0 ou posterior. A contagem é atualizada, no máximo, a cada dez minutos."
+    ],
+    [
       "Impacto na cota",
       "O aumento entre duas leituras da conta é repartido entre as chamadas correspondentes conforme a parcela de tokens. Por exemplo, uma alta de 60% para 62% equivale a dois pontos percentuais. Outras ferramentas que usam a conta também podem causar o aumento. Não some janelas de durações diferentes."
     ],

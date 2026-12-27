@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.1
+# Pixel AI Orchestra 0.4.2
 
 Kılavuz: [English](../../docs/office/guide/en.html) · [Türkçe](../../docs/office/guide/tr.html) · [Polski](../../docs/office/guide/pl.html) · [Deutsch](../../docs/office/guide/de.html) · [Français](../../docs/office/guide/fr.html) · [Italiano](../../docs/office/guide/it.html) · [Español](../../docs/office/guide/es.html) · [Português](../../docs/office/guide/pt.html) · [Teknik kaynaklar](../../docs/office/sources.md)
 
@@ -111,7 +111,7 @@ Canlı ve prova kayıtları ayrı defterlerde gösterilir. Dönem, proje, abonel
 
 Test sürümü Windows x64 için Electron 45.8.2 kullanır. Kurulum dosyasıyla kurulan sürümün yerel kayıtları `%APPDATA%\Pixel AI Orchestra\pixel-office` içindedir. Yerel Test kopyası ve kaynaktan çalıştırılan sürüm `%APPDATA%\Test Orchestra\pixel-office` kullanır. Kurulan sürüm ilk açılışta eski klasördeki ayarları ve görevleri bir kez kopyalar, eski klasöre dokunmaz. Bekleyen görevler kopyada duraklatılır. Gelen kutusunu başka bir araçla kullanıyorsan yeni klasör yolunu ver. Görevler, görseller ve geri alma kopyaları `office.sqlite` içinde tutulur. Normal Orchestra profili ayrıdır. Eski Test veritabanından yalnızca geçerli proje adları ve klasörleri ilk açılışta okunabilir.
 
-ClaWus’un `%LOCALAPPDATA%\ClaWus\office-usage-v1.json` aktarımı birincil kaynaktır. Tepsi açık olsun. Taşınabilir okuyucu Python ve paketlenen üç modülle çalışır. Ek veri klasörü gerekirse `CLAWUS_ROOT` ile belirtilebilir. Gizli anahtar veya tam konuşma tepsi aktarımına eklenmez.
+ClaWus’un `%LOCALAPPDATA%\ClaWus\office-usage-v1.json` aktarımı birincil kaynaktır. Tepsi açık olsun. Taşınabilir okuyucu Python ve paketlenen üç modülle çalışır. Ek veri klasörü gerekirse `CLAWUS_ROOT` ile belirtilebilir. ClaWus 2.15.0 ve sonrası bu dosyaya günlük token toplamlarını da yazar, Orchestra çağrılarını da kendi toplamına katar ([PAO-68A](../../docs/karar-PAO-68A.md)). Gizli anahtar veya tam konuşma tepsi aktarımına eklenmez.
 
 Yerel ses için Python 3.13, `faster-whisper` ve `%LOCALAPPDATA%\PixelOffice\models\small` altındaki model gereklidir. Uygulama modeli ağdan kendi kendine indirmez. Bu bilgisayardaki yerel model Windows kurulum dosyasına gömülmez.
 

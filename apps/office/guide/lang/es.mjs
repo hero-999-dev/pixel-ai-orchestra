@@ -279,6 +279,10 @@ export default {
       "Los tokens que comunica el modelo, los estimados a partir del texto y las peticiones sin medir se muestran por separado. Al empezar una llamada real se abre un registro y al terminar se actualizan los contadores. Abre Rendimiento para ver el peso en tokens de las auditorías y de las llamadas fallidas. Una auditoría fallida aparece en los dos indicadores y se cuenta una sola vez en el total."
     ],
     [
+      "Todo el ordenador",
+      "«Todo el uso en este ordenador» muestra los tokens que ClaWus ha contado en cada suscripción. La parte de Orchestra aparece en la misma fila y no se vuelve a sumar al total. La sección sigue el periodo elegido y se oculta si hay un filtro de proyecto, modelo o etapa. Requiere ClaWus 2.15.0 o posterior. El recuento se actualiza como máximo cada diez minutos."
+    ],
+    [
       "Efecto en la cuota",
       "El aumento entre dos lecturas de la cuenta se reparte entre las llamadas correspondientes según sus tokens. Por ejemplo, pasar del 60 % al 62 % supone dos puntos porcentuales. Otras herramientas que usen la cuenta también pueden causar el aumento. No sumes ventanas de distinta duración."
     ],

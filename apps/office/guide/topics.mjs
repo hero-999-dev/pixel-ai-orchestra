@@ -293,6 +293,10 @@ export const copy = {
         'Modelin bildirdiği tokenlar, metinden tahmin edilenler ve ölçülemeyen istekler ayrı gösterilir. Canlı çağrı başlayınca kayıt açılır, tamamlanınca sayaçlar yenilenir. Çalışma verimini açıp denetimin ve başarısız çağrıların token paylarına bak. Başarısız bir denetim iki göstergede görünür, toplamda bir kez sayılır.',
       ],
       [
+        'Bilgisayarın tamamı',
+        '“Bu bilgisayardaki tüm kullanım” bölümü ClaWus’un saydığı tokenları abonelik abonelik gösterir. Orchestra’nın payı aynı satırda ayrıca yazar ve toplama yeniden eklenmez. Bölüm seçili döneme uyar; proje, model veya aşama filtresi açıkken görünmez. ClaWus 2.15.0 veya sonrası gerekir. Sayım en çok on dakikada bir yenilenir.',
+      ],
+      [
         'Kota etkisi',
         'Hesap ölçümünün iki okuması arasındaki artış ilgili çağrılara token paylarına göre dağıtılır. Örneğin %60’tan %62’ye artış iki yüzde puanıdır. Hesabı kullanan başka araçlar da artışa neden olabilir. Farklı süreleri birbirine ekleme.',
       ],
@@ -630,6 +634,10 @@ export const copy = {
       [
         'Token totals',
         'The view separates reported tokens, text estimates and unmeasured calls. A live call appears as it starts. Counters update on completion. Expand efficiency to compare the share of tokens used by reviews and failed calls. A failed review appears in both indicators and counts once toward the total.',
+      ],
+      [
+        'The whole computer',
+        '“All use on this computer” shows the tokens that ClaWus counted for each subscription. Orchestra’s own share stands in the same row and is not added to the total again. The section follows the chosen period and is hidden while a project, model or stage filter is on. It needs ClaWus 2.15.0 or later. The count refreshes at most every ten minutes.',
       ],
       [
         'Quota impact',

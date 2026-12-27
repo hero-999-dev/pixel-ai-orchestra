@@ -663,7 +663,7 @@ export default {
   "Diğer modeller": "Andere Modelle",
   "Diğer": "Sonstige",
   "Veriler nasıl hesaplanıyor?": "Wie werden die Werte berechnet?",
-  "Burada yalnızca Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Tarihler bilgisayarın yerel saatine göredir.": "Hier stehen nur Aufrufe, die über Pixel AI Orchestra gestartet wurden. Die Daten richten sich nach der Ortszeit des Computers.",
+  "Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Bilgisayarın tüm kullanımı ayrı bir bölümde, ClaWus sayımıyla gösterilir. Tarihler bilgisayarın yerel saatine göredir.": "Hier stehen die Aufrufe, die über Pixel AI Orchestra gestartet wurden. Die gesamte Nutzung auf diesem Computer zeigt ein eigener Abschnitt, gezählt von ClaWus. Datumsangaben folgen der Ortszeit des Computers.",
   "Sağlayıcı sayacı yoksa yalnızca gönderilen ve alınan metinlerin boyutundan tahmin yapılır. Görseller, araçlar ve gizli sistem iletileri tahmine dahil değildir.": "Ohne Zähler des Anbieters wird nur anhand der Länge gesendeter und empfangener Texte geschätzt. Bilder, Werkzeuge und verborgene Systemnachrichten sind nicht enthalten.",
   "Farklı limit pencereleri ayrı gösterilir. Çizgi, yeterli ölçüm olmadığı anlamına gelir.": "Verschiedene Limit-Zeitfenster werden getrennt angezeigt. Ein Strich bedeutet, dass Messwerte fehlen.",
   "API tahmini, çağrı sırasında kayıtlı birim fiyatlara dayanır. Rezerv henüz doğrulanmamış çağrılar için tutulan paydır. CLI referans tutarı abonelikten ayrı bir ödeme anlamına gelmez.": "Die API-Schätzung nutzt die Preise, die beim Aufruf gespeichert waren. Die Reserve gilt für noch unbestätigte Aufrufe. Der CLI-Referenzbetrag ist keine zusätzliche Zahlung neben dem Abo.",
@@ -1708,6 +1708,9 @@ export default {
   "Claude bu çağrıda alt ajan aracını sunmadı.": "Claude hat bei diesem Aufruf das Werkzeug für Unteragenten nicht angeboten.",
   "Bu kişi XHigh ile çalışır.": "Diese Person arbeitet mit XHigh.",
   "Claude işi kendi alt ajanlarına böler. Daha uzun sürer ve limitini daha hızlı tüketir. Tam erişim gerekir; yoksa XHigh çalışır.": "Claude teilt die Arbeit auf eigene Unteragenten auf. Das dauert länger und verbraucht dein Limit schneller. Vollzugriff ist nötig; sonst läuft XHigh.",
+  "Bu bilgisayardaki tüm kullanım": "Gesamte Nutzung auf diesem Computer",
+  "Orchestra ile": "Über Orchestra",
+  "ClaWus bu toplamlara Orchestra çağrılarını da katar. Önbellekten okunan tokenlar dahildir.": "ClaWus zählt die Aufrufe von Orchestra in diesen Summen mit. Aus dem Cache gelesene Tokens sind enthalten.",
 }
 
 // Words that follow a number, by plural form.

@@ -663,7 +663,7 @@ export default {
   "Diğer modeller": "Inne modele",
   "Diğer": "Inne",
   "Veriler nasıl hesaplanıyor?": "Jak liczone są te dane?",
-  "Burada yalnızca Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Tarihler bilgisayarın yerel saatine göredir.": "Widać tu tylko wywołania uruchomione w Pixel AI Orchestra. Daty są podane w czasie lokalnym komputera.",
+  "Pixel AI Orchestra üzerinden başlatılan çağrılar listelenir. Bilgisayarın tüm kullanımı ayrı bir bölümde, ClaWus sayımıyla gösterilir. Tarihler bilgisayarın yerel saatine göredir.": "Lista zawiera wywołania uruchomione przez Pixel AI Orchestra. Całe użycie na tym komputerze jest w osobnej sekcji, według ClaWus. Daty są podane w czasie lokalnym komputera.",
   "Sağlayıcı sayacı yoksa yalnızca gönderilen ve alınan metinlerin boyutundan tahmin yapılır. Görseller, araçlar ve gizli sistem iletileri tahmine dahil değildir.": "Gdy dostawca nie podaje licznika, szacunek opiera się tylko na rozmiarze wysłanych i odebranych tekstów. Nie obejmuje obrazów, narzędzi ani ukrytych komunikatów systemowych.",
   "Farklı limit pencereleri ayrı gösterilir. Çizgi, yeterli ölçüm olmadığı anlamına gelir.": "Różne okna limitu są pokazane osobno. Kreska oznacza, że brakuje odczytów.",
   "API tahmini, çağrı sırasında kayıtlı birim fiyatlara dayanır. Rezerv henüz doğrulanmamış çağrılar için tutulan paydır. CLI referans tutarı abonelikten ayrı bir ödeme anlamına gelmez.": "Szacunek API opiera się na stawkach zapisanych w chwili wywołania. Rezerwa to część odłożona na wywołania jeszcze niepotwierdzone. Kwota referencyjna CLI nie oznacza dodatkowej opłaty poza subskrypcją.",
@@ -1708,6 +1708,9 @@ export default {
   "Claude bu çağrıda alt ajan aracını sunmadı.": "Claude nie udostępnił w tym wywołaniu narzędzia podagentów.",
   "Bu kişi XHigh ile çalışır.": "Ta osoba pracuje na poziomie XHigh.",
   "Claude işi kendi alt ajanlarına böler. Daha uzun sürer ve limitini daha hızlı tüketir. Tam erişim gerekir; yoksa XHigh çalışır.": "Claude dzieli pracę między własnych podagentów. Trwa to dłużej i szybciej zużywa Twój limit. Potrzebny jest pełny dostęp; bez niego działa XHigh.",
+  "Bu bilgisayardaki tüm kullanım": "Całe użycie na tym komputerze",
+  "Orchestra ile": "Przez Orchestra",
+  "ClaWus bu toplamlara Orchestra çağrılarını da katar. Önbellekten okunan tokenlar dahildir.": "ClaWus wlicza do tych sum także wywołania z Orchestra. Tokeny odczytane z pamięci podręcznej są uwzględnione.",
 }
 
 // Words that follow a number, by plural form.

@@ -279,6 +279,10 @@ export default {
       "I token comunicati dal modello, quelli stimati dal testo e le richieste non misurabili sono mostrati separatamente. All'inizio di una chiamata live si apre una registrazione, alla fine i contatori si aggiornano. Apri Rendimento per vedere la quota di token delle revisioni e delle chiamate fallite. Una revisione fallita compare in entrambi gli indicatori e nel totale conta una sola volta."
     ],
     [
+      "Tutto il computer",
+      "“Tutto l’uso su questo computer” mostra i token contati da ClaWus per ogni abbonamento. La quota di Orchestra compare nella stessa riga e non viene sommata di nuovo al totale. La sezione segue il periodo scelto ed è nascosta quando è attivo un filtro per progetto, modello o fase. Serve ClaWus 2.15.0 o successivo. Il conteggio si aggiorna al massimo ogni dieci minuti."
+    ],
+    [
       "Effetto sulla quota",
       "L'aumento tra due letture della misurazione dell'account viene ripartito tra le chiamate interessate secondo la loro quota di token. Per esempio, un aumento dal 60% al 62% equivale a due punti percentuali. L'aumento può dipendere anche da altri strumenti che usano l'account. Non sommare tra loro periodi diversi."
     ],

@@ -279,6 +279,10 @@ export default {
       "Vom Modell gemeldete Tokens, aus dem Text geschätzte Tokens und nicht messbare Anfragen werden getrennt angezeigt. Der Eintrag entsteht, sobald ein Live-Aufruf beginnt, und die Zähler werden am Ende aktualisiert. Öffne „Arbeitsleistung“, um die Token-Anteile von Prüfungen und fehlgeschlagenen Aufrufen zu sehen. Eine fehlgeschlagene Prüfung steht in beiden Werten und zählt in der Summe einmal."
     ],
     [
+      "Der ganze Computer",
+      "„Gesamte Nutzung auf diesem Computer“ zeigt die Tokens, die ClaWus für jedes Abo gezählt hat. Der Anteil von Orchestra steht in derselben Zeile und wird nicht noch einmal zur Summe addiert. Der Bereich richtet sich nach dem gewählten Zeitraum und ist ausgeblendet, solange ein Projekt-, Modell- oder Phasenfilter aktiv ist. Nötig ist ClaWus 2.15.0 oder neuer. Die Zählung wird höchstens alle zehn Minuten aktualisiert."
+    ],
+    [
       "Kontingentwirkung",
       "Der Anstieg zwischen zwei Messwerten eines Kontos wird nach Token-Anteil auf die beteiligten Aufrufe verteilt. Von 60 % auf 62 % sind es zum Beispiel zwei Prozentpunkte. Auch andere Werkzeuge, die das Konto nutzen, können den Anstieg verursachen. Addiere verschiedene Zeitfenster nicht."
     ],

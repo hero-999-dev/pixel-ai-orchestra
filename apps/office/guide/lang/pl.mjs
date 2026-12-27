@@ -279,6 +279,10 @@ export default {
       "Tokeny zgłoszone przez model, oszacowane z tekstu i żądania bez pomiaru są pokazywane osobno. Zapis powstaje na początku wywołania na żywo, a liczniki odświeżają się po jego zakończeniu. Rozwiń „Wydajność pracy”, aby zobaczyć udział audytu i nieudanych wywołań w tokenach. Nieudany audyt widać w obu wskaźnikach, ale w sumie liczy się raz."
     ],
     [
+      "Cały komputer",
+      "„Całe użycie na tym komputerze” pokazuje tokeny policzone przez ClaWus dla każdej subskrypcji. Udział Orchestry jest w tym samym wierszu i nie jest ponownie dodawany do sumy. Sekcja obejmuje wybrany okres i jest ukryta, gdy działa filtr projektu, modelu lub etapu. Wymaga ClaWus 2.15.0 lub nowszego. Licznik odświeża się najwyżej co dziesięć minut."
+    ],
+    [
       "Wpływ na limit",
       "Wzrost między dwoma odczytami konta jest dzielony między powiązane wywołania według ich udziału w tokenach. Na przykład wzrost z 60% do 62% to dwa punkty procentowe. Wzrost mogą też powodować inne narzędzia używające konta. Nie sumuj różnych okresów."
     ],

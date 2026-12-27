@@ -254,6 +254,18 @@ test('Pixel AI Orchestra React views', async (t) => {
       }
     }
   })
+  await t.test('the use of the whole computer shows the office part beside the ClaWus total', () => {
+    const data = analytics(c.ledger, c.projects, { split: 'pool' }, now)
+    const day = new Date(data.range.from)
+    const id = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+    const own = data.groups.pool.find((g) => g.id === 'mistral').reported
+    const tokens = { at: now, since: id, days: { [id]: { mistral: [900000, 90000, 9000], codex: [1, 0, 0] } }, before: {} }
+    const html = draw('computer', s, { data, tokens, ui: 'en' })
+    assert.ok(html.includes('All use on this computer') && html.includes('999,000'))
+    assert.ok(own > 0 && html.includes('<strong>' + own.toLocaleString('en') + '</strong>'))
+    assert.ok(html.indexOf('Mistral') < html.indexOf('Codex'))
+    assert.equal(draw('computer', s, { data, ui: 'en' }), '')
+  })
   await t.test('a queued approval escaped into the office list remains plain text', async () => {
     await finish(c, c.newRun({ request: 'Test & check <strong>sample</strong>', rehearseLimit: false }))
     const html = draw('queue', c.state(), { ui: 'en' })
