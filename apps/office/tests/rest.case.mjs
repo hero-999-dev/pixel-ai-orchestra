@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { agent, office, opts, snap, windowOf } from './helpers.mjs'
+import { agent, finish, fixture, office, opts, snap, windowOf } from './helpers.mjs'
 import { rules } from '../lib/catalog.mjs'
 import { statusOf } from '../lib/capacity.mjs'
 import { restAsks, tidyRests } from '../lib/rest.mjs'
@@ -49,12 +49,42 @@ test('one question for each account window, answered either way and changeable',
   assert.equal(c.state().asks.length, 0)
   assert.equal(c.repo.get('book').rests[KEY].answer, 'use')
 })
-test('a used-up quota rests without a question, unless the owner insists', async (t) => {
-  const c = live(t, 100)
-  assert.equal(limit(c).ready, false)
-  assert.equal(c.state().asks.length, 0)
+// docs/karar-PAO-71A.md
+test('PAO-71A: a used-up quota rests whatever the answer was, and nothing can be answered then', async (t) => {
+  for (const answer of ['', 'use', 'rest']) {
+    const c = live(t, 97)
+    if (answer) await c.dispatch('rest', { key: KEY, answer })
+    c.applyUsage(week(100))
+    const q = limit(c)
+    assert.equal(q.ready, false, answer)
+    assert.equal(q.until, c.snapshot.providers.claude.windows[0].reset, answer)
+    assert.match(q.reason, /kotası bitti/)
+    assert.equal(c.state().asks.length, 0)
+    await assert.rejects(async () => c.dispatch('rest', { key: KEY, answer: 'use' }), /Kota bitti/)
+    assert.equal(limit(c).ready, false)
+    // The renewal opens the account by itself.
+    c.applyUsage(week(2, { reset: Date.now() + 160 * HOUR }))
+    assert.equal(limit(c).ready, true, answer)
+  }
+})
+test('PAO-71A: keep using still holds down to the last measured bit', async (t) => {
+  const c = live(t, 97)
   await c.dispatch('rest', { key: KEY, answer: 'use' })
+  c.applyUsage(week(99.9))
   assert.equal(limit(c).ready, true)
+  assert.equal(c.state().asks.length, 0)
+})
+test('PAO-71A: a new job goes on without the used-up director, although the answer was keep using', async (t) => {
+  const seen = []
+  const c = live(t, 97, { turn: async (r) => (seen.push(r.agent.pool), fixture(r)) })
+  c.updateProject({ members: ['opus', 'neon', 'grok'] })
+  await c.dispatch('rest', { key: KEY, answer: 'use' })
+  c.applyUsage(week(100))
+  const id = c.newRun({ request: 'Kısa bir plan yaz.' })
+  const j = await finish(c, id)
+  assert.ok(seen.length > 0, j.status)
+  assert.ok(!seen.includes('claude'))
+  assert.notEqual(j.manager || j.final?.agent, 'opus')
 })
 test('answers for a healthy or unknown window and unknown answers are refused', async (t) => {
   const c = live(t, 50)
@@ -177,4 +207,21 @@ test('the notice names the account and never a task', () => {
   assert.equal(restNotice(asks, { focused: true }), null)
   assert.equal(restNotice(asks, { enabled: false }), null)
   assert.equal(restNotice([]), null)
+})
+test('PAO-71A: the strict reading rule never hides the end of a known rest', (t) => {
+  const now = Date.now()
+  const at = (used, age, reset) => ({ period: 'h5', scope: 'all', used, reset: now + reset * HOUR, observed: now - age * HOUR, source: 'service' })
+  const until = (windows) => {
+    const c = live(t, 10)
+    c.updateProject({ rules: { ...c.project().rules, strict: true } })
+    c.applyUsage({ schema: 1, at: Date.now(), providers: { claude: { status: 'ok', windows } } })
+    return limit(c)
+  }
+  const spent = until([at(100, 1.5, 2)])
+  assert.equal(spent.ready, false)
+  assert.equal(spent.until, now + 2 * HOUR)
+  const both = until([at(20, 1.5, 2), { ...at(100, 0, 50), period: 'week' }])
+  assert.equal(both.until, now + 50 * HOUR)
+  // Without a rest the strict rule still waits for a reading.
+  assert.match(until([at(20, 1.5, 2)]).reason, /Güncel ölçüm bekleniyor/)
 })

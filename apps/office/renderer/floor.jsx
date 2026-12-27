@@ -11,7 +11,7 @@ import { CircleHelp } from 'lucide-react'
 import { RunHistory } from './history.jsx'
 import { PixelStage, tones } from 'pomo-stage'
 import { watchFloor } from '../lib/display.mjs'
-import { stageCue, floorCast, floorActivity, floorPeople, floorNamed, floorNeeded, freeAction, floorBench } from '../lib/cues.mjs'
+import { stageCue, floorCast, floorActivity, seatPlan, floorNamed, floorNeeded, freeAction, floorBench, floorLead, floorLive, seatSwap } from '../lib/cues.mjs'
 import {
   Activity,
   ChartColumnIncreasing,
@@ -169,6 +169,9 @@ export function Rail() {
   const team = teamSort(listing(s.roster.filter((a) => a.enabled)), p.boss)
   // PAO-28A rule 7: one line under the team, only when somebody is left out.
   const resting = floorBench(s, s.roster.filter((a) => a.enabled)).length
+  // PAO-71A: the same stand-in as on the floor.
+  const cast = floorCast(s, p, j, floorLive(j), false)
+  const acting = floorLead(teamSort(listing(cast.roster), cast.boss), cast.boss, (a) => activity(s, p, j, a, now).state)
   return (
     <aside className="rail">
       <button
@@ -271,7 +274,11 @@ export function Rail() {
                   {a.id === p.boss && <Crown size={12} />}
                 </b>
                 <small className="persondetail">
-                  <span>{a.id === p.boss && role.state === 'ok' ? tx('Yönetici') : role.text}</span>
+                  <span>{a.id === acting && acting !== cast.boss && a.id !== p.boss && ['ok', 'done'].includes(role.state)
+                      ? tx('Yönetici vekili')
+                      : role.state === 'ok' && a.id === p.boss
+                        ? tx('Yönetici')
+                        : role.text}</span>
                   <em title={providers[a.pool]?.name}>{hostLabel(a.pool)}</em>
                 </small>
               </div>
@@ -320,13 +327,11 @@ function Stage() {
   const [cut, setCut] = useState(null)
   const [replay, setReplay] = useState(false)
   const g = s.general
-  const jActive =
-    j &&
-    ['running', 'waiting', 'stopping', 'queued', 'paused', 'planReview', 'blocked', 'limit'].includes(
-      j.status,
-    )
-  const { roster, boss } = floorCast(s, p, j, jActive, replay)
-  const team = teamSort(listing(roster), boss)
+  const jActive = floorLive(j)
+  const { roster, boss: director } = floorCast(s, p, j, jActive, replay)
+  const team = teamSort(listing(roster), director)
+  // PAO-71A: somebody else directs while the director rests. A replay shows its record.
+  const boss = replay ? director : floorLead(team, director, (a) => activity(s, p, j, a, now).state)
   // PAO-28A: the people left out stand in the leisure corner, after the whole team,
   // so the 21-seat cut drops them first. Counts below use the team only.
   const named = floorNamed(cut)
@@ -344,7 +349,7 @@ function Stage() {
   // only another project, job or replay starts the order afresh.
   const place = p.id + '/' + (j?.id || '') + '/' + replay
   // One floor: the whole team at once, director first, at most 21 (PAO-26A).
-  const people = floorPeople(all, boss, needed)
+  const people = seatPlan(all, director, boss, needed)
   // The bench never changes a team member's desk label; a bench label is told apart
   // from everybody drawn.
   const drawn = people.map((a) => ({ ...a, enabled: true }))
@@ -400,7 +405,7 @@ function Stage() {
     [s.displayPaused, busy, key, actions, j?.events.length, g.motion, g.labels, g.ui],
   )
   const supplyActors = useEffectEvent((scene) => {
-    const previous = rosterKey.current !== place ? [] : scene.roster || []
+    const previous = seatSwap(rosterKey.current !== place ? [] : scene.roster || [], actors[0]?.id)
     scene.setRoster(actors, needed, previous)
     // PAO-32A: a replay opens with its recorded cast already in place.
     if (replay && rosterKey.current !== place) scene.settle?.()

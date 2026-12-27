@@ -1,5 +1,6 @@
 import { titles, providers, visibleAccount } from './catalog.mjs'
 import { tx } from './i18n.mjs'
+import { tierOf } from './tiers.mjs'
 import { qualityLabel } from './quality.mjs'
 import { visibleEvents } from './response-shape.mjs'
 
@@ -47,6 +48,36 @@ export function floorPeople(all, boss, needed = []) {
     FLOOR_SEATS,
   )
 }
+// docs/karar-PAO-71A.md rule 3: while the director rests, the strongest tier among
+// the members who can work sits at the director's desk, in team order. Drawing only:
+// the project's director and the routing stay as they are. `state` is activity().state.
+export function floorLead(team, boss, state) {
+  const lead = team.find((a) => a.id === boss)
+  if (!lead || state(lead) !== 'sleep') return boss
+  const able = team.filter(
+    (a) => a.id !== boss && a.enabled !== false && providers[a.pool]?.cli && ['ok', 'done', 'busy'].includes(state(a)),
+  )
+  const seat = ['strong', 'mid', 'support', 'light'].map((tier) => able.find((a) => tierOf(a) === tier)).find(Boolean)
+  return (seat || able[0])?.id || boss
+}
+// The new director changes places with the previous one; nobody else has to move.
+export function seatSwap(current, lead) {
+  const i = current.findIndex((a) => a.id === lead)
+  if (i < 1) return current
+  const next = [...current]
+  ;[next[0], next[i]] = [next[i], next[0]]
+  return next
+}
+// The floor with a stand-in: the usual order around the recorded director, then that
+// one swap, so a fresh order (new job, replay) seats everybody else as before.
+export function seatPlan(all, director, boss, needed = []) {
+  const people = floorPeople(all, director, needed)
+  if (boss === director) return people
+  return seatSwap(people.some((a) => a.id === boss) ? people : floorPeople(all, director, [boss, ...needed]), boss)
+}
+// A job whose own cast is on the floor.
+export const floorLive = (j) =>
+  !!j && ['running', 'waiting', 'stopping', 'queued', 'paused', 'planReview', 'blocked', 'limit'].includes(j.status)
 // People named in the event the scene is playing right now.
 export function floorNamed(cut) {
   if (!cut) return []

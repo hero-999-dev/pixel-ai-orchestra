@@ -12,6 +12,10 @@ export const isLow = (w, now) =>
   100 - w.used < REST_BELOW &&
   restEnd(w) > now &&
   (!!w.reset || now >= w.observed - 120000)
+// docs/karar-PAO-71A.md: nothing is left to use, so no answer keeps it awake.
+export const isSpent = (w) => w?.low === true && w.used >= 100
+// Whether a window of statusOf() puts its account to rest.
+export const restsNow = (w) => w?.low === true && (w.answer === 'rest' || isSpent(w))
 export const restAnswer = (book, key, now) => {
   const saved = Object.hasOwn(book?.rests || {}, key) ? book.rests[key] : null
   return saved && saved.until > now && ['rest', 'use'].includes(saved.answer) ? saved.answer : ''

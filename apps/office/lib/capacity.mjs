@@ -17,7 +17,7 @@ import {
   providers,
   supportedImage,
 } from './catalog.mjs'
-import { REST_BELOW, isLow, restAnswer, restEnd, restKey } from './rest.mjs'
+import { REST_BELOW, isLow, isSpent, restAnswer, restEnd, restKey, restsNow } from './rest.mjs'
 const H = 3600000,
   life = { h5: H, week: 12 * H, month: 24 * H }
 const bounded = (n, a, b) => Math.max(a, Math.min(b, n))
@@ -329,17 +329,18 @@ export function statusOf(a, ctx) {
     const reserveUnits = Number(prefs.perCall) || Math.max(1, forecast?.points || 0)
     const extra = (current?.pending.get(w) || 0) + (previous?.pending.get(w) || 0)
     const projected = Math.min(100, w.used + extra)
-    // PAO-65A: the measured share decides, and only the owner's answer or a
-    // quota that is entirely used puts the account to rest.
+    // PAO-65A and 71A: the measured share decides, and only the owner's answer or
+    // a quota that is entirely used puts the account to rest.
     const restId = restKey(a.pool, w)
     const low = isLow(w, now)
     const answer = low ? restAnswer(book, restId, now) : ''
-    windows.push({ ...w, fresh, expired: !!expired, projected, forecast, reserveUnits, key: restId, low, answer })
-    if (low && (answer === 'rest' || (w.used >= 100 && answer !== 'use')))
+    const row = { ...w, fresh, expired: !!expired, projected, forecast, reserveUnits, key: restId, low, answer }
+    windows.push(row)
+    if (restsNow(row))
       block(
-        (answer === 'rest'
-          ? say('{window} · senin kararınla molada', { window: periods[w.period] })
-          : say('{window} kotası bitti', { window: periods[w.period] })) +
+        (isSpent(row)
+          ? say('{window} kotası bitti', { window: periods[w.period] })
+          : say('{window} · senin kararınla molada', { window: periods[w.period] })) +
           (w.scope === 'all' ? '' : ' · ' + w.scope),
         restEnd(w),
       )
@@ -368,14 +369,17 @@ export function statusOf(a, ctx) {
     if (count >= maximum) block(say('Yerel {window} sınırı', { window: language() === 'de' ? periods[key] : periods[key].toLocaleLowerCase(intl()) }), reset)
   }
   let recheckAt = 0
-  if (pendingWindows.length) {
+  // PAO-71A: a known rest already decides and has its own end; a missing reading would
+  // only hide that end. The strict rule is asked again when the rest is over.
+  const resting = windows.some(restsNow)
+  if (pendingWindows.length && !resting) {
     const automatic = pendingWindows.every(
       (w) => w.source !== 'manual' && w.reset && w.reset <= now && now < w.reset + 600000,
     )
     if (automatic) recheckAt = now + 60000
     const missing = [...new Set(pendingWindows.map((w) => periods[w.period]))]
     block(tx('Güncel ölçüm bekleniyor') + ' · ' + missing.join(', '), recheckAt)
-  } else if (!practice && rules.strict && !paid && !hasReported) {
+  } else if (!practice && rules.strict && !paid && !hasReported && !resting) {
     block(tx('Güncel ölçüm yok'))
     reasons.at(-1).unmeasured = true
   }

@@ -7,9 +7,9 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
-import { temp } from './helpers.mjs'
+import { agent, temp } from './helpers.mjs'
 import english from '../lib/en.mjs'
-import { FLOOR_SEATS, floorPeople, floorNamed, floorNeeded, freeAction, floorCast } from '../lib/cues.mjs'
+import { FLOOR_SEATS, floorPeople, floorNamed, floorNeeded, freeAction, floorCast, floorLead, seatPlan, seatSwap } from '../lib/cues.mjs'
 
 const here = fileURLToPath(new URL('../', import.meta.url))
 const engine = path.join(here, 'engine/scene.js')
@@ -115,7 +115,7 @@ test('rules 1 and 3: the whole team goes to the scene at once, director first, a
 test('the stage hands the full roster and the needed list to setRoster, no floor pages remain', () => {
   const floor = read('renderer/floor.jsx')
   assert.match(floor, /scene\.setRoster\(actors, needed, previous\)/)
-  assert.match(floor, /floorPeople\(all, boss, needed\)/)
+  assert.match(floor, /seatPlan\(all, director, boss, needed\)/)
   assert.doesNotMatch(floor, /setPage|page\?\.|scene\.setActors/)
   assert.doesNotMatch(floor, /tx\('Kat|Diğer ekip üyelerine geç|Tüm katlar/)
   assert.doesNotMatch(read('renderer/overlays.jsx'), /Tüm katlar/)
@@ -406,4 +406,38 @@ test('PAO-28A review: a named bench person sits at a desk whatever the account s
   assert.match(floor, /const left = \(a\) => !replay && a\.enabled === false\s/)
   assert.match(floor, /floorBench\(s, roster, replay \? \[\] : needed\)/)
   assert.match(floor, /deskLabels\(a, benched\.has\(a\.id\) \? drawn : team\)/)
+})
+
+// docs/karar-PAO-71A.md
+test('PAO-71A: a resting director is replaced at the desk by the strongest member who can work', () => {
+  const team = ['opus', 'vibeGlm', 'terra', 'neon', 'apiClaude'].map((id) => ({ ...agent(id) }))
+  const by = (o) => (a) => o[a.id] || 'ok'
+  assert.equal(floorLead(team, 'opus', by({})), 'opus')
+  assert.equal(floorLead(team, 'opus', by({ opus: 'off' })), 'opus')
+  assert.equal(floorLead(team, 'opus', by({ opus: 'sleep' })), 'neon')
+  assert.equal(floorLead(team, 'opus', by({ opus: 'sleep', neon: 'sleep' })), 'terra')
+  const small = [agent('opus'), agent('haiku'), agent('googleSonnet')]
+  assert.equal(floorLead(small, 'opus', by({ opus: 'sleep' })), 'googleSonnet')
+  // Working does not cost the seat; resting, being off or leaving the team does.
+  assert.equal(floorLead(team, 'opus', by({ opus: 'sleep', neon: 'sleep', terra: 'off', vibeGlm: 'busy' })), 'vibeGlm')
+  assert.equal(floorLead(team, 'opus', by({ opus: 'sleep', neon: 'sleep', terra: 'off', vibeGlm: 'off' })), 'opus')
+  assert.equal(floorLead([team[0], { ...team[1], enabled: false }], 'opus', by({ opus: 'sleep' })), 'opus')
+  assert.equal(floorLead(team, undefined, by({})), undefined)
+})
+test('PAO-71A: the stand-in and the director change places, nobody else moves', () => {
+  const now = ['opus', 'a', 'b', 'grok', 'c'].map((id) => ({ id }))
+  const next = seatSwap(now, 'grok')
+  assert.deepEqual(next.map((x) => x.id), ['grok', 'a', 'b', 'opus', 'c'])
+  assert.deepEqual(seatSwap(next, 'opus').map((x) => x.id), now.map((x) => x.id))
+  assert.equal(seatSwap(now, 'opus'), now)
+  assert.equal(seatSwap(now, 'new'), now)
+  assert.deepEqual(seatSwap([], 'opus'), [])
+  // A fresh order equals the live one, and the 21-seat cut never drops the stand-in.
+  assert.deepEqual(seatPlan(now, 'opus', 'grok').map((x) => x.id), next.map((x) => x.id))
+  assert.deepEqual(seatPlan(now, 'opus', 'opus'), now)
+  const crowd = ['opus', ...Array.from({ length: 24 }, (_, i) => 'm' + i)].map((id) => ({ id }))
+  const seats = seatPlan(crowd, 'opus', 'm23').map((x) => x.id)
+  assert.equal(seats.length, 21)
+  assert.equal(seats[0], 'm23')
+  assert.ok(seats.includes('opus'))
 })

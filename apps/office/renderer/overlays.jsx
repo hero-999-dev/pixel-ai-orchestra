@@ -1452,9 +1452,10 @@ function Resting({ close }) {
     .sort((l, r) => l.q.until - r.q.until)
   // Several models share one account, so its button appears once.
   const wakes = new Map()
+  // PAO-71A: nothing wakes a member while one of its windows is used up.
   for (const { a, q } of rows)
-    for (const w of q.windows)
-      if (w.low && w.answer === 'rest')
+    for (const w of q.windows.some(isSpent) ? [] : q.windows)
+      if (restsNow(w))
         wakes.set(w.key, [providers[a.pool].name, periods[w.period], w.scope === 'all' ? '' : w.scope].filter(Boolean).join(' · '))
   return (
     <Modal
@@ -1485,9 +1486,7 @@ function Resting({ close }) {
         </button>
       ))}
       {rows.map(({ a, q }) => {
-        const windows = q.windows.filter(
-          (w) => w.low && (w.answer === 'rest' || (w.used >= 100 && w.answer !== 'use')),
-        )
+        const windows = q.windows.filter(restsNow)
         return (
           <button key={a.id} type="button" className="rest-card" onClick={() => choose(a.id)}>
             <Avatar a={a} size={34} />
@@ -1521,6 +1520,7 @@ function Resting({ close }) {
     </Modal>
   )
 }
+import { isSpent, restsNow } from '../lib/rest.mjs'
 import { Guide } from './guide.jsx'
 import { ProjectMemory, Performance, DecisionSummary, useDecision, NoteHint } from './smart.jsx'
 import { kindName, reasonName } from '../lib/smart.mjs'

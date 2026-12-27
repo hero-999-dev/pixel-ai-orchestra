@@ -35,7 +35,7 @@ import {
   keepsUltracode,
 } from './catalog.mjs'
 import { REACHES } from './reach.mjs'
-import { isLow, restAsks, restEnd, restKey, tidyRests } from './rest.mjs'
+import { isLow, isSpent, restAsks, restEnd, restKey, tidyRests } from './rest.mjs'
 import { auditFiles, independentOfFinal, qualityVerdict, reviewStamp } from './quality.mjs'
 import {
   OfficeError,
@@ -720,6 +720,7 @@ export class OfficeController {
     const list = Object.hasOwn(this.snapshot.providers, pool) ? this.snapshot.providers[pool]?.windows : null
     const w = list?.find((x) => restKey(pool, x) === key)
     if (!w || !isLow(w, now)) fail(tx('Bu kota artık %5’in altında değil.'))
+    if (isSpent({ ...w, low: true })) fail(tx('Kota bitti, yenilenene kadar molada'))
     const rests = this.book.rests
     this.book.rests = { ...rests, [key]: { answer, until: restEnd(w), at: now } }
     if (answer === 'use') this.restTurn++

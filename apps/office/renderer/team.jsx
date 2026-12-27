@@ -6,6 +6,7 @@ import { benchmark, benchmarkSources } from '../lib/benchmarks.mjs'
 import { recentPerformance } from '../lib/efficiency.mjs'
 import { duration } from '../lib/console.mjs'
 import { voicesOf } from '../lib/discuss.mjs'
+import { isSpent } from '../lib/rest.mjs'
 import { discussing } from './discussion.jsx'
 import { PersonFeed } from './person.jsx'
 import { Unusual } from './forecast.jsx'
@@ -1082,23 +1083,24 @@ const sourceLabels = labels({
   ledger: 'API bütçesi',
   manual: 'Elle',
 })
-// docs/karar-PAO-65A.md: the answer for a window under 5%, open to change until it renews.
+// docs/karar-PAO-65A.md: the answer for a window under 5%, open to change until it
+// renews or is used up (71A).
 export function RestChoice({ w, ready }) {
   const { act } = useOffice()
   return (
     <div className="restchoice">
       <small>
-        {w.answer === 'rest'
-          ? tx('Yenilenene kadar molada')
-          : w.answer === 'use'
-            ? tx('Yenilenene kadar kullanılacak')
-            : w.used >= 100
-              ? tx('Kota bitti, yenilenene kadar molada')
+        {isSpent(w)
+          ? tx('Kota bitti, yenilenene kadar molada')
+          : w.answer === 'rest'
+            ? tx('Yenilenene kadar molada')
+            : w.answer === 'use'
+              ? tx('Kullanmaya devam, bitince mola')
               : ready
                 ? tx('Kararını bekliyor, şimdilik çalışıyor')
                 : tx('Henüz karar verilmedi')}
       </small>
-      <RestButtons id={w.key} answer={w.answer} act={act} />
+      {!isSpent(w) && <RestButtons id={w.key} answer={w.answer} act={act} />}
     </div>
   )
 }
