@@ -94,9 +94,9 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <div class="text"><h1>L'ufficio in pixel dove i modelli di IA lavorano insieme</h1>
 <p>Pixel AI Orchestra è un'app per Windows che riunisce in un solo team Claude, Gemini, GLM, Mistral, Grok e ChatGPT. Tu scrivi il lavoro. Il responsabile lo divide, i collaboratori lo svolgono, un altro modello lo revisiona e l'ultima decisione è tua.</p>
 <p>Usa gli abbonamenti che paghi già. Le connessioni API a pagamento sono disattivate all'inizio.</p>
-<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.2/Pixel-AI-Orchestra-Setup-0.4.2.exe">Scarica per Windows</a>
-<p>Versione 0.4.2, 115 MB. Il programma di installazione non è firmato, quindi Windows può mostrare un avviso.</p>
-<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.2">Note di versione (in inglese)</a></div></div>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.3/Pixel-AI-Orchestra-Setup-0.4.3.exe">Scarica per Windows</a>
+<p>Versione 0.4.3, 115 MB. Il programma di installazione non è firmato, quindi Windows può mostrare un avviso.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.3">Note di versione (in inglese)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Ufficio in pixel: il responsabile Astra è alla scrivania, gli altri si riposano nell'angolo verde, un collaboratore va alla sua scrivania con il lavoro in cui è subentrato">
 </div></header>
 <div class="wrap">
@@ -147,6 +147,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <h3>Come si svolge una discussione</h3>
 <ul>
 <li>Nel primo giro ogni modello scrive il proprio parere senza vedere quello degli altri.</li>
+<li>Prima di dare il parere deve aprire e leggere i file del progetto. Se di sicuro non ne ha aperto nessuno, accanto compare “Nessun file aperto”. Le risposte arrivano nella lingua della tua richiesta.</li>
 <li>Nei giri successivi legge gli altri pareri senza nomi e dice se è d'accordo, d'accordo in parte o contrario. Scegli 2 o 3 giri in totale; con 3 giri, il terzo viene saltato se nel secondo tutti concordano senza obiezioni.</li>
 <li>Il responsabile raccoglie in un unico piano decisioni, passaggi, rischi, disaccordi rimasti e domande per te.</li>
 <li>Se ti convince, premi <strong>Inizia con questo piano</strong>. Il lavoro non parte finché non lo fai.</li>
@@ -208,6 +209,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><strong>Vale la finestra più stretta.</strong> I limiti di cinque ore, settimanali e mensili sono seguiti insieme. Le misurazioni arrivano per lo più da ClaWus, un'app nell'area di notifica; alcune si leggono dallo strumento del provider o si inseriscono a mano.</li>
 <li><strong>Sulle pause decidi tu.</strong> Quando a un account resta meno del 5% della quota, l'ufficio chiede se metterlo in pausa. L'account continua a lavorare finché non rispondi.</li>
 <li><strong>Quando la quota finisce, il collaboratore dorme.</strong> Chi è adatto riceve l'ultimo passaggio salvato e le informazioni sui file rimasti a metà, e prosegue. I passaggi completati non si ripetono.</li>
+<li>Quando la quota è del tutto esaurita, l'account dorme fino al rinnovo, qualunque sia stata la tua risposta.</li>
+<li>Se il responsabile dorme, il suo posto va al membro più forte del team in grado di lavorare. Quando la quota si rinnova, il responsabile torna.</li>
 <li><strong>Ciò che non si conosce non vale zero.</strong> Se manca una misurazione, l'app lo dice chiaramente.</li>
 <li><strong>Puoi fissare un obiettivo di token.</strong> Se “Se l'obiettivo è superato, fermati e chiedi” è attivo, la chiamata in corso finisce e il lavoro si ferma a chiedere prima della successiva. All'inizio è disattivato.</li>
 <li><strong>Una chiamata che consuma troppo viene fermata.</strong> Se un passaggio su Mistral Vibe supera di molto il previsto, viene interrotto e nel lavoro subentra un altro modello.</li>
@@ -289,7 +292,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Contabilità</td><td>Token e costo di ogni tentativo. Restano anche se il lavoro viene eliminato.</td></tr>
 <tr><td>Memoria e apprendimento</td><td>Note del progetto e risultati degli ultimi 30 giorni.</td></tr>
 </tbody></table></div>
-<p>Se l'app si chiude, alla riapertura i lavori rimasti a metà sono sospesi e i passaggi completati vengono conservati. L'interfaccia è in otto lingue: inglese, turco, polacco, tedesco, francese, italiano, spagnolo e portoghese. Anche i modelli rispondono nella lingua che scegli. Nella versione 0.4.2 tutti i 1.145 test automatici risultano superati.</p>
+<p>Se l'app si chiude, alla riapertura i lavori rimasti a metà sono sospesi e i passaggi completati vengono conservati. L'interfaccia è in otto lingue: inglese, turco, polacco, tedesco, francese, italiano, spagnolo e portoghese. Anche i modelli rispondono nella lingua che scegli. Nella versione 0.4.3 tutti i 1.161 test automatici risultano superati.</p>
 </section>
 
 <section id="olcum"><h2>Che cosa abbiamo misurato</h2>
@@ -318,6 +321,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>24 dicembre 2026</td><td>Il filtro delle informazioni riservate copre più formati di chiavi. Il tempo del passaggio di scrittura con accesso completo è salito a 30 minuti.</td></tr>
 <tr><td>25 dicembre 2026</td><td>Subentro in un lavoro a metà, annullamento di un intero lavoro, consegna trattenuta se il test fallisce, notifica di Windows, seconda revisione dopo la correzione, istruzioni a un lavoro in corso e interfaccia in otto lingue.</td></tr>
 <tr><td>27 dicembre 2026</td><td>0.4.2: modalità Discuti, Ultracode per Claude e l'uso su tutto il computer.</td></tr>
+<tr><td>27 dicembre 2026</td><td>0.4.3: le discussioni leggono prima i file, la consegna mostra separati l'esame del modello e il test locale, con la quota esaurita si dorme sempre, sostituto del responsabile e Mistral 5.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -329,7 +333,6 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Il passaggio di scrittura con accesso completo viene interrotto dopo 30 minuti, quello del piano dopo 15. In modalità Intelligente la revisione di un lavoro normale viene interrotta dopo 6 minuti, quella di un lavoro rischioso dopo 15.</li>
 <li>Una chiamata interrotta può comunque aver consumato la quota del provider.</li>
 <li>Il subentro automatico quando la quota di un modello finisce davvero non è ancora stato provato dal vivo; è stato verificato con modelli simulati.</li>
-<li>La modalità Discuti non è ancora stata provata dall'inizio alla fine con modelli reali, né Ultracode in un lavoro con Accesso completo.</li>
 </ul>
 </section>
 

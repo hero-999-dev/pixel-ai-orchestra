@@ -94,9 +94,9 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <div class="text"><h1>Yapay zekâ modellerinin birlikte çalıştığı piksel ofis</h1>
 <p>Pixel AI Orchestra, Claude, Gemini, GLM, Mistral, Grok ve ChatGPT'yi tek ekipte toplayan bir Windows uygulamasıdır. Sen işi yazarsın. Yönetici işi böler, çalışanlar yapar, başka bir model denetler, son kararı sen verirsin.</p>
 <p>Zaten ödediğin abonelikleri kullanır. Ücretli API bağlantıları kapalı gelir.</p>
-<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.2/Pixel-AI-Orchestra-Setup-0.4.2.exe">Windows için indir</a>
-<p>Sürüm 0.4.2, 115 MB. Kurulum dosyası imzasızdır; Windows uyarı gösterebilir.</p>
-<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.2">Sürüm notları (İngilizce)</a></div></div>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.3/Pixel-AI-Orchestra-Setup-0.4.3.exe">Windows için indir</a>
+<p>Sürüm 0.4.3, 115 MB. Kurulum dosyası imzasızdır; Windows uyarı gösterebilir.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.3">Sürüm notları (İngilizce)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Piksel ofis: yönetici Astra masasında, diğerleri yeşil köşede dinleniyor, bir çalışan devraldığı işle masasına yürüyor">
 </div></header>
 <div class="wrap">
@@ -147,6 +147,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <h3>Tartışma nasıl ilerler</h3>
 <ul>
 <li>İlk turda her model, ötekilerin ne dediğini görmeden görüşünü yazar.</li>
+<li>Görüşünü yazmadan önce proje dosyalarını açıp okuması istenir. Hiç dosya açmadığı kesinse yanında “Dosya açmadı” yazar. Yanıtlar isteği yazdığın dilde gelir.</li>
 <li>Sonraki turlarda ötekilerin görüşlerini adsız okur; katıldığını, kısmen katıldığını veya karşı çıktığını söyler. Toplam 2 veya 3 tur seçersin; 3 tur seçtiysen ve ikinci turda herkes itirazsız anlaşırsa üçüncü tur yapılmaz.</li>
 <li>Yönetici kararları, adımları, riskleri, süren anlaşmazlıkları ve sana kalan soruları tek planda toplar.</li>
 <li>Beğenirsen <strong>Bu planla işe başla</strong> düğmesine basarsın. Sen basmadan iş başlamaz.</li>
@@ -208,6 +209,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><strong>En dar pencere geçerlidir.</strong> Beş saatlik, haftalık ve aylık sınırlar birlikte izlenir. Ölçümler çoğunlukla ClaWus adlı tepsi uygulamasından gelir; bazıları sağlayıcının kendi aracından okunur veya elle girilir.</li>
 <li><strong>Mola kararı sende.</strong> Bir hesabın kalan kotası yüzde 5’in altına inince ofis molaya alıp almayacağını sorar. Yanıt verene kadar hesap çalışır.</li>
 <li><strong>Kota bitince çalışan uyur.</strong> Uygun biri son kaydedilen adımı ve yarım kalan dosyaların bilgisini alıp sürdürür. Biten adımlar tekrarlanmaz.</li>
+<li>Kota tamamen bittiyse önceki yanıtın ne olursa olsun hesap yenilenene kadar uyur.</li>
+<li>Yönetici uyursa koltuğuna ekibin çalışabilen en güçlü üyesi geçer. Kota yenilenince yönetici geri döner.</li>
 <li><strong>Bilinmeyen sıfır sayılmaz.</strong> Ölçüm yoksa uygulama bunu açıkça söyler.</li>
 <li><strong>Token hedefi koyabilirsin.</strong> “Hedef aşılınca dur ve sor” açıksa süren çağrı biter, iş sonraki çağrıdan önce durup sorar. Kapalı gelir.</li>
 <li><strong>Aşırı tüketen çağrı durur.</strong> Mistral Vibe üzerindeki bir adım beklenenin çok üstüne çıkarsa kesilir ve iş devredilir.</li>
@@ -289,7 +292,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Muhasebe</td><td>Her denemenin token ve tutar kaydı. İş silinse de kalır.</td></tr>
 <tr><td>Hafıza ve öğrenme</td><td>Proje notları ve son 30 günün sonuçları.</td></tr>
 </tbody></table></div>
-<p>Uygulama kapanırsa yarım kalan işler yeniden açılışta duraklatılmış gelir, biten adımlar korunur. Arayüz sekiz dildedir: İngilizce, Türkçe, Lehçe, Almanca, Fransızca, İtalyanca, İspanyolca ve Portekizce. Modeller de seçtiğin dilde yanıt verir. 0.4.2 sürümünde 1.145 otomatik testin hepsi geçiyor.</p>
+<p>Uygulama kapanırsa yarım kalan işler yeniden açılışta duraklatılmış gelir, biten adımlar korunur. Arayüz sekiz dildedir: İngilizce, Türkçe, Lehçe, Almanca, Fransızca, İtalyanca, İspanyolca ve Portekizce. Modeller de seçtiğin dilde yanıt verir. 0.4.3 sürümünde 1.161 otomatik testin hepsi geçiyor.</p>
 </section>
 
 <section id="olcum"><h2>Ne ölçtük</h2>
@@ -318,6 +321,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>24 Aralık 2026</td><td>Gizli bilgi süzgeci daha çok anahtar biçimini kapsadı. Tam erişimli yazma adımının süresi 30 dakikaya çıktı.</td></tr>
 <tr><td>25 Aralık 2026</td><td>Yarım işin devri, işin tamamını geri alma, kalan testin teslimi tutması, Windows bildirimi, düzeltmeden sonra ikinci denetim, çalışan işe talimat ve sekiz dilli arayüz.</td></tr>
 <tr><td>27 Aralık 2026</td><td>0.4.2: Tartış modu, Claude için Ultracode ve bilgisayarın tamamındaki kullanım.</td></tr>
+<tr><td>27 Aralık 2026</td><td>0.4.3: tartışmada önce dosyaları okuma, teslimde model incelemesi ile yerel testin ayrı gösterilmesi, biten kotada kesin uyku, yönetici vekili ve Mistral 5.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -329,7 +333,6 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Tam erişimli yazma adımı 30, plan adımı 15 dakikada kesilir. Akıllı modda sıradan işin denetimi 6, riskli işinki 15 dakikada kesilir.</li>
 <li>Kesilen bir çağrı yine de sağlayıcının kotasından düşmüş olabilir.</li>
 <li>Bir modelin gerçek kota bitişinde otomatik devri henüz canlı denenmedi; sahte modellerle sınandı.</li>
-<li>Tartış modu gerçek modellerle, Ultracode da tam erişimli bir işte henüz baştan sona denenmedi.</li>
 </ul>
 </section>
 

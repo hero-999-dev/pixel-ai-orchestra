@@ -94,9 +94,9 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <div class="text"><h1>Das Pixelbüro, in dem KI-Modelle zusammenarbeiten</h1>
 <p>Pixel AI Orchestra ist eine Windows-App, die Claude, Gemini, GLM, Mistral, Grok und ChatGPT in einem Team zusammenbringt. Du schreibst die Aufgabe. Der Manager teilt sie auf, die Mitarbeiter erledigen sie, ein anderes Modell prüft, und du triffst die letzte Entscheidung.</p>
 <p>Die App nutzt die Abos, für die du ohnehin zahlst. Verbindungen zu bezahlten APIs sind anfangs aus.</p>
-<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.2/Pixel-AI-Orchestra-Setup-0.4.2.exe">Für Windows herunterladen</a>
-<p>Version 0.4.2, 115 MB. Das Installationsprogramm ist nicht signiert, daher kann Windows eine Warnung anzeigen.</p>
-<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.2">Versionshinweise (auf Englisch)</a></div></div>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.3/Pixel-AI-Orchestra-Setup-0.4.3.exe">Für Windows herunterladen</a>
+<p>Version 0.4.3, 115 MB. Das Installationsprogramm ist nicht signiert, daher kann Windows eine Warnung anzeigen.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.3">Versionshinweise (auf Englisch)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Pixelbüro: Manager Astra sitzt am Arbeitsplatz, die anderen ruhen sich in der grünen Ecke aus, ein Mitarbeiter geht mit einer übernommenen Aufgabe an seinen Arbeitsplatz">
 </div></header>
 <div class="wrap">
@@ -147,6 +147,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <h3>So läuft eine Diskussion ab</h3>
 <ul>
 <li>In der ersten Runde schreibt jedes Modell seine Meinung, ohne die der anderen zu sehen.</li>
+<li>Vor seiner Meinung soll es die Projektdateien öffnen und lesen. Hat es sicher keine geöffnet, steht „Keine Dateien geöffnet“ daneben. Die Antworten kommen in der Sprache deiner Anfrage.</li>
 <li>In den weiteren Runden liest es die anderen Meinungen ohne Namen und sagt, ob es zustimmt, teilweise zustimmt oder widerspricht. Du wählst insgesamt 2 oder 3 Runden; bei 3 Runden entfällt die dritte, wenn sich in der zweiten alle ohne Einwand einig sind.</li>
 <li>Der Manager fasst Entscheidungen, Schritte, Risiken, offene Streitpunkte und Fragen an dich in einem Plan zusammen.</li>
 <li>Gefällt er dir, klickst du auf <strong>Mit diesem Plan loslegen</strong>. Vorher beginnt keine Arbeit.</li>
@@ -208,6 +209,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><strong>Das knappste Zeitfenster zählt.</strong> Fünf-Stunden-, Wochen- und Monatslimits werden zusammen beobachtet. Die Messwerte kommen meist aus der Tray-App ClaWus; einige werden aus dem Werkzeug des Anbieters gelesen oder von Hand eingetragen.</li>
 <li><strong>Über Pausen entscheidest du.</strong> Sind bei einem Konto weniger als 5 % des Kontingents übrig, fragt das Büro, ob es in die Pause soll. Bis zu deiner Antwort arbeitet das Konto weiter.</li>
 <li><strong>Ist das Kontingent aufgebraucht, schläft der Mitarbeiter.</strong> Jemand Passendes übernimmt den zuletzt gespeicherten Schritt samt Angaben zu halb fertigen Dateien und macht weiter. Abgeschlossene Schritte werden nicht wiederholt.</li>
+<li>Ist das Kontingent ganz aufgebraucht, schläft das Konto bis zur Erneuerung, egal was du vorher geantwortet hast.</li>
+<li>Schläft der Manager, übernimmt das stärkste arbeitsfähige Teammitglied den Platz. Nach der Erneuerung des Kontingents kehrt der Manager zurück.</li>
 <li><strong>Unbekannt gilt nicht als null.</strong> Fehlt ein Messwert, sagt die App das deutlich.</li>
 <li><strong>Du kannst ein Token-Ziel setzen.</strong> Ist „Bei Überschreitung des Ziels stoppen und fragen“ an, läuft der aktuelle Aufruf zu Ende, und die Aufgabe hält vor dem nächsten an und fragt. Anfangs aus.</li>
 <li><strong>Aufrufe mit extremem Verbrauch werden gestoppt.</strong> Liegt ein Schritt über Mistral Vibe weit über dem Erwarteten, wird er abgebrochen und die Aufgabe übergeben.</li>
@@ -289,7 +292,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Buchführung</td><td>Tokens und Betrag jedes Versuchs. Bleibt auch erhalten, wenn die Aufgabe gelöscht wird.</td></tr>
 <tr><td>Gedächtnis und Lernen</td><td>Projektnotizen und die Ergebnisse der letzten 30 Tage.</td></tr>
 </tbody></table></div>
-<p>Wird die App geschlossen, sind unterbrochene Aufgaben beim nächsten Start angehalten, und abgeschlossene Schritte bleiben erhalten. Die Oberfläche gibt es in acht Sprachen: Englisch, Türkisch, Polnisch, Deutsch, Französisch, Italienisch, Spanisch und Portugiesisch. Auch die Modelle antworten in der gewählten Sprache. In Version 0.4.2 laufen alle automatischen Tests erfolgreich durch (1.145).</p>
+<p>Wird die App geschlossen, sind unterbrochene Aufgaben beim nächsten Start angehalten, und abgeschlossene Schritte bleiben erhalten. Die Oberfläche gibt es in acht Sprachen: Englisch, Türkisch, Polnisch, Deutsch, Französisch, Italienisch, Spanisch und Portugiesisch. Auch die Modelle antworten in der gewählten Sprache. In Version 0.4.3 laufen alle automatischen Tests erfolgreich durch (1.161).</p>
 </section>
 
 <section id="olcum"><h2>Was wir gemessen haben</h2>
@@ -318,6 +321,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>24. Dezember 2026</td><td>Der Filter für geheime Angaben erkennt mehr Schlüsselformate. Ein Schreibschritt mit Vollzugriff darf jetzt 30 Minuten dauern.</td></tr>
 <tr><td>25. Dezember 2026</td><td>Übergabe halb fertiger Aufgaben, Zurücknehmen einer ganzen Aufgabe, nicht bestandene Tests halten die Abgabe auf, Windows-Benachrichtigungen, zweite Prüfung nach einer Korrektur, Anweisungen für laufende Aufgaben und eine Oberfläche in acht Sprachen.</td></tr>
 <tr><td>27. Dezember 2026</td><td>0.4.2: der Modus Diskutieren, Ultracode für Claude und die Nutzung auf dem ganzen Computer.</td></tr>
+<tr><td>27. Dezember 2026</td><td>0.4.3: Diskussionen lesen zuerst die Dateien, die Lieferung zeigt Modellprüfung und lokalen Test getrennt, bei aufgebrauchtem Kontingent wird immer geschlafen, stellvertretender Manager und Mistral 5.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -329,7 +333,6 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Ein Schreibschritt mit Vollzugriff wird nach 30 Minuten abgebrochen, ein Planschritt nach 15. Im Smart-Modus endet die Prüfung einer gewöhnlichen Aufgabe nach 6 Minuten, die einer riskanten nach 15.</li>
 <li>Auch ein abgebrochener Aufruf kann beim Anbieter Kontingent verbraucht haben.</li>
 <li>Die automatische Übergabe bei einem wirklich aufgebrauchten Kontingent wurde noch nicht live erprobt; getestet wurde sie mit simulierten Modellen.</li>
-<li>Der Modus Diskutieren wurde noch nicht komplett mit echten Modellen erprobt, Ultracode noch nicht bei einer Aufgabe mit Vollzugriff.</li>
 </ul>
 </section>
 

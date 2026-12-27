@@ -94,9 +94,9 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <div class="text"><h1>La oficina de píxeles donde los modelos de IA trabajan juntos</h1>
 <p>Pixel AI Orchestra es una aplicación de Windows que reúne a Claude, Gemini, GLM, Mistral, Grok y ChatGPT en un solo equipo. Tú escribes el trabajo. El líder lo divide, los trabajadores lo hacen, otro modelo lo audita y la decisión final es tuya.</p>
 <p>Usa las suscripciones que ya pagas. Las conexiones de API de pago vienen desactivadas.</p>
-<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.2/Pixel-AI-Orchestra-Setup-0.4.2.exe">Descargar para Windows</a>
-<p>Versión 0.4.2, 115 MB. El instalador no está firmado, por lo que Windows puede mostrar una advertencia.</p>
-<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.2">Notas de la versión (en inglés)</a></div></div>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.3/Pixel-AI-Orchestra-Setup-0.4.3.exe">Descargar para Windows</a>
+<p>Versión 0.4.3, 115 MB. El instalador no está firmado, por lo que Windows puede mostrar una advertencia.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.3">Notas de la versión (en inglés)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Oficina de píxeles: el líder, Astra, está en su mesa, los demás descansan en el rincón verde y un trabajador camina hacia su mesa con el trabajo del que toma el relevo">
 </div></header>
 <div class="wrap">
@@ -147,6 +147,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <h3>Cómo funciona un debate</h3>
 <ul>
 <li>En la primera ronda cada modelo escribe su opinión sin ver lo que dicen los demás.</li>
+<li>Antes de opinar se le pide que abra y lea los archivos del proyecto. Si es seguro que no abrió ninguno, al lado aparece «No abrió archivos». Las respuestas llegan en el idioma de tu petición.</li>
 <li>En las rondas siguientes lee las demás opiniones sin nombres y dice si está de acuerdo, de acuerdo en parte o en contra. Eliges 2 o 3 rondas en total; con 3 rondas, la tercera se omite si en la segunda todos coinciden sin objeciones.</li>
 <li>El líder reúne en un solo plan las decisiones, los pasos, los riesgos, los desacuerdos pendientes y las preguntas para ti.</li>
 <li>Si te convence, pulsa <strong>Empezar con este plan</strong>. El trabajo no empieza hasta que lo hagas.</li>
@@ -208,6 +209,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><strong>Cuenta la ventana más ajustada.</strong> Los límites de cinco horas, semanales y mensuales se vigilan a la vez. La mayoría de las lecturas llega de ClaWus, una aplicación de la bandeja del sistema; otras se leen con la herramienta del propio proveedor o se introducen a mano.</li>
 <li><strong>Tú decides sobre el descanso.</strong> Cuando a una cuenta le queda menos del 5 % de la cuota, la oficina pregunta si debe ponerla en descanso. La cuenta sigue trabajando hasta que respondas.</li>
 <li><strong>Cuando se agota la cuota, el trabajador duerme.</strong> Otro adecuado recibe el último paso guardado y la información de los archivos a medias, y continúa. Los pasos terminados no se repiten.</li>
+<li>Cuando la cuota se agota por completo, la cuenta duerme hasta que se renueve, sea cual sea tu respuesta anterior.</li>
+<li>Si el líder duerme, ocupa su puesto el miembro más fuerte del equipo que pueda trabajar. Cuando la cuota se renueva, el líder vuelve.</li>
 <li><strong>Lo desconocido no cuenta como cero.</strong> Si no hay lectura, la aplicación lo dice claramente.</li>
 <li><strong>Puedes fijar un objetivo de tokens.</strong> Si está activado «Parar y preguntar al superar el objetivo», la llamada en curso termina y el trabajo se para a preguntar antes de la siguiente. Viene desactivado.</li>
 <li><strong>Las llamadas con consumo excesivo se detienen.</strong> Si un paso en Mistral Vibe supera con mucho lo esperado, se corta y otro modelo toma el relevo.</li>
@@ -289,7 +292,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Contabilidad</td><td>El registro de tokens e importe de cada intento. Se conserva aunque se elimine el trabajo.</td></tr>
 <tr><td>Memoria y aprendizaje</td><td>Las notas del proyecto y los resultados de los últimos 30 días.</td></tr>
 </tbody></table></div>
-<p>Si la aplicación se cierra, los trabajos a medias aparecen en pausa al volver a abrirla y los pasos terminados se conservan. La interfaz está en ocho idiomas: inglés, turco, polaco, alemán, francés, italiano, español y portugués. Los modelos también responden en el idioma que elijas. En la versión 0.4.2 se superan todas las pruebas automáticas (1.145).</p>
+<p>Si la aplicación se cierra, los trabajos a medias aparecen en pausa al volver a abrirla y los pasos terminados se conservan. La interfaz está en ocho idiomas: inglés, turco, polaco, alemán, francés, italiano, español y portugués. Los modelos también responden en el idioma que elijas. En la versión 0.4.3 se superan todas las pruebas automáticas (1.161).</p>
 </section>
 
 <section id="olcum"><h2>Qué hemos medido</h2>
@@ -318,6 +321,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>24 de diciembre de 2026</td><td>El filtro de datos confidenciales pasó a cubrir más formatos de clave. El tiempo del paso de escritura con acceso completo subió a 30 minutos.</td></tr>
 <tr><td>25 de diciembre de 2026</td><td>Relevo en trabajos a medias, deshacer un trabajo entero, retención de la entrega si falla la prueba, notificación de Windows, segunda auditoría tras la corrección, instrucciones para un trabajo en curso e interfaz en ocho idiomas.</td></tr>
 <tr><td>27 de diciembre de 2026</td><td>0.4.2: modo Debatir, Ultracode para Claude y el uso en todo el ordenador.</td></tr>
+<tr><td>27 de diciembre de 2026</td><td>0.4.3: los debates leen primero los archivos, la entrega muestra por separado la revisión del modelo y la prueba local, con la cuota agotada siempre se duerme, líder suplente y Mistral 5.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -329,7 +333,6 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>El paso de escritura con acceso completo se corta a los 30 minutos y el de plan, a los 15. En el modo Inteligente, la auditoría de un trabajo normal se corta a los 6 minutos y la de uno arriesgado, a los 15.</li>
 <li>Aun así, una llamada cortada puede haber gastado cuota del proveedor.</li>
 <li>El relevo automático al agotarse de verdad la cuota de un modelo aún no se ha probado en real; se ha comprobado con modelos simulados.</li>
-<li>El modo Debatir aún no se ha probado de principio a fin con modelos reales, ni Ultracode en un trabajo con Acceso completo.</li>
 </ul>
 </section>
 

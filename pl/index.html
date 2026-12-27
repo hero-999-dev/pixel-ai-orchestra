@@ -94,9 +94,9 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <div class="text"><h1>Pikselowe biuro, w którym modele AI pracują razem</h1>
 <p>Pixel AI Orchestra to aplikacja dla Windows, która łączy w jednym zespole modele Claude, Gemini, GLM, Mistral, Grok i ChatGPT. Ty opisujesz zadanie. Kierownik je dzieli, pracownicy wykonują, inny model sprawdza, a ostateczna decyzja należy do Ciebie.</p>
 <p>Korzysta z subskrypcji, za które już płacisz. Połączenia z płatnym API są domyślnie wyłączone.</p>
-<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.2/Pixel-AI-Orchestra-Setup-0.4.2.exe">Pobierz na Windows</a>
-<p>Wersja 0.4.2, 115 MB. Instalator nie jest podpisany, więc Windows może pokazać ostrzeżenie.</p>
-<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.2">Informacje o wersji (po angielsku)</a></div></div>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.3/Pixel-AI-Orchestra-Setup-0.4.3.exe">Pobierz na Windows</a>
+<p>Wersja 0.4.3, 115 MB. Instalator nie jest podpisany, więc Windows może pokazać ostrzeżenie.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.3">Informacje o wersji (po angielsku)</a></div></div>
 <img src="../img/ofis.webp" width="822" height="598" alt="Pikselowe biuro: kierownik Astra siedzi przy biurku, pozostali odpoczywają w zielonym kąciku, a jeden pracownik idzie do biurka z przejętym zadaniem">
 </div></header>
 <div class="wrap">
@@ -147,6 +147,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <h3>Jak przebiega dyskusja</h3>
 <ul>
 <li>W pierwszej rundzie każdy model pisze swoją opinię, nie widząc opinii pozostałych.</li>
+<li>Zanim wyrazi opinię, ma otworzyć i przeczytać pliki projektu. Jeśli na pewno żadnego nie otworzył, widać przy nim „Nie otwarto plików”. Odpowiedzi są w języku, w którym napiszesz prośbę.</li>
 <li>W kolejnych rundach czyta pozostałe opinie bez podpisów i pisze, czy się zgadza, zgadza częściowo, czy jest przeciw. Wybierasz łącznie 2 lub 3 rundy; przy 3 rundach trzecia jest pomijana, jeśli w drugiej wszyscy zgodzą się bez zastrzeżeń.</li>
 <li>Kierownik zbiera w jednym planie decyzje, kroki, ryzyka, nierozstrzygnięte spory i pytania do Ciebie.</li>
 <li>Jeśli plan Ci odpowiada, kliknij <strong>Zacznij pracę z tym planem</strong>. Bez tego praca się nie zacznie.</li>
@@ -208,6 +209,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><strong>Liczy się najciaśniejsze okno.</strong> Limity pięciogodzinne, tygodniowe i miesięczne są śledzone razem. Odczyty pochodzą głównie z ClaWus, aplikacji w zasobniku systemowym; niektóre są pobierane z narzędzia dostawcy lub wpisywane ręcznie.</li>
 <li><strong>O przerwie decydujesz Ty.</strong> Gdy na koncie zostaje mniej niż 5 procent limitu, biuro pyta, czy wysłać je na przerwę. Do Twojej odpowiedzi konto pracuje dalej.</li>
 <li><strong>Gdy limit się kończy, pracownik śpi.</strong> Ktoś dostępny przejmuje ostatni zapisany krok oraz informacje o niedokończonych plikach i pracuje dalej. Ukończone kroki nie są powtarzane.</li>
+<li>Gdy limit wyczerpie się całkowicie, konto śpi do jego odnowienia, niezależnie od wcześniejszej odpowiedzi.</li>
+<li>Gdy kierownik śpi, jego miejsce zajmuje najsilniejszy członek zespołu, który może pracować. Po odnowieniu limitu kierownik wraca.</li>
 <li><strong>Brak danych to nie zero.</strong> Jeśli nie ma odczytu, aplikacja mówi o tym wprost.</li>
 <li><strong>Możesz ustawić cel tokenów.</strong> Gdy opcja „Po przekroczeniu celu zatrzymaj i zapytaj” jest włączona, trwające wywołanie dobiega końca, a przed następnym zadanie zatrzymuje się i pyta. Domyślnie jest wyłączona.</li>
 <li><strong>Wywołanie o nadmiernym zużyciu jest zatrzymywane.</strong> Jeśli krok w Mistral Vibe znacznie przekroczy oczekiwane zużycie, jest przerywany, a praca trafia do innego modelu.</li>
@@ -289,7 +292,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Rozliczenia</td><td>Zapis tokenów i kwoty każdej próby. Zostaje nawet po usunięciu zadania.</td></tr>
 <tr><td>Pamięć i uczenie</td><td>Notatki projektu i wyniki z ostatnich 30 dni.</td></tr>
 </tbody></table></div>
-<p>Jeśli aplikacja zostanie zamknięta, po ponownym otwarciu niedokończone zadania są wstrzymane, a ukończone kroki zachowane. Interfejs jest dostępny w ośmiu językach: angielskim, tureckim, polskim, niemieckim, francuskim, włoskim, hiszpańskim i portugalskim. Modele też odpowiadają w wybranym języku. W wersji 0.4.2 zaliczone są wszystkie testy automatyczne (1 145).</p>
+<p>Jeśli aplikacja zostanie zamknięta, po ponownym otwarciu niedokończone zadania są wstrzymane, a ukończone kroki zachowane. Interfejs jest dostępny w ośmiu językach: angielskim, tureckim, polskim, niemieckim, francuskim, włoskim, hiszpańskim i portugalskim. Modele też odpowiadają w wybranym języku. W wersji 0.4.3 zaliczone są wszystkie testy automatyczne (1 161).</p>
 </section>
 
 <section id="olcum"><h2>Co zmierzyliśmy</h2>
@@ -318,6 +321,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>24 grudnia 2026</td><td>Filtr poufnych danych objął więcej formatów kluczy. Czas kroku zapisu z pełnym dostępem wydłużono do 30 minut.</td></tr>
 <tr><td>25 grudnia 2026</td><td>Przekazywanie niedokończonej pracy, cofanie całego zadania, wstrzymanie rezultatu po niezaliczonym teście, powiadomienia Windows, drugi audyt po poprawce, instrukcje dla trwającego zadania i interfejs w ośmiu językach.</td></tr>
 <tr><td>27 grudnia 2026</td><td>0.4.2: tryb „Dyskusja”, Ultracode dla Claude i użycie na całym komputerze.</td></tr>
+<tr><td>27 grudnia 2026</td><td>0.4.3: w dyskusji najpierw czytane są pliki, przy wyniku osobno widać ocenę modelu i test lokalny, wyczerpany limit zawsze oznacza sen, zastępca kierownika i Mistral 5.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -329,7 +333,6 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>Krok zapisu z pełnym dostępem jest przerywany po 30 minutach, a krok planu po 15. W trybie „Inteligentny” audyt zwykłego zadania jest przerywany po 6 minutach, a ryzykownego po 15.</li>
 <li>Przerwane wywołanie mogło mimo to obciążyć limit u dostawcy.</li>
 <li>Automatycznego przekazania przy prawdziwym wyczerpaniu limitu modelu nie sprawdzono jeszcze na żywo; przetestowano je na modelach zastępczych.</li>
-<li>Trybu „Dyskusja” nie sprawdzono jeszcze od początku do końca na prawdziwych modelach, a Ultracode – w zadaniu z Pełnym dostępem.</li>
 </ul>
 </section>
 
