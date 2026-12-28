@@ -395,7 +395,7 @@ export function ForecastResult({ plan }) {
   )
 }
 import { DecisionSummary } from './smart.jsx'
-export function Forecast({ close, photos = 0, code = false, scope, request = '', sources = 0, follows = false, blank = true }) {
+export function Forecast({ close, photos = 0, code = false, scope, request = '', sources = 0, follows = false, blank = true, secondCheck = false }) {
   const { s, p, api, safe, open } = useOffice()
   const [plan, show] = useState(null),
     [error, fail] = useState(false)
@@ -404,7 +404,7 @@ export function Forecast({ close, photos = 0, code = false, scope, request = '',
     reviewAll = changes.reviewAll ?? !!p.rules.reviewAll
   const changed = strict !== p.rules.strict || reviewAll !== !!p.rules.reviewAll
   const calculate = useEffectEvent(() =>
-    safe(() => api('forecast', { photos, strict, reviewAll, code, scope, request, sources, follows })),
+    safe(() => api('forecast', { photos, strict, reviewAll, code, scope, request, sources, follows, secondCheck })),
   )
   const apply = () =>
     safe(async () => {
@@ -432,6 +432,7 @@ export function Forecast({ close, photos = 0, code = false, scope, request = '',
     request,
     sources,
     follows,
+    secondCheck,
     s.general.ui,
   ])
   useEffect(() => {

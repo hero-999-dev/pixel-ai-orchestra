@@ -24,7 +24,7 @@ export default {
     "Gardez la main sur la répartition et les décisions.",
     [
       "Modèle unique",
-      "Pour une réponse directe, choisissez un seul modèle. Si le relais automatique est activé, un autre membre peut répondre en cas de problème de connexion. Pour ne parler qu’au modèle choisi, désactivez le relais automatique."
+      "Pour une réponse directe, choisissez un seul modèle. Si le relais automatique est activé, un autre membre peut répondre en cas de problème de connexion. Pour ne parler qu’au modèle choisi, désactivez le relais automatique. Avant d’envoyer un message important, vous pouvez activer « Faire vérifier par un second modèle » au-dessus de la zone de message. Ce message utilise deux appels et le résultat attend votre approbation. Le message suivant repart vers un seul modèle."
     ],
     [
       "Produire + auditer",

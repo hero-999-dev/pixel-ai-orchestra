@@ -24,7 +24,7 @@ export default {
     "Controlla la suddivisione del lavoro e le decisioni.",
     [
       "Modello singolo",
-      "Per una risposta diretta scegli un solo modello. Se il subentro automatico è attivo, in caso di problemi di connessione può rispondere un altro membro. Per parlare solo con il modello scelto, disattiva il subentro automatico."
+      "Per una risposta diretta scegli un solo modello. Se il subentro automatico è attivo, in caso di problemi di connessione può rispondere un altro membro. Per parlare solo con il modello scelto, disattiva il subentro automatico. Prima di inviare un messaggio importante puoi attivare «Fai controllare a un secondo modello» sopra la casella del messaggio. Quel messaggio usa due chiamate e il risultato attende la tua approvazione. Il messaggio successivo torna a un solo modello."
     ],
     [
       "Crea + controlla",

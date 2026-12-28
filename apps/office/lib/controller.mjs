@@ -111,6 +111,12 @@ const newProject = (name, dir) => ({
 // The open job is checked against the disk; its list row says the same.
 const sameHeld = (row, job) => (job && row.id === job.id ? { ...row, held: testHeld(job) || undefined } : row)
 const projectLabel = (p) => (p.kind === 'chat' ? tx('Projesiz sohbet') : p.generated ? tx('Çalışma masası') : p.name)
+// docs/karar-PAO-74A.md: one message of a single-model project, written by the chosen model
+// and checked by a different one. The saved project never changes.
+const secondCheck = (p, asked) =>
+  asked === true && p.direct && p.mode === 'live'
+    ? { ...p, direct: false, smart: false, rules: { ...p.rules, discuss: false, pair: true } }
+    : p
 const controls = ['paused', 'limit', 'waiting', 'blocked', 'planReview']
 const sealed = ['review', 'done', 'cancelled']
 const writeIssue = () => tx('Kayıt sırasında işlem kesildi. Disk alanını denetle.')
@@ -1071,7 +1077,8 @@ export class OfficeController {
     if (prior.discuss) fail(tx('Tartışma için bu işlem yok. Yeni bir mesajla sürdür.'))
     if (!['review', 'done'].includes(prior.status) || prior.direct || !prior.final || this.tests.has(o.id))
       fail(tx('İncelemeye hazır bir ekip teslimi seç.'))
-    if (p.mode !== prior.mode || p.direct)
+    // PAO-74A: a single-model project has no team of its own, so a correction names its two models.
+    if (p.mode !== prior.mode || (p.direct && !o.pair))
       fail(tx('Düzeltme için teslimle aynı çalışma modunu ve ekip çalışmasını seç.'))
     const ids = o.ids || [],
       names = o.names || []
@@ -1211,7 +1218,9 @@ export class OfficeController {
               smart: plan.mode === 'smart',
               rules: { ...home.rules, discuss: false, pair: plan.mode === 'pair' },
             }
-          : home
+          : origin || revision
+            ? home
+            : secondCheck(home, o.secondCheck)
     if (this.queue.length > 60) fail(tx('Çok sayıda bekleyen görev var.'))
     if (!Array.isArray(o.photos || []) || (o.photos?.length || 0) > caps.photos)
       fail(tx('En fazla dört görsel seçebilirsin.'))
@@ -2387,15 +2396,21 @@ export class OfficeController {
         return this.retryWrites()
       case 'forecast':
         // PAO-49A rule 10: the draft is read here, on this computer, for one yes or no.
-        return forecast(this.project(), this.roster(this.project()), this.context(this.current), o, undefined, () =>
-          smallRequest(
-            {
-              request: redact(String(o.request || '').trim()),
-              sources: Number(o.sources) || 0,
-              follows: o.follows === true,
-            },
-            this.project().dir,
-          ),
+        return forecast(
+          secondCheck(this.project(), o.secondCheck),
+          this.roster(this.project()),
+          this.context(this.current),
+          o,
+          undefined,
+          () =>
+            smallRequest(
+              {
+                request: redact(String(o.request || '').trim()),
+                sources: Number(o.sources) || 0,
+                follows: o.follows === true,
+              },
+              this.project().dir,
+            ),
         )
       case 'modelList':
         return this.readModels(o.pool, o.refresh === true)

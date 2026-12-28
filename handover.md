@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.4
+# Pixel AI Orchestra 0.4.5
 
 [Fable ve Opus için Türkçe görev devri · 21 Aralık 2026](HANDOVER-FABLE-OPUS.md) · [Teslim kaydı ve ilk kararlar](docs/devir-PAO-21A.md)
 
@@ -74,6 +74,10 @@ ClaWus 2.1.4 uses the Cursor CLI account first and a separate editor fallback wh
 The quality panel keeps earlier reviews, including the version numbers used by each reviewer. Compare those with the applied or most recent complete proposal for each file. A new successful project test is separate evidence. It cannot change a prior verdict. During review, the optional local note is tied to the exact review, selection, and test. The controller checks that the note and its target are still current. Do not copy the note into CLI requests, job events, usage exports, or delivery reports.
 
 The chat window classifies the draft locally. The allocation preview receives sanitized scope flags, fixed reason codes and a photo count, never draft contents. It uses a private book and returns selection reasons. Expand a subscription for recent use on the same host, model and reasoning setting. The measured-only rule requires all applicable reported windows to be current. Right after a service reset, Office can wait for the next measurement for about ten minutes. Manual readings need an explicit update. Earlier valid measurements may release a blocked route ahead of its next check.
+
+### One checked message in a single-model project
+
+The rules and known limits are in [PAO-74A](docs/karar-PAO-74A.md). The composer button sends `secondCheck: true` with one `run`. `secondCheck()` in `lib/controller.mjs` then overlays the pair settings on a copy of the project, for that job and for the allocation preview; nothing is saved to the project. Demo runs, other modes, console calls, corrections, plan starts and inbox jobs ignore the flag, and the inbox rejects it as an unknown field. The flag lives in the chat draft next to `answerOnly`. A checked job is an ordinary pair job: it ends in `review`. Its correction dialog works in a single-model project only with two named models.
 
 ### Stopped chats, provider limits and the quota question
 

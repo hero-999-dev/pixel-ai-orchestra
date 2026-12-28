@@ -38,7 +38,7 @@ export const copy = {
       'İş bölümünü ve kararları denetle.',
       [
         'Tek model',
-        'Doğrudan yanıt için tek model seç. Otomatik devir açıksa bağlantı sorunu olduğunda başka bir üye yanıtlayabilir. Yalnızca seçtiğin modelle görüşmek için otomatik devri kapat.',
+        'Doğrudan yanıt için tek model seç. Otomatik devir açıksa bağlantı sorunu olduğunda başka bir üye yanıtlayabilir. Yalnızca seçtiğin modelle görüşmek için otomatik devri kapat. Önemli bir mesajı göndermeden önce mesaj kutusunun üstündeki “İkinci model denetlesin” düğmesini açabilirsin. O mesaj iki çağrı kullanır ve sonuç onayını bekler. Sonraki mesaj yine tek modelle gider.',
       ],
       [
         'Üret + denetle',
@@ -385,7 +385,7 @@ export const copy = {
       'Supervise planning and decisions.',
       [
         'Single model',
-        'Pick one model for a direct answer. With automatic handoff enabled, another member can answer if the connection fails. Turn it off to speak only to your chosen model.',
+        'Pick one model for a direct answer. With automatic handoff enabled, another member can answer if the connection fails. Turn it off to speak only to your chosen model. Before sending an important message, you can turn on “Have a second model check it” above the message box. That message uses two calls and its result waits for your approval. The next message goes to one model again.',
       ],
       [
         'Create + check',

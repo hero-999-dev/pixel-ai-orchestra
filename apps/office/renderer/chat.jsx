@@ -715,6 +715,7 @@ export function Chat() {
     [skipNotes, skip] = useState(!!initial.skipNotes)
   // Part of the draft: it must never switch itself off under unsent text.
   const [only, setOnly] = useState(!!initial.answerOnly)
+  const [check, setCheck] = useState(!!initial.secondCheck)
   const [linked, link] = useState(initial.linked !== false),
     [loading, load] = useState(false)
   const sending = useRef(false),
@@ -730,7 +731,7 @@ export function Chat() {
     setOlder({ rows: [], more: s.moreHistory })
     setLoadingPast(false)
     anchor.current = null
-    const next = transitionChatDraft(drafts, prev, key, { text, photos, names, linked, skipNotes, answerOnly: only }, j)
+    const next = transitionChatDraft(drafts, prev, key, { text, photos, names, linked, skipNotes, answerOnly: only, secondCheck: check }, j)
     if (next) {
       write(next.text)
       setPhoto(next.photos)
@@ -738,6 +739,7 @@ export function Chat() {
       link(next.linked)
       skip(next.skipNotes)
       setOnly(!!next.answerOnly)
+      setCheck(!!next.secondCheck)
     }
   }, [key])
   useEffect(() => {
@@ -745,8 +747,8 @@ export function Chat() {
       synced.current = true
       return
     }
-    keepDraft(drafts, key, { text, photos, names, linked, skipNotes, answerOnly: only })
-  }, [drafts, key, text, photos, names, linked, skipNotes, only])
+    keepDraft(drafts, key, { text, photos, names, linked, skipNotes, answerOnly: only, secondCheck: check })
+  }, [drafts, key, text, photos, names, linked, skipNotes, only, check])
   const [bottom, showBottom] = useState(false),
     [drop, drag] = useState(false)
   const demo = p.mode === 'demo'
@@ -802,6 +804,14 @@ export function Chat() {
   // PAO-69A: a discussion only reads, so the write switch has no meaning there.
   const talk = discussing(p) ? discussionPlan(p, members) : null
   const answerOnly = !demo && !!p.dir && only && !talk
+  // PAO-74A: this one message as a pair, 2 calls. Left on with too few models it stays on
+  // and the office refuses: a message meant to be checked is never sent unchecked.
+  // A CLI conversation has no button of its own, but an inbox job can open one under a draft
+  // that already carries the choice; that choice stays visible and stays in force.
+  const canCheck = p.direct && !demo && (!j?.consoleSeat || check)
+  const second = canCheck && check
+  const twoModels = distinctModels(members) > 1
+  const checkLabel = tx('İkinci model denetlesin') + (second ? ' · ' + countLabel(2, 'çağrı', 'call') : '')
   const tooFew = !!talk && talk.voices < 2
   const consent = useRef(null)
   async function send(txt, example = false) {
@@ -824,6 +834,7 @@ export function Chat() {
         memoryVersion: s.memory?.version,
         rehearseLimit: demo,
         answerOnly: !example && answerOnly,
+        secondCheck: !example && second,
         // The number is on the button; the office refuses any other one.
         ...(talk?.consent ? { callsOK: talk.calls } : {}),
       })
@@ -833,6 +844,7 @@ export function Chat() {
         setPhoto([])
         setNames([])
         setOnly(false)
+        setCheck(false)
         skip(false)
       }
       stick.current = true
@@ -862,6 +874,7 @@ export function Chat() {
       request: query,
       sources: names.length,
       follows: !!(linked && parent),
+      secondCheck: second,
       blank: !query,
       code: taskDomain({ request: query }, { stage: 'branch' }) === 'code',
     })
@@ -979,6 +992,10 @@ export function Chat() {
                 : ''}{' '}
               · {countLabel(selection.expected, 'çağrı', 'call')} · {tx('Dağılımı gör')}
             </span>
+          ) : second ? (
+            <span className="routehint">
+              {tx('Üret ve denetle · 2 çağrı')} · {tx('Dağılımı gör')}
+            </span>
           ) : (
             <>
               {tx('Canlı')} · {available}/{p.members.length} {tx('uygun')} · {tx('Dağılımı gör')}
@@ -1079,34 +1096,56 @@ export function Chat() {
       <RunActions />
       <div className="compose">
         <NoteHint matches={matches} skipNotes={skipNotes} skip={skip} />
-        {parent && (
-          <button
-            className="parent"
-            aria-pressed={linked}
-            onClick={() => link(!linked)}
-            title={linked ? tx('Önceki konuşmayı bu mesaja ekleme') : tx('Önceki konuşmayı ekle')}
-          >
-            <CornerDownLeft size={12} />
-            {linked
-              ? j.direct
-                ? tx('Sohbeti sürdür')
-                : tx('Önceki teslimle devam et')
-              : tx('Bağımsız mesaj · Önceki konuşmayı ekle')}
-            {linked && <X size={12} />}
-          </button>
-        )}
-        {!demo && !!p.dir && !talk && (
-          <button
-            className="parent"
-            aria-pressed={answerOnly}
-            onClick={() => setOnly(!only)}
-            title={tx('Açıkken bu görevde kimse projeye yazmaz. Dosyalar yanıtta öneri olarak gelir. Var olan bir dosya değişecekse onu kaynak olarak ekle.')}
-          >
-            <FileCheck2 size={12} />
-            {answerOnly ? tx('Projeye yazma, yanıtta ver') : tx('Çalışanların erişim ayarı geçerli')}
-            {answerOnly && <X size={12} />}
-          </button>
-        )}
+        <div className="choices">
+          {parent && (
+            <button
+              className="parent"
+              aria-pressed={linked}
+              onClick={() => link(!linked)}
+              title={linked ? tx('Önceki konuşmayı bu mesaja ekleme') : tx('Önceki konuşmayı ekle')}
+            >
+              <CornerDownLeft size={12} />
+              {linked
+                ? j.direct
+                  ? tx('Sohbeti sürdür')
+                  : tx('Önceki teslimle devam et')
+                : tx('Bağımsız mesaj · Önceki konuşmayı ekle')}
+              {linked && <X size={12} />}
+            </button>
+          )}
+          {canCheck && (
+            <button
+              className="parent check"
+              aria-pressed={second}
+              disabled={!twoModels && !second}
+              onClick={() => setCheck(!check)}
+              aria-label={checkLabel}
+              title={
+                twoModels
+                  ? tx('Açıkken seçtiğin model yanıtlar, farklı bir model denetler. İki çağrı yapar ve sonuç onayını bekler. Yalnız bu mesaj için geçerlidir.')
+                  : tx('İkinci denetim için ekibe farklı bir model ekle.')
+              }
+            >
+              <ListChecks size={12} />
+              <span className="checkname">{tx('İkinci model denetlesin')}</span>
+              {second && <span className="checkprice">{countLabel(2, 'çağrı', 'call')}</span>}
+              {second && <span className="checkshort">2</span>}
+              {second && <X size={12} />}
+            </button>
+          )}
+          {!demo && !!p.dir && !talk && (
+            <button
+              className="parent"
+              aria-pressed={answerOnly}
+              onClick={() => setOnly(!only)}
+              title={tx('Açıkken bu görevde kimse projeye yazmaz. Dosyalar yanıtta öneri olarak gelir. Var olan bir dosya değişecekse onu kaynak olarak ekle.')}
+            >
+              <FileCheck2 size={12} />
+              {answerOnly ? tx('Projeye yazma, yanıtta ver') : tx('Çalışanların erişim ayarı geçerli')}
+              {answerOnly && <X size={12} />}
+            </button>
+          )}
+        </div>
         <div className="box">
           {(photos.length > 0 || names.length > 0) && (
             <div className="attachlist">
@@ -1215,7 +1254,7 @@ export function Chat() {
               // The Enter that led here must be released first; holding it is not a yes.
               onKeyDown={(e) => e.repeat && e.preventDefault()}
               disabled={tooFew || working || loading || !!voice.rec || (!text.trim() && !photos.length)}
-              title={tooFew ? tx('Tartışma için en az iki farklı model seç.') : talk?.consent ? say('{n} çağrıyla başlat', { n: talk.calls }) : p.direct ? tx('Mesajı gönder') : demo ? tx('Provayı gönder') : tx('Canlı görevi gönder')}
+              title={tooFew ? tx('Tartışma için en az iki farklı model seç.') : talk?.consent ? say('{n} çağrıyla başlat', { n: talk.calls }) : p.direct ? tx('Mesajı gönder') + (second ? ' · ' + tx('Üret ve denetle · 2 çağrı') : '') : demo ? tx('Provayı gönder') : tx('Canlı görevi gönder')}
               onClick={() => send(text)}
             >
               {working ? <Spinner /> : <ArrowUp size={19} strokeWidth={2.5} />}
@@ -1230,9 +1269,9 @@ export function Chat() {
               ? query
                 ? tx('Tavan') + ' · ' + countLabel(selection.ceiling, 'çağrı', 'call')
                 : tx('Akıllı dağılım')
-              : p.direct
+              : p.direct && !second
                 ? tx('Sohbet')
-                : p.rules.pair
+                : second || p.rules.pair
                   ? tx('Üret ve denetle · 2 çağrı')
                   : talk
                     ? tx('Tartışma')

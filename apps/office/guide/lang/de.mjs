@@ -24,7 +24,7 @@ export default {
     "Behalte Aufteilung und Entscheidungen im Blick.",
     [
       "Ein Modell",
-      "Für eine direkte Antwort wählst du ein Modell. Ist die automatische Übergabe an, kann bei einem Verbindungsproblem ein anderes Teammitglied antworten. Schalte sie aus, wenn du nur mit dem gewählten Modell sprechen willst."
+      "Für eine direkte Antwort wählst du ein Modell. Ist die automatische Übergabe an, kann bei einem Verbindungsproblem ein anderes Teammitglied antworten. Schalte sie aus, wenn du nur mit dem gewählten Modell sprechen willst. Vor einer wichtigen Nachricht kannst du über dem Nachrichtenfeld „Zweites Modell prüfen lassen“ einschalten. Diese Nachricht braucht zwei Aufrufe, und das Ergebnis wartet auf deine Freigabe. Die nächste Nachricht geht wieder an ein Modell."
     ],
     [
       "Erstellen + prüfen",

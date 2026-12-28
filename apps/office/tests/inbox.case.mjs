@@ -401,6 +401,7 @@ test('rule 9: broken JSON, missing fields, unknown project or worker give a clea
     JSON.stringify({ request: 'x' }),
     JSON.stringify({ project: 'p' }),
     JSON.stringify({ project: 'p', request: 'x', extra: 1 }),
+    JSON.stringify({ project: 'p', request: 'x', secondCheck: true }),
     JSON.stringify({ project: 'p', request: 'x', from: 'y'.repeat(41) }),
     JSON.stringify({ project: 'p', request: 'x', seat: 3 }),
   ]

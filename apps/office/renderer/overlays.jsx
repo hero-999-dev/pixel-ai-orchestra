@@ -828,7 +828,7 @@ function Revision({ close }) {
     [names, include] = useState([]),
     [skipNotes, skip] = useState(true),
     [pair, setPair] = useState(
-      !!p.rules.pair || (!!p.smart && openFindings(j) && !p.rules.reviewPlan),
+      !!p.rules.pair || !!p.direct || (!!p.smart && openFindings(j) && !p.rules.reviewPlan),
     ),
     [writer, setWriter] = useState(''),
     [reviewer, setReviewer] = useState(''),
@@ -900,7 +900,8 @@ function Revision({ close }) {
       go('office')
     }).finally(() => wait(false))
   }
-  const wrong = p.mode !== j.mode || p.direct
+  // PAO-74A: a single-model project corrects a checked message with two models, or not at all.
+  const wrong = p.mode !== j.mode || (p.direct && !pair)
   return (
     <Modal
       title={tx('Düzeltme iste')}
@@ -961,7 +962,7 @@ function Revision({ close }) {
           {tx('Düzeltme için teslimle aynı çalışma modunu ve ekip çalışmasını seç.')}
         </div>
       )}
-      {!wrong && (
+      {p.mode === j.mode && (
         <>
           <Toggle
             label={tx('İki modelle düzelt · 2 çağrı')}
@@ -976,7 +977,7 @@ function Revision({ close }) {
                   ? tx('Akıllı dağılım')
                   : p.rules.pair
                     ? tx('Projenin otomatik üretim ve denetim ayarları kullanılır.')
-                    : tx('Projenin ekip ayarları kullanılır.')
+                    : !p.direct && tx('Projenin ekip ayarları kullanılır.')
             }
           />
           {pair && (

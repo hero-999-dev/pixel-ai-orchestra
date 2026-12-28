@@ -43,10 +43,11 @@ export function draw(which, s, args = {}) {
     rail: true,
     safe: noop,
     analysisMemory: { current: {} },
-    drafts: new Map(),
+    drafts: args.drafts || new Map(),
     analyze: noop,
     skipDecision: args.skipDecision || {},
     setSkipDecision: noop,
+    ...args.context,
   }
   const data = args.data,
     colors = new Map()
@@ -80,6 +81,7 @@ export function draw(which, s, args = {}) {
     rules: () => <Rules close={noop} />,
     delivery: () => <Overlays name="delivery" close={noop} />,
     details: () => <Overlays name="details" close={noop} />,
+    revision: () => <Overlays name="revision" close={noop} />,
     opinion: () => <Opinion m={args.m} />,
     settings: () => <SettingsView close={noop} />,
     quotas: () => <QuotaRows q={args.q} />,

@@ -24,7 +24,7 @@ export default {
     "Supervisione a divisão do trabalho e as decisões.",
     [
       "Um só modelo",
-      "Para uma resposta direta, escolha Um só modelo. Se o repasse automático estiver ativado, outro integrante pode responder quando houver um problema de conexão. Para falar apenas com o modelo escolhido, desative o repasse automático."
+      "Para uma resposta direta, escolha Um só modelo. Se o repasse automático estiver ativado, outro integrante pode responder quando houver um problema de conexão. Para falar apenas com o modelo escolhido, desative o repasse automático. Antes de enviar uma mensagem importante, você pode ativar “Pedir a revisão de um segundo modelo” acima da caixa de mensagem. Essa mensagem usa duas chamadas e o resultado aguarda sua aprovação. A próxima volta a ir para um só modelo."
     ],
     [
       "Produzir + auditar",

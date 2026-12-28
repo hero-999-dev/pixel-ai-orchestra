@@ -24,7 +24,7 @@ export default {
     "Nadzoruj podział pracy i decyzje.",
     [
       "Jeden model",
-      "Jeśli chcesz dostać bezpośrednią odpowiedź, wybierz jeden model. Gdy automatyczne przekazywanie jest włączone, przy problemie z połączeniem może odpowiedzieć inny członek zespołu. Aby rozmawiać tylko z wybranym modelem, wyłącz automatyczne przekazywanie."
+      "Jeśli chcesz dostać bezpośrednią odpowiedź, wybierz jeden model. Gdy automatyczne przekazywanie jest włączone, przy problemie z połączeniem może odpowiedzieć inny członek zespołu. Aby rozmawiać tylko z wybranym modelem, wyłącz automatyczne przekazywanie. Przed wysłaniem ważnej wiadomości możesz włączyć „Niech sprawdzi drugi model” nad polem wiadomości. Ta wiadomość zużywa dwa wywołania, a wynik czeka na Twoje zatwierdzenie. Następna znów trafia do jednego modelu."
     ],
     [
       "Utwórz + sprawdź",

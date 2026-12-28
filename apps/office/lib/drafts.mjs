@@ -50,8 +50,8 @@ export function retryOrigin(drafts, key, composeFor, selected, previous) {
     ? composeFor
     : undefined
 }
-export function keepDraft(drafts, key, { text, photos, names, linked, skipNotes, answerOnly }) {
-  if (text || photos.length || names.length || skipNotes || answerOnly)
+export function keepDraft(drafts, key, { text, photos, names, linked, skipNotes, answerOnly, secondCheck }) {
+  if (text || photos.length || names.length || skipNotes || answerOnly || secondCheck)
     drafts.set(key, {
       text,
       photos,
@@ -59,6 +59,7 @@ export function keepDraft(drafts, key, { text, photos, names, linked, skipNotes,
       linked,
       ...(skipNotes ? { skipNotes: true } : {}),
       ...(answerOnly ? { answerOnly: true } : {}),
+      ...(secondCheck ? { secondCheck: true } : {}),
     })
   else drafts.delete(key)
 }
@@ -71,7 +72,8 @@ export function transitionChatDraft(drafts, prevKey, nextKey, current, nextJob) 
     current.photos?.length ||
     current.names?.length ||
     current.skipNotes ||
-    current.answerOnly
+    current.answerOnly ||
+    current.secondCheck
   )
   if (nextJob?.via === 'inbox' && hasDraft && !drafts.has(nextKey)) {
     const carried = { ...current, linked: false }
@@ -88,6 +90,7 @@ export function transitionChatDraft(drafts, prevKey, nextKey, current, nextJob) 
     linked: saved.linked !== false,
     skipNotes: !!saved.skipNotes,
     ...(saved.answerOnly ? { answerOnly: true } : {}),
+    ...(saved.secondCheck ? { secondCheck: true } : {}),
   }
 }
 export function photoRoom(drafts, key, photos, files) {

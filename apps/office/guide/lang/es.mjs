@@ -24,7 +24,7 @@ export default {
     "Supervisa el reparto y las decisiones.",
     [
       "Un solo modelo",
-      "Elige un solo modelo para obtener una respuesta directa. Con el relevo automático activado, otro miembro puede responder si falla la conexión. Para hablar únicamente con el modelo elegido, desactiva el relevo automático."
+      "Elige un solo modelo para obtener una respuesta directa. Con el relevo automático activado, otro miembro puede responder si falla la conexión. Para hablar únicamente con el modelo elegido, desactiva el relevo automático. Antes de enviar un mensaje importante, puedes activar «Que lo revise un segundo modelo» encima del cuadro de mensaje. Ese mensaje usa dos llamadas y el resultado espera tu aprobación. El siguiente vuelve a ir a un solo modelo."
     ],
     [
       "Crear + auditar",

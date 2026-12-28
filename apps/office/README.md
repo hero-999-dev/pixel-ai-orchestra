@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.4
+# Pixel AI Orchestra 0.4.5
 
 Kılavuz: [English](../../docs/office/guide/en.html) · [Türkçe](../../docs/office/guide/tr.html) · [Polski](../../docs/office/guide/pl.html) · [Deutsch](../../docs/office/guide/de.html) · [Français](../../docs/office/guide/fr.html) · [Italiano](../../docs/office/guide/it.html) · [Español](../../docs/office/guide/es.html) · [Português](../../docs/office/guide/pt.html) · [Teknik kaynaklar](../../docs/office/sources.md)
 
@@ -25,7 +25,7 @@ Bir çalışana tıkla. Solda ayarlar, sağda o çalışanın istekleri, görevl
 1. **Projesiz sohbet** ile doğrudan bir modele yaz veya sol paneldeki + ile bir proje ekle. Klasörsüz projelerin de kendine ait geçmişi vardır.
 2. **Prova** ile bir akış dene. Ekrandaki durumlar örnek yanıtlarla değişir. Model çağrısı, ücret ve proje yazımı yoktur.
 3. **Limit ve bağlantılar** bölümünde abonelikleri kontrol et. Kurulu komut satırı aracı, açık oturum, model erişimi ve kota ölçümü ayrı bilgilerdir.
-4. Sağ panelde yöneticiyi seç. Akıllı kararı kullanabilir veya elle seçim yapabilirsin. **Tek model** doğrudan yanıt verir. **Üret + denetle** için bir model teslimi üretir, ikincisi bağımsız kontrol yapar. **Ekip** seçeneğinde önce plan, paralel iş kolları, eleştiri, yanıt ve oylama gelir.
+4. Sağ panelde yöneticiyi seç. Akıllı kararı kullanabilir veya elle seçim yapabilirsin. **Tek model** doğrudan yanıt verir; önemli bir mesajda **İkinci model denetlesin** düğmesi yalnızca o mesajı iki çağrıyla denetletir. **Üret + denetle** için bir model teslimi üretir, ikincisi bağımsız kontrol yapar. **Ekip** seçeneğinde önce plan, paralel iş kolları, eleştiri, yanıt ve oylama gelir.
 5. Mesaj kutusundaki rota simgesiyle **Canlı dağılım tahmini** ekranını aç. Tahmin, mevcut hesapları, kotaları, görsel sayısını ve taslaktan yerel olarak belirlenen görev türünü kullanır. Model çağrısı yapılmaz. Bir aboneliği açıp son kullanımı incele. **Adımları göster** ile model, sürüm, düşünme düzeyi, hesap ve seçim gerekçesini gör. Yönetici planı ve yeni ölçümler atamaları değiştirebilir.
 6. **Canlı** modunda gönderdiğin içerik seçilebilir sağlayıcılara gider. Yalnızca istediğin hesapları ekibe dahil et. Tek bir modelde kalmak için otomatik devri kapat.
 

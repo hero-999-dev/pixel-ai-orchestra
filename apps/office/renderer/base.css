@@ -1606,6 +1606,20 @@ button.btn,
   color: var(--dim);
   max-width: 100%;
 }
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+.checkprice {
+  white-space: nowrap;
+}
+.checkprice::before {
+  content: '· ';
+}
+.checkshort {
+  display: none;
+}
 .parent:hover {
   color: var(--warning);
 }
@@ -1955,6 +1969,20 @@ button.btn,
   }
 }
 @media (max-height: 720px) {
+  /* Beside another choice a short window shows only the icon, and the number of calls while
+     it is on, so the answer above keeps its lines. The tooltip explains it, the line at the
+     top says the full price and screen readers get the full name. */
+  .parent + .check {
+    min-width: 24px;
+    justify-content: center;
+  }
+  .parent + .check .checkname,
+  .parent + .check .checkprice {
+    display: none;
+  }
+  .parent + .check .checkshort {
+    display: inline;
+  }
   .under {
     flex-basis: 89px;
     padding: 8px 11px;
