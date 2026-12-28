@@ -57,7 +57,7 @@ export function reachLevel(pool, requested, { root, demo = false, stage, fits, d
   cap(reachSupport[pool] || 'answer', reachSupport[pool] ? 'cli' : 'api')
   // An auditor inspects the delivery. It must not change what it audits.
   if (stage === 'quality') cap('read', 'quality')
-  if (stage === 'opinion' || stage === 'joint') cap('read', 'discuss')
+  if (DISCUSSING.includes(stage)) cap('read', 'discuss')
   if (delivery === true) cap(pool === 'mistral' ? 'answer' : 'read', 'delivery')
   return { requested: want, used, why: reason }
 }
@@ -230,7 +230,7 @@ const codexRead =
   'Your working folder is the project. You may read files inside it with read-only shell commands, never files outside it. The sandbox stops writes and network. Never open secrets, keys or credentials.'
 // Turns of a reading Vibe call. The model is told, so it keeps one for its answer.
 export const READ_TURNS = 12
-const DISCUSSING = ['opinion', 'joint']
+const DISCUSSING = ['opinion', 'joint', 'options', 'ballot']
 const look = (stage, pool) =>
   (stage === 'opinion'
     ? '\nBefore you judge, open the files the request is about and base what you say on them, with file and line. If you opened none, say so in the answer.'

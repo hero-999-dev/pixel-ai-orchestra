@@ -144,10 +144,57 @@ test('team discussion views', async (t) => {
     assert.match(plain, /class="reply">## A</)
   })
 
+  // docs/karar-PAO-75A.md
+  await t.test('a vote: the count, the ballots, the option to start and every language', async (t) => {
+    const voted = async (choices) => {
+      const c = office(t, {
+        turn: async (req) => {
+          const out = await fixture(req)
+          if (req.call.stage !== 'ballot') return out
+          return { ...out, text: JSON.stringify({ choice: choices[req.call.voice], answer: 'Because ' + req.call.voice }) }
+        },
+      })
+      c.updateProject({ mode: 'live', members: FOUR, boss: 'opus', rules: { discuss: true, discussEnd: 'vote' } })
+      const idle = c.state()
+      const j = await finish(c, c.newRun({ request: 'Plan the next release', callsOK: 13 }))
+      assert.equal(j.status, 'review', j.problem)
+      return { idle, j, s: c.state() }
+    }
+    const won = await voted({ V1: 'O1', V2: 'O1', V3: 'O2', V4: 'none' })
+    assert.match(draw('office', won.idle), /4 ses · 2 tur · sonunda oylama · en fazla 13 çağrı · dosya değişmez/)
+    assert.match(draw('rules', won.s), /Tartışmanın sonu/)
+    const html = draw('office', won.s)
+    assert.equal(count(html, 'class="roundline"'), 3)
+    assert.equal(count(html, 'class="opinion-head"'), 12)
+    assert.equal(count(html, 'class="stance chosen"'), 3)
+    assert.match(html, /class="stance none">Çekimser/)
+    assert.equal(count(html, 'class="voteboard"'), 1)
+    assert.equal(count(html, 'class="voterow won"'), 1)
+    assert.match(html, /<option value="O1" selected="">/)
+    assert.match(html, /Bu seçenekle işe başla/)
+    assert.match(draw('details', won.s), /Oylama sonucunu aç/)
+    assert.match(draw('delivery', won.s), /class="voteboard"/)
+    const tie = await voted({ V1: 'O1', V2: 'O1', V3: 'O2', V4: 'O2' })
+    const open = draw('office', tie.s)
+    assert.doesNotMatch(open, /voterow won/)
+    assert.match(open, /Seçeneği seç/)
+    assert.match(open, /<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Bu seçenekle işe başla/)
+    const other = structuredClone(won.s)
+    other.job.events = other.job.events.filter((m) => m.type === 'message')
+    other.job.final.answer = 'saved in the language of the job'
+    for (const ui of LANGUAGES.map(([id]) => id).filter((id) => id !== 'tr'))
+      for (const part of ['office', 'rules', 'details', 'delivery', 'queue']) {
+        const text = draw(part, other, { ui })
+        assert.doesNotMatch(text, /undefined|\{[nkrt]|\{title\}/, ui + ' ' + part)
+        assert.deepEqual(text.match(/.{60}(Oylama|Çekimser|Seçene|seçenek|Tartışmanın).{20}/g), null, ui + ' ' + part)
+      }
+  })
+
   await t.test('all languages show the discussion without Turkish leftovers', () => {
     // Saved event texts stay in the language the job ran in.
     const other = structuredClone(s)
     other.job.events = other.job.events.filter((m) => m.type === 'message')
+    other.job.final.answer = 'saved in the language of the job'
     for (const ui of LANGUAGES.map(([id]) => id)) {
       for (const part of ['office', 'rules', 'details', 'delivery', 'queue']) {
         const html = draw(part, other, { ui })

@@ -7,7 +7,7 @@ import { esc, redact } from './workspace.mjs'
 import { chatDocuments } from './messages.mjs'
 import { auditFiles, changeNotes, reviewExamples } from './quality.mjs'
 import { compactDecision } from './project-notes.mjs'
-import { absentIn, latest, openDissent, planText, voiceRoute } from './discuss.mjs'
+import { absentIn, countVotes, latest, openDissent, optionPlan, optionsText, planText, voiceRoute, voteText } from './discuss.mjs'
 import { displayModel } from './model-labels.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createTwoFilesPatch, applyPatch } from 'diff'
@@ -751,6 +751,10 @@ const DISCUSS = {
   next: 'opinions holds the latest position of every participant under an id; yours:true marks your own. Judge the arguments, not how many hold them or how sure they sound. Answer the strongest points, not everyone. Keep your position unless a specific argument or fact defeats it; if you change it, say in changed which argument from whom caused it. Do not agree to be polite. stance agree means you would sign the shared direction as it is; partly and disagree need at least one objection that names the participant and says what to do instead. An empty objections list is a valid answer. unread:true means that participant opened no project file: check its claims about the project before you use them.',
   joint:
     'You are the selected manager. Write one plan from this discussion for the owner to approve. No work has been done yet. Ids hide who wrote what and one may be you: give your own view no extra weight. Decide by argument and evidence, not by count. Order the steps; each must be small enough for one worker and have a result that can be checked. who is a suggested seat id from team, or empty. Keep every disagreement that is still open and name who holds it, also when it is against you. Use the ids V1, V2 and so on only in held, never inside a text. Never report agreement the replies do not show. unread:true means that participant opened no project file; do not rest a decision about the code on it alone. absent lists who did not answer: do not speak for them. If nobody objected to anything, put the shared assumption most likely to be wrong in risks. Put only choices the owner must make in questions.',
+  options:
+    'You are the selected manager. The team will vote on how to go on. Write 2 to 5 options from this discussion that really differ in what is done or in which order, not variants in wording. Every option must be one a participant argued for or that follows from the replies, and must be complete enough to start as it is: ordered steps, each small enough for one worker with a result that can be checked. Describe each option fairly and at similar length, with its own risks. Do not recommend one, do not say who holds it and do not hint which is yours. who is a suggested seat id from team, or empty. Put disagreements no option settles in disagreements and use the ids V1, V2 and so on only in held. unread:true means that participant opened no project file. Put only choices the owner must make in questions.',
+  ballot:
+    'The discussion is over. Vote for exactly one entry of options by its id. Others vote separately and you cannot see their votes. The order of the options means nothing. Judge which one serves the request best on argument and evidence; opinions holds what was said, yours:true marks your own. Vote against your own earlier view if another option is better. If none is acceptable, choose none and say why. In answer give the decisive reason and the strongest point against your choice.',
 }
 const DISCUSS_SHAPE = {
   first: { summary: '', answer: 'at most 350 words', risks: [''], questions: [''] },
@@ -771,10 +775,21 @@ const DISCUSS_SHAPE = {
     disagreements: [{ text: '', held: ['V1'] }],
     questions: [''],
   },
+  options: {
+    summary: '',
+    options: [{ title: '', summary: '', steps: [{ title: '', brief: '', who: '' }], risks: [''] }],
+    disagreements: [{ text: '', held: ['V1'] }],
+    questions: [''],
+  },
+  ballot: { choice: 'O1|O2|...|none', answer: 'at most 120 words' },
 }
+// PAO-75A rule 4: every voice gets the options in another order.
+export const turned = (list, by) => list.map((_, i) => list[(i + by) % list.length])
 function discussPrompt(job, call, agent) {
-  const joint = call.stage === 'joint'
-  const kind = joint ? 'joint' : call.round > 1 ? 'next' : 'first'
+  const ballot = call.stage === 'ballot'
+  // The manager's own call: it sees everything and may name seats.
+  const joint = ['joint', 'options'].includes(call.stage)
+  const kind = joint || ballot ? call.stage : call.round > 1 ? 'next' : 'first'
   const intro = [
     'Pixel AI Orchestra • ' +
       agent.name +
@@ -790,7 +805,7 @@ function discussPrompt(job, call, agent) {
   ]
     .filter(Boolean)
     .join('\n')
-  const told = joint ? latest(job) : kind === 'next' ? latest(job, call.round) : null
+  const told = joint || ballot ? latest(job) : kind === 'next' ? latest(job, call.round) : null
   const packet = {
     project: job.projectName,
     request: job.request,
@@ -815,6 +830,15 @@ function discussPrompt(job, call, agent) {
       changed: a.changed ? excerpt(a.changed, 200) : undefined,
       objections: a.objections.length ? a.objections : undefined,
     })),
+    options: ballot
+      ? turned(job.answers.options.options, call.index || 0).map(({ id, title, summary, steps, risks }) => ({
+          id,
+          title,
+          summary,
+          steps: steps.map((s) => s.title + ': ' + s.brief),
+          risks,
+        }))
+      : undefined,
     absent: joint ? absentIn(job, job.discuss.round).map((a) => a.voice) : undefined,
   }
   const items =
@@ -850,14 +874,15 @@ function readOpinion(o, call, job) {
     questions: texts(o.questions, 5, 300),
   }
 }
-function readJoint(o, job) {
+function readSteps(raw, job, count, size) {
   const seats = new Set(job.team.filter((a) => a.enabled).map((a) => a.id))
-  const voices = new Set(job.discuss.voices.map((v) => v.id))
-  const steps = rowsOf(o.steps)
-    .map((s) => ({ title: safeText(s.title, 110), brief: safeText(s.brief, 1200), who: seats.has(s.who) ? s.who : '' }))
+  return rowsOf(raw)
+    .map((s) => ({ title: safeText(s.title, 110), brief: safeText(s.brief, size), who: seats.has(s.who) ? s.who : '' }))
     .filter((s) => s.title && s.brief)
-    .slice(0, 12)
-  if (!steps.length) throw new OfficeError('invalid', tx('Yönetici uygulanabilir bir adım yazmadı.'))
+    .slice(0, count)
+}
+function readDisagreements(o, job) {
+  const voices = new Set(job.discuss.voices.map((v) => v.id))
   const disagreements = rowsOf(o.disagreements)
     .map((d) => ({
       text: safeText(d.text, 400),
@@ -867,6 +892,47 @@ function readJoint(o, job) {
     .slice(0, 10)
   // Rule 9: an objection the manager left out comes back in the voice's own words.
   disagreements.push(...openDissent(job, disagreements))
+  return disagreements
+}
+// PAO-75A rule 3. One option is no choice, and two with the same name cannot be told apart.
+function readOptions(o, job) {
+  const seen = new Set()
+  const options = rowsOf(o.options)
+    .map((x) => ({
+      title: safeText(x.title, 90),
+      summary: safeText(x.summary, 500),
+      steps: readSteps(x.steps, job, 8, 500),
+      risks: texts(x.risks, 4, 250),
+    }))
+    .filter((x) => {
+      const name = x.title.toLocaleLowerCase()
+      return x.title && x.steps.length && !seen.has(name) && seen.add(name)
+    })
+    .slice(0, 5)
+    .map((x, i) => ({ id: 'O' + (i + 1), ...x, summary: x.summary || excerpt(x.steps.map((s) => s.title).join(', '), 500) }))
+  if (options.length < 2) throw new OfficeError('invalid', tx('Yönetici oylanacak en az iki farklı seçenek yazmadı.'))
+  return {
+    summary: redact(trim(o.summary, 700)) || excerpt(options.map((x) => x.title).join(' · '), 700),
+    options,
+    disagreements: readDisagreements(o, job),
+    questions: texts(o.questions, 8, 300),
+    answer: optionsText(options),
+    files: [],
+  }
+}
+function readBallot(o, job) {
+  const raw = typeof o.choice === 'string' ? o.choice.trim() : ''
+  const option = job.answers.options.options.find((x) => x.id === raw.toUpperCase())
+  // An unknown choice is not an abstention: nobody said so.
+  if (!option && raw.toLowerCase() !== 'none') throw new OfficeError('invalid', tx('Oy, seçeneklerden birini göstermiyor.'))
+  const answer = redact(trim(o.answer, 1500))
+  if (!answer) throw new OfficeError('invalid', tx('Modelin yanıt alanı boş.'))
+  return { choice: option?.id || '', summary: excerpt(answer, 220), answer }
+}
+function readJoint(o, job) {
+  const steps = readSteps(o.steps, job, 12, 1200)
+  if (!steps.length) throw new OfficeError('invalid', tx('Yönetici uygulanabilir bir adım yazmadı.'))
+  const disagreements = readDisagreements(o, job)
   const plan = {
     summary: redact(trim(o.summary, 700)) || excerpt(steps.map((s) => s.title).join(', '), 700),
     decisions: rowsOf(o.decisions)
@@ -878,10 +944,23 @@ function readJoint(o, job) {
     disagreements,
     questions: texts(o.questions, 8, 300),
   }
-  const seat = (id) => displayModel(job.team.find((a) => a.id === id), { compact: true })
+  return { ...plan, answer: planText(job, plan, ...namesIn(job)), files: [] }
+}
+// Display names for the owner's text: of a voice, then of a seat.
+function namesIn(job) {
   const said = new Map(latest(job).map((a) => [a.voice, a.agent]))
-  const nameOf = (id) => displayModel(voiceRoute(job, id, said.get(id)), { compact: true })
-  return { ...plan, answer: planText(job, plan, nameOf, seat), files: [] }
+  return [
+    (id) => displayModel(voiceRoute(job, id, said.get(id)), { compact: true }),
+    (id) => displayModel(job.team.find((a) => a.id === id), { compact: true }),
+  ]
+}
+// PAO-75A rule 5. The app makes the result itself, from the options and the ballots.
+export function voteResult(job) {
+  const { options, ...o } = job.answers.options
+  const f = { ...structuredClone(o), decisions: [], steps: [], risks: [], vote: { options: structuredClone(options), ...countVotes(job) } }
+  if (f.vote.winner) Object.assign(f, optionPlan(f, f.vote.winner))
+  f.answer = voteText(job, f, ...namesIn(job))
+  return f
 }
 export function preparePrompt(job, call, agent, notes = []) {
   if (call.stage === 'lead') return leadPrompt(job, call)
@@ -891,7 +970,7 @@ export function preparePrompt(job, call, agent, notes = []) {
       ? fixPrompt(job, call, agent)
       : call.stage === 'quality' && call.recheck
         ? recheckPrompt(job, call, agent)
-        : ['opinion', 'joint'].includes(call.stage)
+        : ['opinion', 'joint', 'options', 'ballot'].includes(call.stage)
           ? discussPrompt(job, call, agent)
           : promptText(job, call, agent)
   // Evidence and source files have priority. Never cut a note in half or
@@ -1002,6 +1081,8 @@ export function readReply(raw, call, job) {
   }
   if (call.stage === 'opinion') return readOpinion(o, call, job)
   if (call.stage === 'joint') return readJoint(o, job)
+  if (call.stage === 'options') return readOptions(o, job)
+  if (call.stage === 'ballot') return readBallot(o, job)
   const summary = redact(trim(o.summary, 700)),
     answer = redact(trim(o.answer, 16000))
   if (call.stage === 'plan') {
@@ -1255,6 +1336,20 @@ export async function rehearsal({ job, call, signal, fast = false }) {
       risks: [risk],
       questions: [],
     }
+  } else if (call.stage === 'options') {
+    v = {
+      summary: tx('Prova seçenekleri hazır. Gerçek model çağrısı yapılmadı.'),
+      options: [sample.slice(0, 2), sample.slice(2, 4)].map((rows) => ({
+        title: rows[0][0],
+        summary: rows[0][3],
+        steps: rows.map(([title, brief]) => ({ title, brief, who: job.boss })),
+        risks: [rows[1][1]],
+      })),
+      disagreements: [],
+      questions: [],
+    }
+  } else if (call.stage === 'ballot') {
+    v = { choice: i % 3 === 2 ? 'O2' : 'O1', answer: sample[i % sample.length][3] }
   } else if (call.stage === 'joint') {
     v = {
       summary: tx('Prova planı hazır. Gerçek model çağrısı yapılmadı.'),

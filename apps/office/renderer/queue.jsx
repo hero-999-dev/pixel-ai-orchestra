@@ -3,7 +3,7 @@ import { tx, intl, countLabel } from '../lib/i18n.mjs'
 import { titles } from '../lib/catalog.mjs'
 import { ChevronRight, CircleCheck, Clock3, FlaskConical, Layers, Moon, Pause, Search } from 'lucide-react'
 import { useOffice, Avatar, Empty, Status, states, dateTime, Spinner, left } from './common.jsx'
-import { roundText } from './discussion.jsx'
+import { ballotText, roundText } from './discussion.jsx'
 import './queue.css'
 const categories = ['all', 'active', 'queued', 'sleep', 'decision', 'paused']
 // `.decision` is the frame of a decision card; a small icon with that class got the frame too.
@@ -66,8 +66,10 @@ function QueueRow({ row, project }) {
     row.via === 'inbox' ? tx('Gelen kutusu') + (row.from ? ' · ' + row.from : '') : '',
     row.testing ? tx('Test sürüyor') : titles[row.stage],
     // A discussion counts voices, not branches.
-    row.round > 0 && ['opinion', 'joint'].includes(row.stage)
+    row.round > 0 && ['opinion', 'joint', 'options'].includes(row.stage)
       ? roundText(row.complete, row.parts, row.round)
+      : row.round > 0 && row.stage === 'ballot'
+      ? ballotText(row.complete, row.parts)
       : row.parts > 0
         ? row.complete + '/' + row.parts + ' ' + tx('iş kolu')
         : '',

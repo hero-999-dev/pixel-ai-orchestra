@@ -19,7 +19,7 @@ import { memoryRefs, resolveNotes, proposedDecision } from './memory.mjs'
 import { Repository, legacyProjects } from './repository.mjs'
 import { createJob, Workflow, event, extraNeeded } from './workflow.mjs'
 import { smallRequest } from './small-writer.mjs'
-import { answered, basePlan, planStamp, voiceSeats } from './discuss.mjs'
+import { answered, basePlan, planStamp, voiceSeats, VOTE } from './discuss.mjs'
 import { assessTask } from './scope.mjs'
 import { STEER_BYTES, STEER_CHARS, STEER_MAX, canTake, missed, steerBytes, steerTexts, stepWrote, uncovered } from './steer.mjs'
 import {
@@ -812,7 +812,7 @@ export class OfficeController {
           maxCalls: j?.rules.maxCalls,
           wake: j?.wake,
           complete: j?.discuss
-            ? answered(j, j.discuss.round || 1).length
+            ? answered(j, j.stage === 'ballot' ? VOTE : j.discuss.round || 1).length
             : j?.parts.filter((p) => p.output).length,
           parts: j?.discuss ? j.discuss.voices.length : j?.parts.length,
           ...(via ? { via, ...(from ? { from } : {}) } : {}),
@@ -1154,6 +1154,9 @@ export class OfficeController {
     if (!['smart', 'solo', 'pair', 'crew'].includes(o.mode)) fail(tx('Çalışma biçimi seç.'))
     if (this.project().mode !== j.mode)
       fail(tx('Proje, model veya çalışma modu değişti. Bağlantıyı yeniden seç.'))
+    // PAO-75A rule 7: after a vote the owner names the option, also when one has won.
+    const option = j.final.vote ? j.final.vote.options.find((x) => x.id === o.option)?.id : ''
+    if (option === undefined) fail(tx('Başlatılacak seçeneği seç.'))
     const said = typeof o.answers === 'string' ? o.answers.trim() : ''
     if (said.length > 2000 || redact(said) !== said) fail(tx('Yanıtın çok uzun ya da gizli bilgi içeriyor.'))
     const photos = this.repo.photos(j.id).map((p, i) => ({
@@ -1184,7 +1187,7 @@ export class OfficeController {
       null,
       null,
       null,
-      { id: j.id, mode: o.mode, thread: j.thread || j.id, previous: j.previous || null, base: basePlan(j, said) },
+      { id: j.id, mode: o.mode, thread: j.thread || j.id, previous: j.previous || null, base: basePlan(j, said, option) },
     )
     j.startedJob = id
     if (j.status === 'review') this.approve(j)

@@ -2,7 +2,7 @@ import { steerTexts } from './steer.mjs'
 import { tx, say, intl, language, percent, countLabel } from './i18n.mjs'
 import { auditorRoute, auditVersions, exampleResult, qualityLabel, qualityVerdict } from './quality.mjs'
 import { displayModel } from './model-labels.mjs'
-import { stanceNames, voiceRoute } from './discuss.mjs'
+import { optionsText, stanceNames, voiceRoute, VOTE } from './discuss.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -910,7 +910,8 @@ export function renderReport(job, usage = null) {
   const handovers = job.events.filter((m) => m.type === 'handoff')
   // PAO-69A: who said what in each round, and who could not answer.
   const opinions = job.discuss ? job.events.filter((m) => m.type === 'message' && m.stage === 'opinion') : []
-  const missing = job.discuss?.absent || []
+  // The answer of a vote already lists every ballot and who did not vote.
+  const missing = (job.discuss?.absent || []).filter((a) => a.round !== VOTE)
   const rounds = [...new Set([...opinions, ...missing].map((m) => m.round))].sort((a, b) => a - b)
   const voice = (id) => by(id, { route: voiceRoute(job, id) })
   const spoke = (id) => {
@@ -948,6 +949,10 @@ export function renderReport(job, usage = null) {
         by(job.final?.agent || job.manager || job.boss, job.final),
       '<p class="reply">' + (job.discuss ? planMarkup(answer, e) : e(answer)) + '</p>',
     ) +
+    // Without a winner the answer itself lists the options.
+    (job.final?.vote?.winner
+      ? section(tx('Seçenekler'), '<p class="reply">' + planMarkup(optionsText(job.final.vote.options), e) + '</p>')
+      : '') +
     (job.quality
       ? section(
           tx('Kalite kontrolü') + ' · ' + qualityLabel(qualityVerdict(job)),

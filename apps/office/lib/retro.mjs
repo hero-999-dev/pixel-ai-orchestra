@@ -6,7 +6,7 @@ import { signals } from './performance.mjs'
 import { cleanChecks } from './efficiency.mjs'
 import { qualityVerdict } from './quality.mjs'
 
-const ORDER = ['lead', 'plan', 'branch', 'review', 'reply', 'vote', 'opinion', 'joint', 'final', 'quality', 'repair', 'fix', 'chat']
+const ORDER = ['lead', 'plan', 'branch', 'review', 'reply', 'vote', 'opinion', 'joint', 'options', 'ballot', 'final', 'quality', 'repair', 'fix', 'chat']
 const stageOrder = (a, b) => {
   const x = ORDER.indexOf(a),
     y = ORDER.indexOf(b)

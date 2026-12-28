@@ -67,6 +67,10 @@ export default {
       "O gerente escreve as decisões, as etapas, os riscos e as divergências em aberto. Se deixar de fora uma objeção não resolvida, o aplicativo a acrescenta ao plano. Os modelos que não puderam participar aparecem abaixo das respostas."
     ],
     [
+      "Terminar com uma votação",
+      "Se você escolher Votação em Fim da discussão nas Regras de trabalho, o gerente escreve de 2 a 5 opções em vez de um plano. Cada modelo vota uma vez sem ver os outros votos e o aplicativo os conta. A vencedora já vem selecionada, mas você pode iniciar outra opção. Em caso de empate, você decide. A votação acrescenta uma chamada por modelo: até treze com quatro modelos e duas rodadas. Se todos concordarem antes, não há votação e um plano comum é escrito."
+    ],
+    [
       "Do plano ao trabalho",
       "Responda às perguntas, escolha o modo de trabalho e clique em Começar com este plano. A nova tarefa recebe esse plano, que só pode ser iniciado uma vez. O modo escolhido vale apenas para essa tarefa."
     ],

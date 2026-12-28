@@ -67,6 +67,10 @@ export default {
       "Le responsable écrit les décisions, les étapes, les risques et les désaccords restants. S’il oublie une objection non résolue, l’application l’ajoute au plan. Les modèles qui n’ont pas pu participer sont indiqués sous les réponses."
     ],
     [
+      "Terminer par un vote",
+      "Si vous choisissez Vote sous Fin de la discussion dans les réglages du flux, le responsable rédige 2 à 5 options au lieu d’un plan. Chaque modèle vote une fois sans voir les autres votes et l’application les compte. L’option gagnante est présélectionnée, mais vous pouvez en lancer une autre. En cas d’égalité, vous décidez. Le vote ajoute un appel par modèle : jusqu’à treize avec quatre modèles et deux tours. Si tout le monde est d’accord avant, il n’y a pas de vote et un plan commun est rédigé."
+    ],
+    [
       "Du plan au travail",
       "Répondez aux questions, choisissez le mode de travail et cliquez sur Commencer avec ce plan. La nouvelle tâche reçoit ce plan, qui ne peut être lancé qu’une fois. Le mode choisi ne vaut que pour cette tâche."
     ],

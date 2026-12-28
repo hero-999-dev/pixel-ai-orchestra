@@ -706,7 +706,7 @@ export function Person({ id, close, composeFor }) {
   )
 }
 // PAO-69A rule 2: one voice per model. Further seats of it are only backup connections.
-function Voices({ members }) {
+function Voices({ members, vote }) {
   const voices = voicesOf(members)
   const seat = (id) => members.find((a) => a.id === id)
   const twins = voices.filter((v) => v.seats.length > 1)
@@ -716,9 +716,11 @@ function Voices({ members }) {
         {tx('Tartışma')} · {countLabel(voices.length, 'ses', 'voice')}
       </b>
       <p>
-        {tx(
-          'Her model her turda bir kez konuşur. Yönetici sonunda tek bir plan yazar. Kimse dosya değiştirmez.',
-        )}
+        {vote
+          ? tx('Her model her turda bir kez konuşur. Yönetici seçenekleri yazar, her model bir oy verir. Kimse dosya değiştirmez.')
+          : tx(
+              'Her model her turda bir kez konuşur. Yönetici sonunda tek bir plan yazar. Kimse dosya değiştirmez.',
+            )}
       </p>
       {!!twins.length && (
         <div className="voicelist">
@@ -775,7 +777,25 @@ export function Rules({ close }) {
           </small>
         </div>
       )}
-      {talk && <Voices members={members} />}
+      {talk && <Voices members={members} vote={next.discussEnd === 'vote'} />}
+      {talk && (
+        <div className="discussend">
+          <b>{tx('Tartışmanın sonu')}</b>
+          <Tabs
+            value={next.discussEnd}
+            onChange={(v) => patch('discussEnd', v)}
+            tabs={[
+              ['plan', tx('Planlama')],
+              ['vote', tx('Oylama')],
+            ]}
+          />
+          <p className="target-hint">
+            {next.discussEnd === 'vote'
+              ? tx('Yönetici 2-5 seçenek yazar. Modeller birbirinin oyunu görmeden seçer, oyları uygulama sayar. Eşitlikte seçimi sen yaparsın. Herkes önceden anlaşırsa oylama yerine ortak plan yazılır.')
+              : tx('Yönetici tartışmadan tek bir ortak plan çıkarır.')}
+          </p>
+        </div>
+      )}
       {!p.smart && !p.direct && !talk && (
         <Toggle
           label={tx('Üret ve denetle · 2 çağrı')}

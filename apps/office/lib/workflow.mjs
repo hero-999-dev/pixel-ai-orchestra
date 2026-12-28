@@ -13,7 +13,7 @@ import {
 } from './catalog.mjs'
 import { supportedImage } from './catalog.mjs'
 import { OfficeError, reserve, settle, statusOf, rank, withCapacity } from './capacity.mjs'
-import { preparePrompt, readReply, choices, tally, rehearsal } from './protocol.mjs'
+import { preparePrompt, readReply, choices, tally, rehearsal, voteResult } from './protocol.mjs'
 import { realTurn, check } from './runner.mjs'
 import { redact, proposal, appliedMatches, snapshotProject, projectChanges } from './workspace.mjs'
 import { reachLevel, reachBrief, reachNames, reachReasons, takeWriter } from './reach.mjs'
@@ -34,7 +34,7 @@ import { markTargetCrossing, jobCalls, targetPause, targetNote } from './token-t
 import { stageEffort, stageEffortLine } from './stage-effort.mjs'
 import { ULTRACODE, ULTRA_BRIEF, ULTRA_FALLBACK, ULTRA_LIMIT, isUltra, ultraBlock, ultraNote } from './ultracode.mjs'
 import { canCap, ceilingFor, spentOf } from './ceiling.mjs'
-import { absentIn, agreed, answered, callsLeft, opinionKey, unseen, voiceSeats, voicesOf } from './discuss.mjs'
+import { absentIn, agreed, answered, callsLeft, opinionKey, unseen, voiceSeats, voicesOf, voting, VOTE, voteLine } from './discuss.mjs'
 import { callRoom, hasRoom, missed, stepTitle, stepWrote, uncovered } from './steer.mjs'
 
 const label = (j, id) => {
@@ -234,7 +234,7 @@ export function createJob({
     poolsOff: {},
     inflight: {},
     ...(discuss
-      ? { discuss: { rounds: normalized.discussRounds, round: 0, voices, absent: [], told: {}, ended: '' } }
+      ? { discuss: { rounds: normalized.discussRounds, round: 0, voices, absent: [], told: {}, ended: '', ...(normalized.discussEnd === 'vote' ? { vote: true } : {}) } }
       : {}),
   }
   const cap = normalizeRules(rules).maxCalls
@@ -295,7 +295,7 @@ export const readOnlyRequest = (text) => {
   return NO_WRITE.some((rule) => rule.test(plain))
 }
 export const callLimit = (j, stage, used) =>
-  (stage === 'opinion' ? AUDIT_LIMIT : auditLimit(j, stage)) ??
+  (['opinion', 'ballot'].includes(stage) ? AUDIT_LIMIT : auditLimit(j, stage)) ??
   (used === 'full' && WRITING.includes(stage) && !readOnlyRequest(j.request) ? WRITE_LIMIT : undefined)
 const recoverable = [
   'quota',
@@ -644,6 +644,11 @@ export class Workflow {
       action = saved.verdict === 'revise' ? 'paper' : 'visit'
     } else if (stage === 'opinion') {
       action = 'visit'
+    } else if (stage === 'options') {
+      saved.route = routeSnapshot(agent)
+      action = 'write'
+    } else if (stage === 'ballot') {
+      action = 'vote'
     } else if (['final', 'chat', 'joint'].includes(stage)) {
       saved.route = routeSnapshot(agent)
       j.final = saved
@@ -683,6 +688,12 @@ export class Workflow {
             summary: compact(result.summary, 220),
           }
         : {}),
+      ...(stage === 'ballot' ? {
+            voice: call.voice,
+            // The name of the option, or empty for an abstention.
+            chosen: j.answers.options.options.find((o) => o.id === result.choice)?.title || '',
+            summary: compact(text, 220),
+          } : {}),
     })
     for (const f of cards) event(j, 'proposal', { actor: id, stage, file: f.id, text: f.name })
   }
@@ -1928,29 +1939,61 @@ export class Workflow {
         this.save(j)
         await this.batch(j, d.voices, (v, index) => this.askVoice(j, v, index, round, signal), signal)
         if (round === 1 && answered(j, 1).length < 2) {
-          if (absentIn(j, 1).some((a) => a.noCall))
-            throw new OfficeError('limit', tx('Çağrı tavanına ulaşıldı. Kaldığı yerden sürdürmek için ek hak ver.'))
-          const times = d.absent.map((a) => a.until).filter((t) => t > Date.now())
-          throw times.length
-            ? new OfficeError(
-                'waiting',
-                tx('Tartışma için en az iki görüş gerekli. Bağlantı açılınca sürecek.'),
-                Math.min(...times),
-              )
-            : new OfficeError('blocked', tx('Tartışma için en az iki görüş gerekli. Bağlantıları denetle.'))
+          const open = tx('Tartışma için en az iki görüş gerekli. Bağlantı açılınca sürecek.')
+          this.tooFew(j, 1, open, tx('Tartışma için en az iki görüş gerekli. Bağlantıları denetle.'))
         }
         if (agreed(j, round)) d.ended = 'agreed'
       }
       d.ended ||= 'rounds'
-      phase('joint')
-      this.save(j)
-      await this.call(j, 'final', { stage: 'joint', force: j.boss, usePhotos: false }, signal)
+      if (voting(j)) await this.ballot(j, phase, signal)
+      else {
+        // Everybody agreed on the way: there is nothing left to choose between.
+        if (d.vote) this.mark(j, 'note', { text: tx('Herkes aynı yönde. Oylamaya gerek kalmadı, ortak plan yazılıyor.') })
+        phase('joint')
+        this.save(j)
+        await this.call(j, 'final', { stage: 'joint', force: j.boss, usePhotos: false }, signal)
+      }
     }
     check(signal)
+    const { vote } = j.final
     j.manager = j.final.agent
     j.status = 'review'
     j.finished = Date.now()
-    this.mark(j, 'note', { text: tx('Plan hazır, onayını bekliyor.') })
+    this.mark(j, 'note', {
+      text: !vote
+        ? tx('Plan hazır, onayını bekliyor.')
+        : (vote.winner ? tx('Oylama bitti, onayını bekliyor.') : tx('Oylamada kazanan çıkmadı. Seçimi sen yap.')) +
+          ' ' + voteLine(vote),
+    })
+  }
+  // docs/karar-PAO-75A.md. The manager writes the options, every voice casts one ballot
+  // without seeing another, and the app counts. Options and ballots are checkpoints too.
+  async ballot(j, phase, signal) {
+    const d = j.discuss
+    if (!j.answers.options) {
+      phase('options')
+      this.save(j)
+      await this.call(j, 'options', { stage: 'options', force: j.boss, usePhotos: false }, signal)
+    }
+    if (answered(j, VOTE).length < 2) d.absent = d.absent.filter((a) => a.round !== VOTE)
+    phase('ballot')
+    this.save(j)
+    await this.batch(j, d.voices, (v, index) => this.askVoice(j, v, index, VOTE, signal), signal)
+    if (answered(j, VOTE).length < 2) {
+      const open = tx('Oylama için en az iki oy gerekli. Bağlantı açılınca sürecek.')
+      this.tooFew(j, VOTE, open, tx('Oylama için en az iki oy gerekli. Bağlantıları denetle.'))
+    }
+    check(signal)
+    j.final = { ...voteResult(j), at: Date.now() }
+    delete j.unfinished
+  }
+  // Rule 6. Too few voices to go on: more calls, a later time or the owner can change that.
+  tooFew(j, round, open, blocked) {
+    const gone = absentIn(j, round)
+    if (gone.some((a) => a.noCall))
+      throw new OfficeError('limit', tx('Çağrı tavanına ulaşıldı. Kaldığı yerden sürdürmek için ek hak ver.'))
+    const times = gone.map((a) => a.until).filter((t) => t > Date.now())
+    throw times.length ? new OfficeError('waiting', open, Math.min(...times)) : new OfficeError('blocked', blocked)
   }
   // One voice of one round. A voice that cannot answer is absent, never an error of the round.
   async askVoice(j, v, index, round, signal) {
@@ -1963,13 +2006,15 @@ export class Workflow {
     // Rule 2: only connections that still run this very model speak for it.
     let seats = voiceSeats(v, j.team)
     if (!seats.length) return absent(tx('modeli değişti ya da ekipten çıktı'))
-    // The last call belongs to the plan, otherwise everything said so far is lost.
-    if (j.rules.maxCalls - j.used < 2) return absent(tx('çağrı hakkı kalmadı'), { noCall: true })
+    // The last call belongs to the plan, otherwise everything said so far is lost. A vote
+    // needs the options and two ballots; its own ballots need nothing after them.
+    const kept = round === VOTE ? 0 : d.vote ? 3 : 1
+    if (j.rules.maxCalls - j.used < kept + 1) return absent(tx('çağrı hakkı kalmadı'), { noCall: true })
     let first
     for (;;) {
       const source = {
-        stage: 'opinion',
-        round,
+        stage: round === VOTE ? 'ballot' : 'opinion',
+        ...(round === VOTE ? {} : { round }),
         voice: v.id,
         index,
         single: true,

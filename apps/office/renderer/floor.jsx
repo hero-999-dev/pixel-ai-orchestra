@@ -606,7 +606,7 @@ function ActivityPanel() {
                 ? [
                     [tx('Görüşler'), MessagesSquare],
                     [tx('Tartışma'), Users],
-                    [tx('Ortak plan'), ListTodo],
+                    p.rules.discussEnd === 'vote' ? [tx('Oylama'), Vote] : [tx('Ortak plan'), ListTodo],
                     [tx('Senin onayın'), FileCheck2],
                   ]
                 : [

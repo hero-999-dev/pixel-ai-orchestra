@@ -156,6 +156,7 @@ export function stageCue(job, e, replay = false) {
     cue.text = e.stage === 'opinion' ? tx('Tartışma başladı.') : tx('Toplantı başladı. Oylar bağımsız veriliyor.')
     cue.progress = e.progress
   }
+  if (response && e.stage === 'ballot' && e.chosen) cue.text = excerpt(e.chosen)
   if (response && e.stage === 'vote') {
     // Older recordings omitted progress. Count only votes up to this frame.
     cue.progress = e.progress || {

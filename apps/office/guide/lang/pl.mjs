@@ -67,6 +67,10 @@ export default {
       "Kierownik zapisuje decyzje, kroki, ryzyka i pozostałe różnice zdań. Jeśli pominie nierozstrzygnięte zastrzeżenie, aplikacja doda je do planu. Modele, które nie mogły wziąć udziału, są wymienione pod odpowiedziami."
     ],
     [
+      "Zakończenie głosowaniem",
+      "Jeśli w Zasadach pracy wybierzesz Głosowanie w polu Zakończenie dyskusji, kierownik napisze 2-5 opcji zamiast jednego planu. Każdy model głosuje raz, nie widząc innych głosów, a aplikacja je liczy. Zwycięska opcja jest wybrana z góry, ale możesz zacząć od innej. Przy remisie decydujesz ty. Głosowanie dodaje jedno wywołanie na model: do trzynastu przy czterech modelach i dwóch rundach. Jeśli wszyscy zgodzą się wcześniej, głosowania nie ma i powstaje wspólny plan."
+    ],
+    [
       "Od planu do pracy",
       "Odpowiedz na pytania, wybierz tryb pracy i kliknij „Zacznij pracę z tym planem”. Nowe zadanie otrzyma ten plan, a plan można uruchomić tylko raz. Wybrany tryb dotyczy wyłącznie tego zadania."
     ],

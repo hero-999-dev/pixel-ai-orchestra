@@ -67,6 +67,10 @@ export default {
       "Der Manager schreibt Entscheidungen, Schritte, Risiken und offene Meinungsverschiedenheiten auf. Fehlt dabei ein ungelöster Einwand, ergänzt ihn die App im Plan. Modelle, die nicht teilnehmen konnten, stehen unter den Antworten."
     ],
     [
+      "Mit einer Abstimmung enden",
+      "Wählst du in den Ablaufeinstellungen unter Ende der Diskussion die Abstimmung, schreibt der Manager statt eines Plans 2-5 Optionen. Jedes Modell stimmt einmal ab, ohne die anderen Stimmen zu sehen, und die App zählt. Der Sieger ist vorausgewählt, du kannst aber eine andere Option starten. Bei Gleichstand entscheidest du. Eine Abstimmung braucht einen Aufruf mehr pro Modell: bis zu dreizehn bei vier Modellen und zwei Runden. Sind sich vorher alle einig, entfällt sie und es entsteht ein gemeinsamer Plan."
+    ],
+    [
       "Vom Plan zur Arbeit",
       "Beantworte die Fragen, wähle die Arbeitsweise und klicke auf „Mit diesem Plan loslegen“. Die neue Aufgabe erhält diesen Plan. Ein Plan lässt sich nur einmal starten. Die gewählte Arbeitsweise gilt nur für diese Aufgabe."
     ],

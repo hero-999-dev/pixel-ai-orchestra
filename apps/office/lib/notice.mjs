@@ -15,6 +15,7 @@ const line = (value, max) => {
 function headline(j) {
   switch (j.status) {
     case 'review':
+      if (j.final?.vote) return j.final.vote.winner ? tx('Oylama bitti, onayını bekliyor') : tx('Oylamada kazanan çıkmadı, seçim senin')
       if (j.discuss) return tx('Plan hazır, onayını bekliyor')
       return {
         failed: tx('Test kaldı, teslim hazır değil'),

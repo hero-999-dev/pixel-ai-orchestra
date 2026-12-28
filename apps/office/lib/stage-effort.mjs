@@ -8,7 +8,7 @@ import { ULTRACODE } from './ultracode.mjs'
 
 export const STAGE_EFFORT_MODES = Object.freeze(['off', 'balanced', 'lean'])
 // Rule 2; docs/karar-PAO-30A.md rule 5 adds the quality ceiling to balanced. A missing stage stays at the worker's own level.
-const BALANCED = Object.freeze({ lead: 'low', plan: 'low', vote: 'low', review: 'medium', reply: 'medium', final: 'medium', quality: 'medium', opinion: 'medium', joint: 'medium' })
+const BALANCED = Object.freeze({ lead: 'low', plan: 'low', vote: 'low', review: 'medium', reply: 'medium', final: 'medium', quality: 'medium', opinion: 'medium', joint: 'medium', options: 'medium', ballot: 'low' })
 export const STAGE_CEILINGS = Object.freeze({
   off: Object.freeze({}),
   balanced: BALANCED,

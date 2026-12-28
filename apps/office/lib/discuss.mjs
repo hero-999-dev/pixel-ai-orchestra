@@ -4,7 +4,11 @@ import { tx, say, labels } from './i18n.mjs'
 // docs/karar-PAO-69A.md. The team discusses a request before any work starts.
 // Pure helpers: the workflow, the prompts and the renderer share them.
 export const stanceNames = labels({ agree: 'Katılıyor', partly: 'Kısmen', disagree: 'Karşı' })
-export const opinionKey = (round, id) => 'opinion-' + round + '-' + id
+// PAO-75A: the ballots are the last round of a discussion that ends with a vote.
+export const VOTE = 'vote'
+export const opinionKey = (round, id) => (round === VOTE ? 'ballot-' : 'opinion-' + round + '-') + id
+// Early agreement leaves nothing to vote on, so such a discussion still ends with one plan.
+export const voting = (j) => !!j.discuss?.vote && j.discuss.ended !== 'agreed'
 // Rule 2: one voice per model. Further seats of the same model are backup connections.
 export function voicesOf(team) {
   const by = new Map()
@@ -47,11 +51,17 @@ export function agreed(j, round) {
 export function callsLeft(j) {
   if (j.final) return 0
   const d = j.discuss
-  if (d.ended) return 1
+  const here = d.voices.filter((v) => voiceSeats(v, j.team).length)
+  if (d.ended) {
+    if (!voting(j)) return 1
+    // Fewer than two ballots: the absent voices are asked again, as in round 1.
+    const off = answered(j, VOTE).length < 2 ? [] : absentIn(j, VOTE)
+    const open = here.filter((v) => !j.answers[opinionKey(VOTE, v.id)] && !off.some((a) => a.voice === v.id))
+    return (j.answers.options ? 0 : 1) + open.length
+  }
   // Rule 6: with fewer than two opinions the absent voices of round 1 are asked again.
   const again = answered(j, 1).length < 2
-  const here = d.voices.filter((v) => voiceSeats(v, j.team).length)
-  let n = 1
+  let n = 1 + (d.vote ? here.length : 0)
   for (let r = 1; r <= d.rounds; r++) {
     const gone = r === 1 && again ? [] : absentIn(j, r)
     for (const v of here) if (!j.answers[opinionKey(r, v.id)] && !gone.some((a) => a.voice === v.id)) n++
@@ -80,6 +90,66 @@ export function openDissent(j, disagreements) {
         added: true,
       })),
     )
+}
+// PAO-75A rules 5 and 6. The app counts; no model does. A tie or no valid choice has no winner.
+export function countVotes(j) {
+  const ballots = j.discuss.voices.flatMap((v) => {
+    const a = j.answers[opinionKey(VOTE, v.id)]
+    return a ? [{ voice: v.id, agent: a.agent, choice: a.choice, why: a.answer }] : []
+  })
+  const counts = j.answers.options.options.map((o) => ({
+    id: o.id,
+    votes: ballots.filter((b) => b.choice === o.id).length,
+  }))
+  const top = Math.max(...counts.map((c) => c.votes))
+  const first = counts.filter((c) => c.votes === top)
+  return { ballots, counts, winner: top > 0 && first.length === 1 ? first[0].id : '' }
+}
+// One option in the shape of a plan. `f` is the final record of a discussion with a vote.
+export function optionPlan(f, id) {
+  const o = f.vote.options.find((x) => x.id === id)
+  return (
+    o && {
+      summary: o.title + ': ' + o.summary,
+      decisions: [{ text: o.title, why: o.summary }],
+      steps: o.steps,
+      risks: o.risks,
+      disagreements: f.disagreements,
+      questions: f.questions,
+    }
+  )
+}
+export const voteLine = (vote) =>
+  vote.counts.map((c) => vote.options.find((o) => o.id === c.id).title + ' ' + c.votes).join(' · ')
+export function optionsText(options) {
+  return options
+    .map((o, i) =>
+      [
+        '## ' + (i + 1) + '. ' + o.title,
+        o.summary,
+        o.steps.map((s, n) => n + 1 + '. **' + s.title + '** ' + s.brief).join('\n'),
+        o.risks.map((r) => '- ' + tx('Risk') + ': ' + r).join('\n'),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
+    .join('\n\n')
+}
+// The result of the vote for the owner: the count, every ballot, then the winning plan or,
+// without a winner, all options.
+export function voteText(j, f, nameOf, seatName) {
+  const title = (id) => f.vote.options.find((o) => o.id === id)?.title || tx('Çekimser')
+  const won = f.vote.winner && optionPlan(f, f.vote.winner)
+  const gone = absentIn(j, VOTE)
+  return [
+    won ? say('Oylamayı kazanan: {title}', { title: title(f.vote.winner) }) : tx('Oylamada kazanan çıkmadı. Seçimi sen yap.'),
+    '## ' + tx('Oylar') + '\n' + voteLine(f.vote) + '\n' +
+      f.vote.ballots.map((b) => '- ' + nameOf(b.voice) + ' → ' + title(b.choice) + ': ' + b.why).join('\n'),
+    gone.length ? '## ' + tx('Oy vermeyenler') + '\n' + gone.map((a) => '- ' + nameOf(a.voice) + ' · ' + a.reason).join('\n') : '',
+    won ? planText(j, won, nameOf, seatName) : optionsText(f.vote.options),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 }
 // The owner's version of the plan. `nameOf` gives a voice its display name, `seatName` a seat.
 export function planText(j, plan, nameOf, seatName = (id) => id) {
@@ -120,8 +190,8 @@ export const PLAN_BYTES = 8000
 const bytes = (s) => new TextEncoder().encode(s).length
 // What a job started from this plan is told. For the models, so in English around
 // the plan's own words. The owner's answers and instructions are never cut.
-export function basePlan(j, said = '') {
-  const f = j.final
+export function basePlan(j, said = '', option = '') {
+  const f = option ? optionPlan(j.final, option) : j.final
   const part = (title, rows) => (rows.length ? [title + ':', ...rows] : [])
   const flat = (s) => String(s).replace(/\s*\n\s*/g, ' ')
   const clip = (s, n) => (s.length > n ? s.slice(0, n).trimEnd() + '…' : s)
@@ -135,6 +205,7 @@ export function basePlan(j, said = '') {
       ...sections.flatMap(([title, rows]) => part(title, rows.map((r) => '- ' + clip(r, row)))),
     ].join('\n')
   const sections = [
+    ...(option ? [['Team vote', [voteLine(j.final.vote)]]] : []),
     ['Decisions', f.decisions.map((d) => flat(d.text) + (d.why ? ' Reason: ' + flat(d.why) : ''))],
     ['Risks', f.risks.map(flat)],
     ['Open disagreements', f.disagreements.map((d) => flat(d.text))],

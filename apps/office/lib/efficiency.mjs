@@ -81,7 +81,7 @@ export function workload() {
       bucket.ok++
       if (['final', 'chat', 'joint'].includes(t.stage)) bucket.results++
     } else account(failedCost, t)
-    if (['lead', 'plan', 'review', 'vote', 'quality', 'opinion', 'joint'].includes(t.stage)) coordination += tokens || 0
+    if (['lead', 'plan', 'review', 'vote', 'quality', 'opinion', 'joint', 'options', 'ballot'].includes(t.stage)) coordination += tokens || 0
     if (t.stage === 'quality') {
       account(auditCost, t)
       if (t.outcome !== 'ok') audit.failed++

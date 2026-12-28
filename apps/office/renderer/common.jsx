@@ -42,6 +42,8 @@ export const roleNames = labels({
   lead: 'Kimin yapacağına karar veriyor',
   opinion: 'Görüş bildiriyor',
   joint: 'Ortak planı yazıyor',
+  options: 'Seçenekleri yazıyor',
+  ballot: 'Oy veriyor',
 })
 export const shortTime = (stamp) =>
   stamp ? new Date(stamp).toLocaleTimeString(intl(), { hour: '2-digit', minute: '2-digit' }) : '—'
@@ -303,6 +305,8 @@ export function activity(s, p, j, a, now, named = [], boss = p?.boss, bench = fa
         lead: 'think',
         opinion: 'think',
         joint: 'write',
+        options: 'write',
+        ballot: 'vote',
       }[working.stage],
     }
   // PAO-28A rule 3: not on the team -> the leisure corner whatever the account says

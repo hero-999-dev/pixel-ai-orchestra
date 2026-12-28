@@ -9,6 +9,7 @@ import {
   PlanActions,
   RoundLine,
   Standing,
+  VoteBoard,
   discussing,
   discussionHint,
   discussionPlan,
@@ -107,6 +108,10 @@ function Welcome({ a, send, write, working }) {
               ? tx(
                   'Seçtiğin yönetici teslimi hazırlar. İkinci model dosyaları ve yanıtı bağımsız olarak denetler.',
                 )
+              : p.rules.discuss && p.rules.discussEnd === 'vote'
+                ? tx(
+                    'Her model kendi görüşünü bildirir, sonra birbirlerini eleştirirler. Yönetici seçenekleri yazar, her model oy verir. Hiçbir dosya değişmez. İşi seçtiğin seçenekle sen başlatırsın.',
+                  )
               : p.rules.discuss
                 ? tx(
                     'Her model kendi görüşünü bildirir, sonra birbirlerini eleştirirler. Yönetici tek bir plan yazar. Hiçbir dosya değişmez. İşi bu plandan sen başlatırsın.',
@@ -223,7 +228,7 @@ export function Message({ m, prior }) {
     return f && <PreviewButton file={f} />
   }
   if (m.type === 'route') return null
-  if (m.type === 'message' && m.stage === 'opinion') return <Opinion m={m} />
+  if (m.type === 'message' && ['opinion', 'ballot'].includes(m.stage)) return <Opinion m={m} />
   if (m.type === 'revision') return <RevisionLink revision={j.revisionOf} />
   if (m.type !== 'message')
     return (
@@ -472,7 +477,7 @@ export function RunActions() {
             {activeNames.length === 1 ? ' · ' + activeNames[0] : ''}
           </b>
           <small>
-            {j.discuss && j.stage === 'opinion' ? discussionProgress(j) + ' · ' : ''}
+            {j.discuss && ['opinion', 'ballot'].includes(j.stage) ? discussionProgress(j) + ' · ' : ''}
             {say('{used} / {max} çağrı', { used: j.used, max: j.rules.maxCalls })}
             {' · '}
             {countLabel(Object.keys(j.inflight).length, 'çalışan', 'active', 'active')}
@@ -1082,6 +1087,12 @@ export function Chat() {
               )}
               <Unfinished />
               <DeliveryRating />
+              {j.final?.vote && (
+                <>
+                  <VoteBoard />
+                  <Standing />
+                </>
+              )}
               {j.discuss && previousOK(j) && <PlanActions />}
             </>
           )}

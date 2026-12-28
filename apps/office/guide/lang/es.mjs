@@ -67,6 +67,10 @@ export default {
       "El líder escribe las decisiones, los pasos, los riesgos y los desacuerdos pendientes. Si omite una objeción sin resolver, la aplicación la añade al plan. Los modelos que no pudieron participar aparecen debajo de las respuestas."
     ],
     [
+      "Terminar con una votación",
+      "Si en Reglas de trabajo eliges Votación en Final del debate, el responsable escribe de 2 a 5 opciones en lugar de un plan. Cada modelo vota una vez sin ver los demás votos y la aplicación los cuenta. La ganadora aparece seleccionada, pero puedes iniciar otra opción. En caso de empate decides tú. La votación añade una llamada por modelo: hasta trece con cuatro modelos y dos rondas. Si todos están de acuerdo antes, no se vota y se escribe un plan común."
+    ],
+    [
       "Del plan al trabajo",
       "Responde a las preguntas, elige el modo de trabajo y pulsa Empezar con este plan. La nueva tarea recibe este plan, que solo se puede iniciar una vez. El modo elegido se aplica únicamente a esa tarea."
     ],

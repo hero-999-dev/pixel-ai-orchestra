@@ -17,4 +17,4 @@ Ekran: görüşler tur tur ve tek satırlık özetle durur, tıklanınca tamamı
 
 Bedel: tartışma işin kendisinden önce çağrı harcar. Dört model ve iki tur dokuz çağrıdır. Çok uzun planlar yeni işe kısaltılarak geçer: önce adım açıklamaları kısalır, adım başlıkları hep kalır, sığmayan bölümün adı yazılır; sahibin yanıtları ve talimatları kısaltılmaz.
 
-Yapılmadı: modellerin plandan kendiliğinden işe geçmesi, oylamayla karar ve üçten fazla tur.
+Yapılmadı: modellerin plandan kendiliğinden işe geçmesi, oylamayla karar ve üçten fazla tur. Oylama daha sonra PAO-75A ile seçenek olarak eklendi.

@@ -65,7 +65,7 @@ export function benchmark(a) {
 }
 export function taskDomain(job, call) {
   if (call.stage === 'plan') return 'agentic'
-  if (['opinion', 'joint'].includes(call.stage)) return 'reasoning'
+  if (['opinion', 'joint', 'options', 'ballot'].includes(call.stage)) return 'reasoning'
   const key = [job.request, call.role, call.focus?.title, call.focus?.brief]
     .join(' ')
     .toLowerCase()

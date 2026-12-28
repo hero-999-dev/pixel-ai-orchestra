@@ -67,6 +67,10 @@ export default {
       "Il responsabile scrive decisioni, passaggi, rischi e disaccordi rimasti. Se tralascia un’obiezione non risolta, l’app la aggiunge al piano. I modelli che non hanno potuto partecipare sono indicati sotto le risposte."
     ],
     [
+      "Concludere con un voto",
+      "Se nelle impostazioni del flusso scegli Votazione in Fine della discussione, il responsabile scrive da 2 a 5 opzioni invece di un piano. Ogni modello vota una volta senza vedere gli altri voti e l’app li conta. L’opzione vincente è già selezionata, ma puoi avviarne un’altra. In caso di parità decidi tu. Il voto aggiunge una chiamata per modello: fino a tredici con quattro modelli e due turni. Se tutti sono già d’accordo, non si vota e si scrive un piano comune."
+    ],
+    [
       "Dal piano al lavoro",
       "Rispondi alle domande, scegli la modalità di lavoro e premi Inizia con questo piano. La nuova attività riceve questo piano, che si può avviare una sola volta. La modalità scelta vale solo per quell’attività."
     ],

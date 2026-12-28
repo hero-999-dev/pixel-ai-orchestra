@@ -156,6 +156,8 @@ export const titles = labels({
   lead: 'Lider kararı',
   opinion: 'Görüş',
   joint: 'Ortak plan',
+  options: 'Seçenekler',
+  ballot: 'Oy',
 })
 export const rules = {
   parts: 5,
@@ -175,6 +177,8 @@ export const rules = {
   pair: false,
   discuss: false,
   discussRounds: 2,
+  // How a discussion ends (PAO-75A): one shared 'plan', or a 'vote' on several options.
+  discussEnd: 'plan',
   apiRouting: 'fallback',
   apiLimit: 0,
   // Run the project's own test command after a delivery without asking (PAO-22A).
@@ -235,6 +239,7 @@ export function normalizeRules(raw = {}) {
     o.apiLimit = Math.min(100000, Math.max(1, Math.floor(usd * 1e6 + 1e-8)) / 1e6)
   o.tokenTarget = cleanTarget(raw.tokenTarget)
   if (['off', 'balanced', 'lean'].includes(raw.stageEffort)) o.stageEffort = raw.stageEffort
+  if (['plan', 'vote'].includes(raw.discussEnd)) o.discussEnd = raw.discussEnd
   // Rule 1: one way of working at a time.
   if (o.pair) o.discuss = false
   return o
@@ -255,7 +260,8 @@ export function reviewTargets(o, round, total = o.parts) {
 // `voices` is the number of different models and counts for a discussion only.
 export function estimateCalls(o, direct = false, voices = 0) {
   if (direct) return 1
-  if (o.discuss) return voices * o.discussRounds + 1
+  // A vote adds one ballot per voice; the manager writes the options instead of the plan.
+  if (o.discuss) return voices * (o.discussRounds + (o.discussEnd === 'vote' ? 1 : 0)) + 1
   if (o.pair) return 2
   const targets = reviewTargets(o, 1)
   return 2 + o.parts + o.rounds * (targets.length + new Set(targets).size) + o.reviewers + Number(!!o.quality)

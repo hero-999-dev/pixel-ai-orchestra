@@ -28,6 +28,10 @@ async function scheduleOnly({ job, call }) {
     // Never the early end: the forecast shows the most a discussion can use.
     reply.stance = 'partly'
     reply.objections = [{ text: 'ok' }]
+  } else if (call.stage === 'options') {
+    reply.options = ['1', '2'].map((title) => ({ title, steps: [{ title: 'ok', brief: 'ok' }] }))
+  } else if (call.stage === 'ballot') {
+    reply.choice = 'O1'
   } else if (call.stage === 'joint') {
     reply.steps = [{ title: 'ok', brief: 'ok' }]
   }

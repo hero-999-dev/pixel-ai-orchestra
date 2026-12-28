@@ -81,6 +81,10 @@ export const copy = {
         'Yönetici kararları, adımları, riskleri ve kalan görüş ayrılıklarını yazar. Çözülmeyen bir itirazı atlarsa uygulama onu plana ekler. Konuşamayan modeli de yanıtların altında görürsün.',
       ],
       [
+        'Oylama ile bitir',
+        'İş akışı ayarlarında Tartışmanın sonu için Oylama seçersen yönetici tek plan yerine 2-5 seçenek yazar. Her model diğerlerinin oyunu görmeden bir oy verir, oyları uygulama sayar. Kazanan seçenek hazır gelir ama başka birini de başlatabilirsin. Eşitlikte seçimi sen yaparsın. Oylama, model başına bir çağrı ekler: dört model ve iki turla en fazla on üç. Herkes önceden anlaşırsa oylama yapılmaz, ortak plan yazılır.',
+      ],
+      [
         'Plandan işe geç',
         'Soruları yanıtla, çalışma biçimini seç ve Bu planla işe başla düğmesine bas. Yeni iş bu planı alır ve plan bir kez başlatılır. Seçtiğin biçim yalnızca o iş için geçerlidir.',
       ],
@@ -426,6 +430,10 @@ export const copy = {
       [
         'The shared plan',
         'The manager writes the decisions, steps, risks and open disagreements. If an unresolved objection is left out, the app adds it to the plan. Models that could not take part are listed below the answers.',
+      ],
+      [
+        'End with a vote',
+        'If you choose Vote under How the discussion ends in the workflow settings, the manager writes 2-5 options instead of one plan. Every model votes once without seeing the other votes, and the app counts them. The winner is preselected, but you can start another option. You decide a tie. A vote adds one call per model: up to thirteen with four models and two rounds. If everybody agrees beforehand, there is no vote and a shared plan is written.',
       ],
       [
         'From plan to work',

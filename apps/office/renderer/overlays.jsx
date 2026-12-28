@@ -58,7 +58,7 @@ import { FileShelf } from './floor.jsx'
 import { RunUsage } from './analytics.jsx'
 import { Forecast } from './forecast.jsx'
 import { Answer } from './answer.jsx'
-import { Standing, discussionProgress } from './discussion.jsx'
+import { Standing, VoteBoard, discussionProgress } from './discussion.jsx'
 import { AuditEvidence, JumpBar } from './evidence.jsx'
 import { testHeld, testWarning } from '../lib/decide.mjs'
 import { missed } from '../lib/steer.mjs'
@@ -320,7 +320,7 @@ function Details({ close }) {
           {j.final && (
             <button className="btn primary" onClick={() => open('delivery')}>
               <FileCheck size={16} />
-              {j.discuss ? tx('Ortak planı aç') : tx('Teslimi aç')}
+              {j.final.vote ? tx('Oylama sonucunu aç') : j.discuss ? tx('Ortak planı aç') : tx('Teslimi aç')}
             </button>
           )}
           {j.status === 'planReview' && (
@@ -1216,7 +1216,7 @@ function Delivery({ close }) {
     })
   return (
     <Modal
-      title={j.discuss ? tx('Ortak plan') : tx('Teslim ve inceleme')}
+      title={j.final?.vote ? tx('Oylama sonucu') : j.discuss ? tx('Ortak plan') : tx('Teslim ve inceleme')}
       icon={<FileCheck size={19} />}
       sub={j.title}
       width={790}
@@ -1266,6 +1266,7 @@ function Delivery({ close }) {
         {nameOf(j, j.final.agent, j.final)}
         {j.tally?.description ? ' · ' + j.tally.description : ''}
       </h3>
+      {j.final?.vote && <VoteBoard />}
       {j.discuss && <Standing />}
       <Answer text={j.final?.answer} />
       <RunUsage compact />
