@@ -116,7 +116,7 @@ export default {
     ],
     [
       "Garder une décision d’un livrable",
-      "Quand un travail a passé l’audit indépendant, le responsable peut proposer une courte décision. Lisez le texte. Si vous désactivez « Ajouter à la mémoire partagée lors de l’approbation », seul le livrable est approuvé. Si vous rouvrez ou supprimez le livrable, la décision liée est retirée. Une note dont vous modifiez le texte devient indépendante."
+      "Quand un travail a passé l’audit indépendant, le responsable peut proposer une courte décision. Lisez le texte. Si vous désactivez « Ajouter à la mémoire partagée lors de l’approbation », seul le livrable est approuvé. Si vous rouvrez ou supprimez le livrable, la décision liée est retirée. Une note dont vous modifiez le texte devient indépendante. Pour les tâches arrivées par la boîte de réception, cette option est désactivée au départ."
     ],
     [
       "Arrêter le partage",
@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Ultracode",
-      "Si la version installée de Claude Code le propose, Ultracode apparaît en dernier dans la liste de réflexion d’un membre Claude. Claude répartit le travail entre ses propres sous-agents ; c’est plus long et votre limite s’épuise plus vite. Il ne fonctionne qu’avec l’accès complet et pour un travail qui modifie des fichiers ; sinon, l’appel se fait en XHigh et l’historique indique XHigh. L’application ne choisit jamais ce niveau d’elle-même.",
+      "Si la version installée de Claude Code le propose, Ultracode apparaît en dernier dans la liste de réflexion d’un membre Claude. Claude répartit le travail entre ses propres sous-agents ; c’est plus long et votre limite s’épuise plus vite. Il ne fonctionne qu’avec l’accès complet et pour un travail qui modifie des fichiers ; sinon, l’appel se fait en XHigh et l’historique indique XHigh. L’application ne choisit jamais ce niveau d’elle-même. Si vous annulez la tâche, Claude et les programmes qu’il a lancés sont arrêtés. Les fichiers déjà écrits sont marqués comme interrompus et leurs modifications peuvent être annulées. Un programme auxiliaire qui s’est détaché de Claude peut continuer à écrire des fichiers. L’annulation ne touche pas aux fichiers modifiés ensuite.",
     ],
     [
       "Qui est au repos ?",
@@ -197,6 +197,10 @@ export default {
     [
       "Consigne pour la tâche en cours",
       "Pendant qu’une tâche d’équipe réelle avance, vous pouvez compléter votre demande avec **Ajouter une consigne** dans la discussion. La tâche ne s’arrête pas. L’étape en cours à ce moment ne voit pas la consigne, la suivante la verra. Pour une longue étape avec accès complet, cela peut prendre jusqu’à 30 minutes. Pour arrêter tout de suite, utilisez « Mettre en pause ». Une consigne arrivée après la livraison est confiée au modèle auteur comme étape supplémentaire si la limite d’appels de la tâche le permet. Sinon, la tâche se termine avec un avertissement et **Demander une correction** contient déjà le texte. **Transmise à une étape** signifie que la consigne est parvenue au modèle, pas qu’elle a été suivie. Les messages directs à une CLI et les simulations n’acceptent pas de consignes."
+    ],
+    [
+      "Une discussion interrompue",
+      "Si vous arrêtez une discussion, fermez l’application ou si la limite de temps ou de sortie est atteinte, la dernière partie du texte visible est conservée avec la mention « Non terminé ». Si la réponse était déjà complète au moment de l’arrêt, elle est conservée en entier. Ce n’est pas un livrable. Ce texte ne peut pas être approuvé et n’est pas ajouté à votre message suivant. Si la tâche est terminée plus tard, ce texte est supprimé. Les connexions qui n’affichent pas de texte pendant le travail, comme Mistral et GLM, ne laissent rien à conserver. Un texte incomplet qui ressemble à des données privées n’est pas conservé non plus. Dans les deux cas, une ligne vous l’indique. Si l’application plante ou si l’ordinateur s’éteint brusquement, le texte incomplet est perdu."
     ]
   ],
   "input": [

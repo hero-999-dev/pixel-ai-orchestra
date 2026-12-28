@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { office, fixture, finish, temp } from './helpers.mjs'
+import { after, office, fixture, finish, program, temp } from './helpers.mjs'
+import { cliTurn } from '../lib/runner.mjs'
 import { changeJournal, digest, reconcileChanges, undoPlan } from '../lib/workspace.mjs'
 import { OfficeError } from '../lib/capacity.mjs'
 
@@ -155,6 +156,68 @@ for (const code of ['quota', 'timeout', 'provider'])
     assert.equal(j.halts?.final, undefined, 'the note ends with the step')
     assert.equal(j.rules.maxCalls, before + (code === 'quota' ? 1 : 0), 'only a refused call is given back')
   })
+
+// docs/karar-PAO-73A.md section 4, a known limit: a helper that detached itself is not
+// found any more when the program that started it has gone. It may go on writing. Undo
+// must leave such a file alone.
+test('a detached helper can outlive a cancelled job, and undo leaves what it changed later', async (t) => {
+  const dir = temp(t)
+  const p = program(
+    t,
+    `const work = "const fs = require('node:fs'); setInterval(() => { if (fs.existsSync('go')) fs.writeFileSync('b.txt', 'later') }, 50)"
+fs.writeFileSync('a.txt', 'made')
+fs.writeFileSync('b.txt', 'made')
+const start = "const c = require('node:child_process').spawn(process.execPath, ['-e', " + JSON.stringify(work) + "], { detached: true, stdio: 'ignore' }); c.unref(); console.log(c.pid)"
+const middle = spawn(process.execPath, ['-e', start], { stdio: ['ignore', 'pipe', 'ignore'] })
+let helper = ''
+middle.stdout.on('data', (s) => (helper += s))
+middle.on('close', () => note({ helper: Number(helper) }))
+setInterval(() => {}, 1000)`,
+  )
+  const c = office(t, {
+    turn: (req) =>
+      cliTurn(req.agent, req.prompt, req.photos, req.signal, req.progress, req.reader, { reach: req.reach, root: req.root, stage: req.call.stage }, p.spec),
+  })
+  c.add(dir)
+  c.settings({ reachAll: 'full' })
+  c.updateProject({ mode: 'live', direct: true, members: ['opus'], boss: 'opus', rules: { apiRouting: 'off' } })
+  const id = c.newRun({ request: 'Sayaç ekle' })
+  const until = async (ready) => {
+    for (let i = 0; i < 200 && !ready(); i++) await new Promise((r) => setTimeout(r, 50))
+    return ready()
+  }
+  assert.ok(await until(p.started))
+  const { helper } = p.seen()
+  assert.ok(helper > 0)
+  after(t, async () => {
+    try {
+      process.kill(helper)
+    } catch {}
+    // Its working folder stays locked until it has really gone.
+    const free = () => {
+      try {
+        fs.renameSync(dir, dir + '-free')
+        fs.renameSync(dir + '-free', dir)
+        return true
+      } catch {
+        return false
+      }
+    }
+    assert.ok(await until(free))
+  })
+  c.command({ id, op: 'cancel' })
+  const j = await finish(c, id)
+  assert.equal(j.status, 'cancelled')
+  assert.deepEqual(j.files.map((f) => [f.name, f.interrupted]).sort(), [['a.txt', true], ['b.txt', true]])
+  process.kill(helper, 0)
+  fs.writeFileSync(at(dir, 'go'), '')
+  assert.ok(await until(() => read(dir, 'b.txt') === 'later'))
+  const list = c.undoList({ id })
+  assert.deepEqual(list.files.map((f) => f.name), ['a.txt'])
+  assert.deepEqual(list.blocked, [{ name: 'b.txt', reason: 'changed' }])
+  c.undoJob({ id, names: ['a.txt'] })
+  assert.deepEqual([read(dir, 'a.txt'), read(dir, 'b.txt')], [null, 'later'])
+})
 
 test('a refusal that still spent tokens is not given back', async (t) => {
   const { c } = broken(t, 'quota', { in: 8000, out: 0, total: 8000 })

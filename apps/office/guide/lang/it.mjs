@@ -116,7 +116,7 @@ export default {
     ],
     [
       "Salva una decisione dalla consegna",
-      "Quando un lavoro supera la revisione indipendente, il responsabile può proporre una breve decisione. Leggi il testo. Se disattivi l'opzione Con l'approvazione, aggiungi alla memoria condivisa, viene approvata solo la consegna. Se riapri o elimini la consegna, la decisione collegata viene ritirata. Una nota di cui hai modificato il testo resta indipendente."
+      "Quando un lavoro supera la revisione indipendente, il responsabile può proporre una breve decisione. Leggi il testo. Se disattivi l'opzione Con l'approvazione, aggiungi alla memoria condivisa, viene approvata solo la consegna. Se riapri o elimini la consegna, la decisione collegata viene ritirata. Una nota di cui hai modificato il testo resta indipendente. Per i lavori arrivati dalla posta in arrivo questa opzione parte disattivata."
     ],
     [
       "Interrompi la condivisione",
@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Ultracode",
-      "Se la versione installata di Claude Code lo offre, Ultracode compare per ultimo nell’elenco del ragionamento di un collaboratore Claude. Claude divide il lavoro tra i propri sottoagenti; richiede più tempo e consuma il tuo limite più in fretta. Funziona solo con accesso completo e nei lavori che modificano file; altrimenti la chiamata usa XHigh e il registro riporta XHigh. L’app non sceglie mai questo livello da sola.",
+      "Se la versione installata di Claude Code lo offre, Ultracode compare per ultimo nell’elenco del ragionamento di un collaboratore Claude. Claude divide il lavoro tra i propri sottoagenti; richiede più tempo e consuma il tuo limite più in fretta. Funziona solo con accesso completo e nei lavori che modificano file; altrimenti la chiamata usa XHigh e il registro riporta XHigh. L’app non sceglie mai questo livello da sola. Se annulli il lavoro, Claude e i programmi che ha avviato vengono fermati. I file già scritti sono segnati come interrotti e le loro modifiche si possono annullare. Un programma ausiliario che si è staccato da Claude può continuare a scrivere file. L’annullamento non tocca i file modificati in seguito.",
     ],
     [
       "Chi è in pausa?",
@@ -197,6 +197,10 @@ export default {
     [
       "Istruzioni a un lavoro in corso",
       "Mentre un lavoro live del team è in corso, puoi integrare la richiesta con **Aggiungi istruzione** nella chat. Il lavoro non si ferma. Il passaggio in corso non vede l'istruzione, il successivo sì. In un passaggio lungo con accesso completo possono volerci fino a 30 minuti. Per fermare subito, usa Sospendi. Un'istruzione arrivata dopo la consegna viene data al modello che ha scritto come passaggio in più, se il limite di chiamate del lavoro lo consente. Altrimenti il lavoro finisce con un avviso e **Chiedi una correzione** propone il testo già pronto. **Passata a un passaggio** dice che il modello ha ricevuto l'istruzione, non dimostra che l'abbia eseguita. I messaggi diretti alla CLI e le prove non accettano istruzioni."
+    ],
+    [
+      "Una chat interrotta",
+      "Se fermi una chat, chiudi l’app o si raggiunge il limite di tempo o di output, l’ultima parte del testo visibile viene conservata con l’etichetta Non concluso. Se la risposta era già completa quando l’hai fermata, viene conservata per intero. Non è una consegna. Non può essere approvata e non viene aggiunta al messaggio successivo. Se il lavoro viene completato in seguito, questo testo viene rimosso. Le connessioni che non mostrano testo mentre lavorano, come Mistral e GLM, non lasciano nulla da conservare. Non viene conservato nemmeno un testo incompleto che sembra contenere dati privati. In entrambi i casi una riga te lo segnala. Se l’app si blocca o il computer si spegne all’improvviso, il testo incompleto va perso."
     ]
   ],
   "input": [

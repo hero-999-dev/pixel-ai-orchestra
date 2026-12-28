@@ -4,11 +4,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { DatabaseSync } from 'node:sqlite'
-import { temp, office, fixture, access, windowOf, snap, finish, testImage } from './helpers.mjs'
+import { temp, office, fixture, access, windowOf, snap, finish, testImage, program } from './helpers.mjs'
 import { OfficeError, normalizeSnapshot } from '../lib/capacity.mjs'
 import { tally, readReply } from '../lib/protocol.mjs'
 import { estimateCalls } from '../lib/catalog.mjs'
 import { createJob } from '../lib/workflow.mjs'
+import { cliTurn } from '../lib/runner.mjs'
 async function waitFor(fn, timeout = 6000) {
   const limit = Date.now() + timeout
   while (!fn() && Date.now() < limit) await delay(15)
@@ -390,4 +391,74 @@ test('preview blocks live submissions and still admits rehearsal tasks', async (
   assert.equal(c.book.calls.length, 0)
   c.updateProject({ mode: 'demo' })
   assert.equal((await finish(c, c.newRun({ request: 'Okay' }))).status, 'review')
+})
+// docs/karar-PAO-73A.md: the first Claude seat runs a fake program that is refused.
+// Everything else, and every later Claude call, goes to the fixture and is counted.
+const RESET = Math.floor(Date.now() / 1000) + 5 * 86400
+const refusal = (extra = '') => `${extra}
+note()
+process.stdout.write(JSON.stringify({ type: 'system', subtype: 'init', tools: [] }) + '\\n')
+process.stdout.write(JSON.stringify({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: ${RESET}, rateLimitType: 'seven_day' } }) + '\\n')
+process.exitCode = 1`
+async function limited(t, body) {
+  const dir = temp(t),
+    fake = program(t, body),
+    log = []
+  const connections = access()
+  connections.codex.ready = false
+  const c = office(t, {
+    connections,
+    turn: async (req) => {
+      const { stage } = req.call
+      log.push({ stage, id: req.agent.id, pool: req.agent.pool, prompt: req.prompt })
+      if (stage === 'final' && log.filter((x) => x.stage === 'final').length === 1)
+        return cliTurn(
+          req.agent,
+          req.prompt,
+          req.photos,
+          req.signal,
+          req.progress,
+          req.reader,
+          { reach: req.reach, root: req.root, stage, limit: req.limit },
+          fake.spec,
+        )
+      if (stage === 'final') return { text: JSON.stringify({ summary: 's', answer: 'a', files: [] }) }
+      if (stage === 'quality') return { text: JSON.stringify({ verdict: 'pass', answer: 'ok', checks: ['c'] }) }
+      return fixture(req)
+    },
+  })
+  c.add(dir)
+  c.updateProject({ mode: 'live', smart: true })
+  c.settings({ reachAll: 'full' })
+  const id = c.newRun({ request: 'Yeni özellik ekle: sayaç' })
+  const before = c.getJob(id).rules.maxCalls
+  const j = await finish(c, id)
+  assert.ok(fake.started())
+  return { c, log, j, before }
+}
+const finals = (log) => log.filter((x) => x.stage === 'final')
+function handedOver({ c, log, j, before }) {
+  assert.equal(j.status, 'review', j.problem)
+  assert.deepEqual(finals(log).map((x) => x.pool === 'claude'), [true, false])
+  assert.equal(log.filter((x) => x.pool === 'claude').length, 1, 'the sleeping account is not asked again')
+  assert.deepEqual(Object.keys(c.book.sleeps), ['live:claude'])
+  assert.equal(c.book.sleeps['live:claude'].until, RESET * 1000)
+  assert.equal(c.book.sleeps['live:claude'].estimated, false)
+  const sleeps = j.events.filter((e) => e.type === 'sleep')
+  assert.deepEqual(sleeps.map((e) => e.until), [RESET * 1000])
+  assert.equal(j.events.filter((e) => e.type === 'handoff' && e.from === finals(log)[0].id).length, 1)
+  assert.equal(j.rules.maxCalls, before + 1, 'the refused call is given back')
+}
+test('a limit the Claude CLI reports as an event rests the account until its reset, and the next seat finishes', async (t) => {
+  const run = await limited(t, refusal())
+  handedOver(run)
+  assert.equal(run.j.files.length, 0)
+  assert.doesNotMatch(finals(run.log)[1].prompt, /unfinishedFiles/)
+})
+test('the same limit after the program wrote a file marks it interrupted and tells the next seat', async (t) => {
+  const run = await limited(t, refusal("fs.writeFileSync('half.mjs', 'export const half = 1\\n')"))
+  handedOver(run)
+  assert.equal(run.j.files.find((f) => f.name === 'half.mjs').interrupted, true)
+  assert.match(finals(run.log)[1].prompt, /unfinishedFiles/)
+  assert.match(finals(run.log)[1].prompt, /half\.mjs/)
 })

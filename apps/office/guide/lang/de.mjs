@@ -116,7 +116,7 @@ export default {
     ],
     [
       "Entscheidung aus einer Abgabe speichern",
-      "Hat die Arbeit die unabhängige Prüfung bestanden, kann der Manager eine kurze Entscheidung vorschlagen. Lies den Text. Schaltest du „Bei der Freigabe ins gemeinsame Gedächtnis aufnehmen“ aus, wird nur die Abgabe freigegeben. Öffnest du die Abgabe wieder oder löschst du sie, wird die verknüpfte Entscheidung zurückgezogen. Eine Notiz, deren Text du änderst, bleibt eigenständig."
+      "Hat die Arbeit die unabhängige Prüfung bestanden, kann der Manager eine kurze Entscheidung vorschlagen. Lies den Text. Schaltest du „Bei der Freigabe ins gemeinsame Gedächtnis aufnehmen“ aus, wird nur die Abgabe freigegeben. Öffnest du die Abgabe wieder oder löschst du sie, wird die verknüpfte Entscheidung zurückgezogen. Eine Notiz, deren Text du änderst, bleibt eigenständig. Bei Aufgaben aus dem Eingang ist diese Option anfangs ausgeschaltet."
     ],
     [
       "Teilen beenden",
@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Ultracode",
-      "Wenn die installierte Version von Claude Code es anbietet, steht Ultracode als Letztes in der Denkstufen-Liste eines Claude-Mitarbeiters. Claude teilt die Arbeit auf eigene Unteragenten auf; das dauert länger und verbraucht dein Limit schneller. Es läuft nur mit Vollzugriff und bei Arbeiten, die Dateien ändern; sonst läuft der Aufruf mit XHigh und so steht es auch im Protokoll. Die App wählt diese Stufe nie selbst.",
+      "Wenn die installierte Version von Claude Code es anbietet, steht Ultracode als Letztes in der Denkstufen-Liste eines Claude-Mitarbeiters. Claude teilt die Arbeit auf eigene Unteragenten auf; das dauert länger und verbraucht dein Limit schneller. Es läuft nur mit Vollzugriff und bei Arbeiten, die Dateien ändern; sonst läuft der Aufruf mit XHigh und so steht es auch im Protokoll. Die App wählt diese Stufe nie selbst. Brichst du die Aufgabe ab, werden Claude und die von ihm gestarteten Programme beendet. Bereits geschriebene Dateien gelten als unterbrochen, ihre Änderungen lassen sich zurücknehmen. Ein Hilfsprogramm, das sich von Claude gelöst hat, kann weiter Dateien schreiben. Beim Zurücknehmen bleiben später geänderte Dateien unberührt.",
     ],
     [
       "Wer macht Pause?",
@@ -197,6 +197,10 @@ export default {
     [
       "Anweisung für die laufende Aufgabe",
       "Solange eine Live-Teamaufgabe läuft, kannst du deine Anfrage im Chat mit **Anweisung hinzufügen** ergänzen. Die Aufgabe hält dabei nicht an. Der gerade laufende Schritt sieht die Anweisung nicht, erst der nächste. Bei einem langen Schritt mit Vollzugriff kann das bis zu 30 Minuten dauern. Zum sofortigen Stoppen nutzt du „Anhalten“. Kommt eine Anweisung nach der Abgabe, geht sie als zusätzlicher Schritt an das Modell, das geschrieben hat, sofern das Aufruflimit der Aufgabe es zulässt. Sonst endet die Aufgabe mit einer Warnung, und unter **Korrektur anfordern** steht der Text schon bereit. **An Schritt übergeben** heißt, dass das Modell die Anweisung bekommen hat, und beweist nicht, dass sie umgesetzt wurde. Direkte CLI-Nachrichten und Proben nehmen keine Anweisungen an."
+    ],
+    [
+      "Ein abgebrochener Chat",
+      "Wenn du einen Chat stoppst, die App schließt oder das Zeit- oder Ausgabelimit erreicht ist, bleibt der letzte Teil des sichtbaren Textes mit dem Vermerk „Nicht abgeschlossen“ erhalten. War die Antwort beim Stoppen schon fertig, bleibt sie ganz erhalten. Das ist keine Abgabe. Der Text kann nicht freigegeben werden und wird deiner nächsten Nachricht nicht hinzugefügt. Wird die Aufgabe später abgeschlossen, wird dieser Text entfernt. Verbindungen wie Mistral und GLM, die während der Arbeit keinen Text zeigen, hinterlassen nichts. Auch ein unfertiger Text, der nach privaten Daten aussieht, wird nicht aufbewahrt. In beiden Fällen weist dich eine Zeile darauf hin. Stürzt die App ab oder geht der Computer plötzlich aus, ist der unfertige Text verloren."
     ]
   ],
   "input": [

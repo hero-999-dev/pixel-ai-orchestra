@@ -6,7 +6,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
-import { after, agent, fixture, finish, office, temp } from './helpers.mjs'
+import { after, agent, fixture, finish, office, program, temp } from './helpers.mjs'
 import {
   ULTRACODE_PROBE,
   claudeStamp,
@@ -280,29 +280,6 @@ test('text that arrives in pieces is also replaced by the last turn', () => {
   assert.match(answer, /^Real answer/)
 })
 
-// A stand-in for the Claude program: notes how it was started, then runs `body`.
-function program(t, body) {
-  const dir = temp(t)
-  const script = path.join(dir, 'fake.mjs')
-  const dump = path.join(dir, 'dump.json')
-  fs.writeFileSync(
-    script,
-    `import fs from 'node:fs'
-import { spawn } from 'node:child_process'
-const note = (extra) => {
-  fs.writeFileSync(process.argv[2] + '.part', JSON.stringify({ args: process.argv.slice(3), env: process.env, input: fs.readFileSync(0, 'utf8'), ...extra }))
-  fs.renameSync(process.argv[2] + '.part', process.argv[2])
-}
-${body}
-`,
-  )
-  return {
-    spec: { bin: process.execPath, baseArgs: [script, dump] },
-    root: dir,
-    seen: () => JSON.parse(fs.readFileSync(dump, 'utf8')),
-    started: () => fs.existsSync(dump),
-  }
-}
 const turn = (p, effort, scope = {}, signal = new AbortController().signal) =>
   cliTurn(
     { ...opus(), effort },
@@ -369,6 +346,56 @@ setInterval(() => {}, 1000)`,
   await failed
   assert.ok(await until(() => !pids.some(alive)), 'a process is still running')
 })
+
+// docs/karar-PAO-73A.md section 4. The program writes a file, starts a child and works on.
+for (const op of ['cancel', 'pause'])
+  test('a job stopped with ' + op + ' ends the whole tree, counts the call once and keeps the file undoable', async (t) => {
+    const dir = temp(t),
+      log = []
+    const p = program(
+      t,
+      `const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
+fs.writeFileSync('half.mjs', 'export const half = 1\\n')
+note({ pids: [process.pid, child.pid] })
+setInterval(() => {}, 1000)`,
+    )
+    const c = office(t, {
+      capabilities: can,
+      turn: (req) => {
+        log.push(req.agent.id)
+        const scope = { reach: req.reach, root: req.root, stage: req.call.stage, limit: req.limit, ultra: req.ultra }
+        return cliTurn(req.agent, req.prompt, req.photos, req.signal, req.progress, req.reader, scope, p.spec)
+      },
+    })
+    c.add(dir)
+    c.settings({ overrides: { opus: { effort: 'ultracode', reach: 'full' } } })
+    c.updateProject({ mode: 'live', direct: true, members: ['opus', 'sol'], boss: 'opus', rules: { apiRouting: 'off', autoHandoff: true } })
+    const id = c.newRun({ request: 'Sayaç ekle' })
+    assert.ok(await until(p.started))
+    const { pids, args } = p.seen()
+    after(t, () => pids.filter(alive).forEach((pid) => process.kill(pid)))
+    assert.equal(args[args.indexOf('--effort') + 1], 'ultracode')
+    assert.ok(pids.every(alive))
+    c.command({ id, op })
+    const j = await finish(c, id)
+    assert.ok(await until(() => !pids.some(alive)), 'a process is still running')
+    assert.equal(j.status, op === 'cancel' ? 'cancelled' : 'paused')
+    assert.deepEqual(log, ['opus'], 'no other seat starts')
+    assert.equal(j.used, 1)
+    const calls = c.book.calls.filter((x) => x.run === id)
+    assert.deepEqual(calls.map((x) => x.outcome), ['cancelled'])
+    assert.equal(calls[0].meter.source, 'unknown')
+    const [file] = j.files
+    assert.equal(j.files.length, 1)
+    assert.deepEqual([file.name, file.interrupted, !!file.applied], ['half.mjs', true, true])
+    assert.deepEqual(j.halts.chat.names, ['half.mjs'])
+    // A paused job goes on or is cancelled first; then its files can go back.
+    if (op === 'pause') c.command({ id, op: 'cancel' })
+    const { files } = c.undoList({ id })
+    assert.deepEqual(files, [{ name: 'half.mjs', act: 'delete' }])
+    c.undoJob({ id, names: ['half.mjs'] })
+    assert.equal(fs.existsSync(path.join(dir, 'half.mjs')), false)
+  })
 
 // One Claude seat at Ultracode answers a request on its own.
 async function solo(t, { request = 'Sayaç ekle', reach = 'full', capabilities = can, usage = {}, mode = 'live' } = {}) {

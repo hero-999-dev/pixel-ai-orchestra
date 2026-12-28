@@ -352,7 +352,7 @@ function Stage() {
   const people = seatPlan(all, director, boss, needed)
   // The bench never changes a team member's desk label; a bench label is told apart
   // from everybody drawn.
-  const drawn = people.map((a) => ({ ...a, enabled: true }))
+  const drawn = people.map((a) => ({ ...a, enabled: true, bench: benched.has(a.id) }))
   const actors = people.map((a) => {
     // Replay: someone without a record only rests in the corner (rule 5).
     const { action, wakeLabel, wakeDetail, bench: resting } =

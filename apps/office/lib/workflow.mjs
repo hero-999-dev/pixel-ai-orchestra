@@ -269,6 +269,18 @@ export const auditLimit = (j, stage) =>
 // docs/karar-PAO-55A.md: long coding work was cut at the general 15 minutes.
 const ASKS_ITSELF = new Set(['lead', 'repair', 'fix'])
 export const WRITE_LIMIT = 30 * 60 * 1000
+// docs/karar-PAO-73A.md: what a stopped chat had written so far, never a delivery. The next
+// seat's answer drops it. An empty text says that nothing could be kept.
+const STOPPED = ['cancelled', 'timeout', 'size']
+function keepUnfinished(j, call, agent, err, out, reader) {
+  let text = ''
+  try {
+    text = readReply(err.finished || out?.text, call, j).answer
+  } catch {
+    text = reader?.kept() || ''
+  }
+  if (text || !j.unfinished?.text) j.unfinished = { text, agent, at: Date.now(), why: err.code }
+}
 const WRITING = ['chat', 'branch', 'final', 'fix', 'repair', 'syntax']
 // "Change no file" for the whole job. "Nothing outside this folder" or "nothing else" is still coding.
 const NO_WRITE = [
@@ -635,6 +647,7 @@ export class Workflow {
     } else if (['final', 'chat', 'joint'].includes(stage)) {
       saved.route = routeSnapshot(agent)
       j.final = saved
+      delete j.unfinished
       action = 'write'
     } else if (stage === 'repair' || stage === 'fix') {
       saved.route = routeSnapshot(agent)
@@ -1129,6 +1142,7 @@ export class Workflow {
         }
       } catch (e) {
         err = signal.aborted ? new OfficeError('cancelled', tx('İş durduruldu.')) : e
+        if (stage === 'chat' && err !== e) Object.assign(err, { usage: e?.usage, finished: e?.finished })
         checkTool(e?.usage)
         if (part) part.status = 'queued'
       } finally {
@@ -1156,6 +1170,8 @@ export class Workflow {
         }
         if (source.steer) this.steerSettled(j, key, source)
         access?.release?.()
+        if (submitted && stage === 'chat' && j.mode === 'live' && STOPPED.includes(err?.code))
+          keepUnfinished(j, call, id, err, out, this.readers?.get(ticket.id))
         this.readers?.delete(ticket.id)
         delete j.inflight[key]
         if (submitted) {
@@ -1400,6 +1416,8 @@ export class Workflow {
       offered = j.files.some((f) => f.key === key)
     if (offered && j.checks) delete j.checks.proof
     if (source.wrote) stepWrote(j)
+    // PAO-73A: a note written before this step describes an older delivery.
+    if ((source.wrote || offered || done) && j.final) delete j.final.projectNote
     if (!done) return
     // A delivery without files is the answer itself.
     if (!source.wrote && !auditFiles(j).length) j.final = { ...j.final, answer: done.answer }
@@ -1452,6 +1470,7 @@ export class Workflow {
       // A saved repair answer is a repair, also when the restart came before the mark.
       if (j.answers.repair && !j.checks.repaired) {
         j.checks.repaired = true
+        delete j.final.projectNote
         if (!j.checkSteps.retested) this.staleTest(j)
         this.save(j)
       }
@@ -1511,12 +1530,16 @@ export class Workflow {
       if (signal.aborted || !(e instanceof OfficeError)) throw e
       j.stage = prior
       j.checkSteps.repairFailed = true
-      if (source.wrote) this.staleTest(j)
+      if (source.wrote) {
+        this.staleTest(j)
+        delete j.final.projectNote
+      }
       this.mark(j, 'warning', { stage: 'repair', text: tx('Test düzeltmesi yapılamadı. ') + shortReason(e) })
       return
     }
     j.stage = prior
     j.checks.repaired = true
+    delete j.final.projectNote
     this.staleTest(j)
     this.save(j)
     check(signal)
@@ -1636,7 +1659,11 @@ export class Workflow {
   // The audit describes an earlier version. It stays readable, never as current.
   supersede(j) {
     if (j.quality) j.quality.superseded = true
-    if ((j.fix.wrote || j.fix.changed) && j.checks) delete j.checks.proof
+    if (j.fix.wrote || j.fix.changed) {
+      if (j.checks) delete j.checks.proof
+      // PAO-73A: the proposed note describes the delivery before the fix. A later pass must not bring it back.
+      if (j.final) delete j.final.projectNote
+    }
     if (j.fix.wrote && j.test) j.test.stale = true
     if (j.fix.wrote && j.test && j.checks) j.checks.status = 'stale'
   }

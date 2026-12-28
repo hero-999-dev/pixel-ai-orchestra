@@ -1724,6 +1724,7 @@ export default {
   "Bu bilgisayardaki tüm kullanım": "Gesamte Nutzung auf diesem Computer",
   "Orchestra ile": "Über Orchestra",
   "ClaWus bu toplamlara Orchestra çağrılarını da katar. Önbellekten okunan tokenlar dahildir.": "ClaWus zählt die Aufrufe von Orchestra in diesen Summen mit. Aus dem Cache gelesene Tokens sind enthalten.",
+  "Yarım kalan yanıttan metin saklanamadı.": "Von der unvollständigen Antwort konnte kein Text aufbewahrt werden.",
 }
 
 // Words that follow a number, by plural form.

@@ -165,10 +165,18 @@ export function deskLabels(a, team) {
   const others = team.filter(
     (b) => b.id !== a.id && b.enabled !== false && base && hostedVariant(b.model).base === base,
   )
-  if (!others.length) return { name: a.name, restName: a.name }
-  const name = displayModel(a, { compact: true }).split(' ')[0]
   const host = hostLabel(a.pool)
   const short =
     { claude: 'C', google: 'G', codex: 'X', cursor: 'Cu', mistral: 'V' }[a.pool] || host.slice(0, 2)
+  if (!others.length) {
+    // docs/karar-PAO-73A.md: the first word is enough where nobody else has it.
+    const word = (b) => String(b.alias || b.name || '').split(' ')[0]
+    const same = team.filter((b) => b.id !== a.id && b.enabled !== false && norm(word(b)) === norm(word(a)))
+    if (!same.length) return { name: a.name, restName: word(a) }
+    // Somebody off the team never lengthens a member's label, so a one-word name steps aside.
+    const outside = a.enabled === false || same.some((b) => b.bench === false)
+    return { name: a.name, restName: outside && word(a) === a.name ? a.name + ' ' + short : a.name }
+  }
+  const name = displayModel(a, { compact: true }).split(' ')[0]
   return { name: name + ' · ' + host, restName: name + ' ' + short }
 }

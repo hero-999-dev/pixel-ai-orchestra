@@ -19,11 +19,36 @@ export function after(t, cb) {
 export function temp(t) {
   const home = fs.realpathSync.native(os.tmpdir())
   const dir = fs.mkdtempSync(path.join(home, 'px-office-test-'))
-  after(t, () => {
+  // Windows can hold the folder of a program that has just ended. rmSync gives up at
+  // once there, whatever its maxRetries says; the promise version really waits.
+  after(t, async () => {
     if (path.dirname(dir) === home && path.basename(dir).startsWith('px-office-test-'))
-      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+      await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })
   })
   return dir
+}
+// A stand-in for the Claude program: notes how it was started, then runs `body`.
+export function program(t, body) {
+  const dir = temp(t)
+  const script = path.join(dir, 'fake.mjs')
+  const dump = path.join(dir, 'dump.json')
+  fs.writeFileSync(
+    script,
+    `import fs from 'node:fs'
+import { spawn } from 'node:child_process'
+const note = (extra) => {
+  fs.writeFileSync(process.argv[2] + '.part', JSON.stringify({ args: process.argv.slice(3), env: process.env, input: fs.readFileSync(0, 'utf8'), ...extra }))
+  fs.renameSync(process.argv[2] + '.part', process.argv[2])
+}
+${body}
+`,
+  )
+  return {
+    spec: { bin: process.execPath, baseArgs: [script, dump] },
+    root: dir,
+    seen: () => JSON.parse(fs.readFileSync(dump, 'utf8')),
+    started: () => fs.existsSync(dump),
+  }
 }
 export const agent = (id) => ({ ...cast.find((a) => a.id === id), enabled: true })
 export const access = () => Object.fromEntries(Object.keys(providers).map((k) => [k, { ready: true }]))

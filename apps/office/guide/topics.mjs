@@ -130,7 +130,7 @@ export const copy = {
       ],
       [
         'Teslimden karar kaydet',
-        'Bağımsız denetimden geçen çalışmada yönetici kısa bir karar önerebilir. Metni oku. Onaylarken ortak hafızaya ekle seçeneğini kapatırsan yalnızca teslim onaylanır. Teslimi yeniden açarsan ya da silersen ona bağlı karar geri çekilir. Metnini değiştirdiğin not bağımsız kalır.',
+        'Bağımsız denetimden geçen çalışmada yönetici kısa bir karar önerebilir. Metni oku. Onaylarken ortak hafızaya ekle seçeneğini kapatırsan yalnızca teslim onaylanır. Teslimi yeniden açarsan ya da silersen ona bağlı karar geri çekilir. Metnini değiştirdiğin not bağımsız kalır. Gelen kutusundan gelen işlerde bu seçenek kapalı başlar.',
       ],
       [
         'Paylaşımı durdur',
@@ -158,7 +158,7 @@ export const copy = {
       ],
       [
         'Ultracode',
-        'Claude Code’un kurulu sürümü sunuyorsa Claude çalışanının düşünme listesinde en sonda Ultracode görünür. Claude işi kendi alt ajanlarına böler; bu daha uzun sürer ve limitini daha hızlı tüketir. Yalnızca tam erişimli ve dosya değiştiren işlerde çalışır; başka durumda çağrı XHigh ile yapılır ve kayıtta XHigh yazar. Uygulama bu düzeyi hiçbir zaman kendisi seçmez.',
+        'Claude Code’un kurulu sürümü sunuyorsa Claude çalışanının düşünme listesinde en sonda Ultracode görünür. Claude işi kendi alt ajanlarına böler; bu daha uzun sürer ve limitini daha hızlı tüketir. Yalnızca tam erişimli ve dosya değiştiren işlerde çalışır; başka durumda çağrı XHigh ile yapılır ve kayıtta XHigh yazar. Uygulama bu düzeyi hiçbir zaman kendisi seçmez. İşi iptal edersen Claude ve başlattığı programlar durdurulur. Yazılmış dosyalar kesilmiş sayılır ve geri alınabilir. Claude’dan ayrılıp kendi başına çalışan bir yardımcı program ise dosya yazmayı sürdürebilir. Geri alma, sonradan değişen dosyalara dokunmaz.',
       ],
       [
         'Kim molada?',
@@ -211,6 +211,10 @@ export const copy = {
       [
         'Çalışan işe talimat',
         'Canlı bir ekip işi sürerken sohbetteki **Talimat ekle** ile isteğe ek yapabilirsin. İş durmaz. O anda çalışan adım talimatı görmez, sonraki adım görür. Tam erişimli uzun bir adımda bu 30 dakikayı bulabilir. Hemen durdurmak için Duraklat’ı kullan. Teslimden sonra gelen talimat, işin çağrı sınırında yer varsa yazan modele bir ek adım olarak verilir. Yer yoksa iş uyarıyla biter ve **Düzeltme iste** metni hazır getirir. **Adıma verildi** talimatın modele iletildiğini söyler, uygulandığını kanıtlamaz. Doğrudan CLI mesajları ve denemeler talimat almaz.',
+      ],
+      [
+        'Yarıda kalan sohbet',
+        'Sohbeti durdurursan, uygulamayı kapatırsan ya da süre veya çıktı sınırı dolarsa ekranda görünen metnin son bölümü “Tamamlanmadı” etiketiyle saklanır. Durdurduğunda yanıt zaten bitmişse tamamı saklanır. Bu metin teslim değildir. Onaylanmaz ve sonraki mesaja eklenmez. İş sonradan tamamlanırsa bu metin kaldırılır. Mistral ve GLM gibi çalışırken metin göstermeyen bağlantılarda metin saklanamaz. Yarım bir metin özel bilgiye benziyorsa o da saklanmaz. Her iki durumda bunu söyleyen bir satır görürsün. Uygulama çökerse ya da bilgisayar birden kapanırsa yarım metin kaybolur.',
       ],
     ],
     input: [
@@ -473,7 +477,7 @@ export const copy = {
       ],
       [
         'Keep a decision from a delivery',
-        'When independent review passes, the manager can suggest a short decision. Read it before approving. Uncheck Add to shared memory on approval to approve the delivery alone. Reopening or deleting a delivery withdraws its linked decision. Editing the text turns it into an independent note.',
+        'When independent review passes, the manager can suggest a short decision. Read it before approving. Uncheck Add to shared memory on approval to approve the delivery alone. Reopening or deleting a delivery withdraws its linked decision. Editing the text turns it into an independent note. For jobs that came through the inbox, this option starts switched off.',
       ],
       [
         'Stop sharing',
@@ -501,7 +505,7 @@ export const copy = {
       ],
       [
         'Ultracode',
-        'If the installed Claude Code offers it, Ultracode appears last in the thinking list of a Claude worker. Claude splits the work among its own sub-agents; this takes longer and uses up your limit faster. It only runs with full access and on work that changes files; otherwise the call runs at XHigh and the record says XHigh. The app never chooses this level by itself.',
+        'If the installed Claude Code offers it, Ultracode appears last in the thinking list of a Claude worker. Claude splits the work among its own sub-agents; this takes longer and uses up your limit faster. It only runs with full access and on work that changes files; otherwise the call runs at XHigh and the record says XHigh. The app never chooses this level by itself. If you cancel the job, Claude and the programs it started are stopped. Files already written are marked as interrupted and can be undone. A helper program that detached itself from Claude may go on writing files. Undo leaves files alone that changed later.',
       ],
       [
         'Who is resting?',
@@ -554,6 +558,10 @@ export const copy = {
       [
         'Instructions for a running job',
         'While a live team job runs, use **Add instruction** in the chat to add to your request. The job does not stop. The step running at that moment does not see the instruction, the next one does. In a long full-access step this can take up to 30 minutes. To stop at once, use Pause. An instruction that arrives after the delivery goes to the author as one extra step if the job’s call limit has room. If not, the job ends with a warning and **Request revision** has the text ready. **Given to a step** says the model received the instruction, not that it was carried out. Direct CLI messages and rehearsals take no instructions.',
+      ],
+      [
+        'A chat that was cut short',
+        'If you stop a chat, close the app, or the time or output limit is reached, the last part of the text on screen is kept and marked “Not finished”. If the answer was already complete when you stopped, all of it is kept. It is not a delivery. It cannot be approved and is not added to your next message. If the job is completed later, this text is removed. Connections that show no text while they work, such as Mistral and GLM, leave nothing to keep. A partial text that looks like private information is not kept either. In both cases a line tells you so. If the app crashes or the computer shuts down suddenly, the partial text is lost.',
       ],
     ],
     input: [

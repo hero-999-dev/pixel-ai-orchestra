@@ -291,6 +291,37 @@ export function Message({ m, prior }) {
     </article>
   )
 }
+// docs/karar-PAO-73A.md: what a stopped chat had written. Not a delivery, so nothing to
+// approve, rate or continue from here.
+function Unfinished() {
+  const { s, j } = useOffice()
+  const u = j.unfinished
+  if (!u || j.final || ['queued', 'running', 'waiting', 'stopping'].includes(j.status)) return null
+  const a = j.team.find((x) => x.id === u.agent)
+  if (!u.text)
+    return (
+      <div className="note">
+        <Info size={14} />
+        <span>
+          {tx('Tamamlanmadı')} · {tx('Yarım kalan yanıttan metin saklanamadı.')}
+        </span>
+      </div>
+    )
+  return (
+    <article className="message unfinished">
+      <div className="reply-heading">
+        <div className="msghead">
+          <Avatar a={a} size={26} />
+          <b title={displayModel(a)}>{displayModel(a, { compact: true })}</b>
+          <span>{tx('Tamamlanmadı')}</span>
+          <time>{shortTime(u.at)}</time>
+        </div>
+        <CopyText label={tx('Yanıtı kopyala')} text={u.text} />
+      </div>
+      <Answer text={u.text} key={s.general.ui} />
+    </article>
+  )
+}
 function RevisionLink({ revision }) {
   const { act } = useOffice()
   if (!revision) return null
@@ -1032,6 +1063,7 @@ export function Chat() {
                   <RoundLine key={'round-' + row.round} round={row.round} />
                 ),
               )}
+              <Unfinished />
               <DeliveryRating />
               {j.discuss && previousOK(j) && <PlanActions />}
             </>

@@ -169,6 +169,7 @@ export function publicJob(j) {
     'events',
     'participants',
     'final',
+    'unfinished',
     'quality',
     'auditHistory',
     'validationNote',
@@ -335,6 +336,8 @@ export class OfficeController {
         if (v.reach === 'full') {
           j.unrecorded = true
           if (key.startsWith('steer-')) stepWrote(j)
+          // PAO-73A: the note describes the delivery before this half-done step.
+          if (j.final) delete j.final.projectNote
           j.halts = { ...j.halts, [key]: { names: j.halts?.[key]?.names || [], unknown: true } }
           event(j, 'warning', {
             stage: v.stage,
@@ -1161,6 +1164,7 @@ export class OfficeController {
     const id = this.newRun(
       {
         request: j.request,
+        suggestNote: true,
         names: j.context.map((f) => f.name),
         photos,
         rehearseLimit: false,
@@ -1418,7 +1422,13 @@ export class OfficeController {
         a.id,
         origin,
       )
-    } else id = this.newRun({ request: task.request, answerOnly: task.answerOnly }, null, null, origin)
+    } else
+      id = this.newRun(
+        { request: task.request, answerOnly: task.answerOnly, suggestNote: true },
+        null,
+        null,
+        origin,
+      )
     return { job: id, stage: this.inboxJob(id)?.status || 'queued' }
   }
   inboxJob(id) {
@@ -1429,7 +1439,13 @@ export class OfficeController {
       this.queue.find((q) => q.id === id) ||
       this.repo.load(id)
     if (!j) return null
-    return { status: j.status, answer: j.final?.answer || '', problem: j.status === 'blocked' ? j.problem || '' : '', held: testHeld(j) }
+    return {
+      status: j.status,
+      answer: j.final?.answer || '',
+      unfinished: j.final ? '' : j.unfinished?.text || '',
+      problem: j.status === 'blocked' ? j.problem || '' : '',
+      held: testHeld(j),
+    }
   }
   enqueue(j) {
     if (this.tasks.has(j.id) || this.queue.some((q) => q.id === j.id)) return
@@ -2319,6 +2335,7 @@ export class OfficeController {
             consoleSeat: j.consoleSeat,
             ...(j.via ? { via: j.via, ...(j.from ? { from: j.from } : {}) } : {}),
             request: j.request,
+            ...(j.unfinished ? { unfinished: j.unfinished } : {}),
             team: j.team.map(({ id, name, model, pool, look, effort }) => ({
               id,
               name,

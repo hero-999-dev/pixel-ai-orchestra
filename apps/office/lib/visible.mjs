@@ -3,15 +3,13 @@
 import { redact } from './workspace.mjs'
 
 const MAX = 32_000
+const KEPT = 8_000
+const PRIVATE =
+  /<\/?(?:think(?:ing)?|reasoning|analysis|tool_call|scratchpad)\b|-----BEGIN |(?:api[_-]?key|password|secret|access[_-]?token|authorization|parola|şifre)["']?\s*[:=]/iu
 const clean = (value) => {
   if (typeof value !== 'string') return ''
   const s = value.slice(0, MAX).replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '')
-  if (
-    /<\/?(?:think(?:ing)?|reasoning|analysis|tool_call|scratchpad)\b|-----BEGIN |(?:api[_-]?key|password|secret|access[_-]?token|authorization|parola|şifre)["']?\s*[:=]/iu.test(
-      s,
-    )
-  )
-    return ''
+  if (PRIVATE.test(s)) return ''
   return redact(s)
     .replace(/\b(?:sk-|gh[pousr]_|Bearer\s+)[^\s]*/gi, '[…]')
     .replace(/[\uD800-\uDBFF]$/, '')
@@ -131,6 +129,15 @@ export function publicStream(pool, stage) {
     updates = 0
   let snapshot = null,
     fresh = false
+  // docs/karar-PAO-73A.md: the newest part, for a chat that is stopped. The live view
+  // stops growing at MAX. A private sign anywhere before it bars the whole text.
+  let tail = '',
+    barred = false,
+    // The text ends where a message or block ended, so its last word is finished.
+    whole = false
+  // Cursor sends the pieces of a message and then the message itself.
+  let said = '',
+    from = 0
   const record = () => {
     dirty = true
     at = Date.now()
@@ -141,7 +148,13 @@ export function publicStream(pool, stage) {
     if (fresh) {
       fresh = false
       text = ''
+      tail = ''
+      barred = false
     }
+    barred = PRIVATE.test(replace ? fragment : tail.slice(-200) + fragment) || (barred && !replace)
+    tail = replace ? fragment : tail + fragment
+    if (tail.length > 2 * MAX) tail = tail.slice(-MAX)
+    whole = replace
     if (!replace && text.length >= MAX) return
     if (
       /<\/?(?:think(?:ing)?|analysis|reasoning|tool_call|scratchpad)\b/iu.test(text.slice(-24) + fragment)
@@ -155,6 +168,18 @@ export function publicStream(pool, stage) {
     text = replace ? fragment.slice(0, MAX) : text + fragment.slice(0, MAX - text.length)
     record()
   }
+  function cursor(row) {
+    if (!row) return
+    const again = [from, 0].find((i) => {
+      const length = said.length - i
+      return length > 3 && row.length >= length && row.startsWith(said.slice(i))
+    })
+    if (again === undefined && whole) from = said.length
+    const more = again === undefined ? row : row.slice(said.length - again)
+    said += more
+    if (more) receive(more)
+    else whole = true
+  }
   function line(input) {
     let v
     try {
@@ -162,6 +187,8 @@ export function publicStream(pool, stage) {
     } catch {
       return
     }
+    // The message before a tool call is over.
+    if (pool === 'cursor' && v?.type === 'tool_call') whole = true
     if (
       !v ||
       typeof v !== 'object' ||
@@ -187,6 +214,7 @@ export function publicStream(pool, stage) {
           !privateChannel(e.content_block)
         )
           receive(e.content_block.text)
+        if (e?.type === 'content_block_stop') whole = true
       } else if (v.type === 'assistant' && (!text || fresh)) receive(textBlocks(v), true)
     } else if (pool === 'codex') {
       if (privateChannel(v.item)) return
@@ -216,10 +244,7 @@ export function publicStream(pool, stage) {
         visibleType(step.type)
       )
         receive(step.text_delta)
-    } else if (pool === 'cursor' && v.type === 'assistant') {
-      const delta = textBlocks(v)
-      if (delta) receive(delta, !!text && delta.startsWith(text) && text.length > 3)
-    }
+    } else if (pool === 'cursor' && v.type === 'assistant') cursor(textBlocks(v))
   }
   return {
     feed(chunk) {
@@ -229,6 +254,16 @@ export function publicStream(pool, stage) {
       trailing = pieces.pop()
       if (trailing.length > 1_000_000) trailing = ''
       for (const row of pieces) if (row) line(row)
+    },
+    // An unfinished last word is left out here too, and the filter sees the whole window
+    // before it is shortened. '' = nothing may be kept.
+    kept() {
+      if (hidden || barred || stage !== 'chat') return ''
+      const end = tail.slice(-MAX)
+      return clean(whole ? end : end.replace(/\S+$/u, ''))
+        .trim()
+        .slice(-KEPT)
+        .replace(/^[\uDC00-\uDFFF]/, '')
     },
     view() {
       if (!dirty) return snapshot

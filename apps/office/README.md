@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.3
+# Pixel AI Orchestra 0.4.4
 
 Kılavuz: [English](../../docs/office/guide/en.html) · [Türkçe](../../docs/office/guide/tr.html) · [Polski](../../docs/office/guide/pl.html) · [Deutsch](../../docs/office/guide/de.html) · [Français](../../docs/office/guide/fr.html) · [Italiano](../../docs/office/guide/it.html) · [Español](../../docs/office/guide/es.html) · [Português](../../docs/office/guide/pt.html) · [Teknik kaynaklar](../../docs/office/sources.md)
 

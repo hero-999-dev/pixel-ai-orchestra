@@ -17,6 +17,7 @@ import english from '../lib/en.mjs'
 
 const LOW = 'Yeni özellik ekle: sayaç'
 const NOTE = 'talimat-kanarya: başlığı mavi yap'
+const DECISION = 'Sayaç her zaman sıfırdan başlar ve elle değiştirilmez.'
 const usage = { in: 500, out: 200 }
 const reply = (o) => ({ usage, text: JSON.stringify(o) })
 
@@ -45,7 +46,7 @@ function setup(t, { verdicts = ['pass'], full = false, smart = true, set = {}, a
         }
         const body = `print(${log.length})\n`
         if (req.reach === 'full') fs.writeFileSync(path.join(dir, 'app.py'), body)
-        return reply({ summary: stage, answer: stage + '-cevap', files: req.reach === 'full' ? [] : [{ path: 'app.py', content: body }] })
+        return reply({ summary: stage, answer: stage + '-cevap', projectNote: DECISION, files: req.reach === 'full' ? [] : [{ path: 'app.py', content: body }] })
       }
       return fixture(req)
     },
@@ -130,6 +131,26 @@ test('an instruction during the extra step never loops past the call limit', asy
   assert.equal(j.status, 'review')
   assert.ok(j.used <= Math.max(j.rules.maxCalls, j.smart.ceiling))
   assert.equal(j.steers.length - (j.steered || 0), missed(j).length)
+})
+test('PAO-73A: a step or a test repair after the delivery drops the proposed note', async (t) => {
+  const noted = async (c) => finish(c, c.newRun({ request: LOW, suggestNote: true }))
+  const plain = await noted(setup(t).c)
+  assert.equal(plain.final.projectNote, DECISION)
+  const steered = await noted(setup(t, { at: { final: once() } }).c)
+  assert.equal(steered.steered, 1)
+  assert.equal(steered.final.projectNote, undefined)
+  let runs = 0
+  const { c, log } = setup(t, {
+    full: true,
+    tests: true,
+    set: { autoTest: true, maxCalls: 8 },
+    test: () => (++runs === 1 ? { command: 'python -m unittest', at: Date.now(), code: 1, output: 'Ran 3 tests in 0.01s\nFAILED (failures=1)' } : null),
+    repair: () => reply({ summary: 'onarım', answer: 'onarıldı', files: [] }),
+  })
+  const repaired = await noted(c)
+  assert.ok(stages(log).includes('repair'), stages(log).join())
+  assert.equal(repaired.checks.repaired, true)
+  assert.equal(repaired.final.projectNote, undefined)
 })
 test('full access: the step writes to disk and the audit sees the last version', async (t) => {
   const { c, dir, log } = setup(t, { full: true, at: { final: once() } })

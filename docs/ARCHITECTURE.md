@@ -1,6 +1,6 @@
 # Orchestra architecture
 
-## Pixel AI Orchestra 0.4.3 · Test desktop
+## Pixel AI Orchestra 0.4.4 · Test desktop
 
 The prompt builder keeps evidence separate from instructions. Identical versions of the same path can share a complete audit row through its `also` field. Differences in casing, whitespace or line endings preserve separate rows. An omitted combined row also marks the proposal incomplete. Local format observations advise the reviewer and never decide the verdict.
 
@@ -21,7 +21,7 @@ The Test application runs its own controller, provider transports and SQLite sto
 | Scope | The main process rechecks the brief independently of the client forecast. A coordination request influences team size. Independent reviews, plan approval, host identity and budget controls remain hard constraints. |
 | Project memory | The task references previewed note IDs and revisions. Each prompt checks scope and revocation immediately before inclusion. No notes in simulation or general chat. |
 | Learning | Numeric job signals join metered attempts within the same project and 30-day window. Real outcomes are compared by exact model, effort, provider, task family and stage. |
-| Activity | A transient public stream is read only for the selected model and run. Persist final records and usage even when a delivery fails validation. |
+| Activity | A transient public stream is read only for the selected model and run. A chat that is stopped keeps the last visible part in `unfinished`. Persist final records and usage even when a delivery fails validation. |
 | Studio | Only approved renderer sources and self-generated logos enter the package. Camera projection and zoom are adapted from the Engine. No library or game image assets are used. |
 
 ### Forecast and renewal

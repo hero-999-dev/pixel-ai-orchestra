@@ -4,6 +4,10 @@ const day = 86400000
 function future(t, now) {
   return Number.isFinite(t) && t > now && t < now + 32 * day ? Math.ceil(t) : null
 }
+// A provider's own reset stamp, in seconds or milliseconds.
+export function resetStamp(value, now = Date.now()) {
+  return typeof value === 'number' ? future(value < 1e11 ? value * 1000 : value, now) : null
+}
 export function retryAt(header, now = Date.now()) {
   const value = String(header ?? '').trim()
   if (!value || value.length > 120) return null
@@ -35,8 +39,10 @@ function duration(value, now) {
   }
   return future(now + ms, now)
 }
-function wallClock(h, m, zone, now) {
-  if (h > 23 || m > 59) return null
+const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')
+// `date` = { month, day, year? }. Without it, the next time the clock shows h:m.
+function wallClock(h, m, zone, now, date) {
+  if (!(h <= 23) || m > 59) return null
   try {
     // A time without a date means the next occurrence in the supplied zone.
     // Re-check the resulting components so a DST gap never turns into a false time.
@@ -54,8 +60,19 @@ function wallClock(h, m, zone, now) {
       return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute)
     }
     const current = wall(now)
-    const target = Math.floor(current / day) * day + h * 3600000 + m * 60000
-    const wanted = target <= current ? target + day : target
+    const time = h * 3600000 + m * 60000
+    let wanted
+    if (date) {
+      const on = (year) => Date.UTC(year, date.month, date.day)
+      const year = date.year || new Date(current).getUTCFullYear()
+      if (new Date(on(year)).getUTCDate() !== date.day) return null
+      wanted = on(year) + time
+      // Around New Year the date alone means the coming January.
+      if (!date.year && wanted <= current) wanted = on(year + 1) + time
+    } else {
+      wanted = Math.floor(current / day) * day + time
+      if (wanted <= current) wanted += day
+    }
     let guess = Math.floor(now / 60000) * 60000 + wanted - current
     for (let i = 0; i < 3; i++) {
       const delta = wanted - wall(guess)
@@ -64,6 +81,12 @@ function wallClock(h, m, zone, now) {
     }
   } catch {}
   return null
+}
+function hour(value, half) {
+  const h = Number(value)
+  if (!half) return h
+  if (h === 0 || h > 12) return NaN
+  return (h % 12) + (half.toLowerCase() === 'pm' ? 12 : 0)
 }
 export function resetHint(diagnostic, header = null, now = Date.now()) {
   const retry = retryAt(header, now)
@@ -77,12 +100,9 @@ export function resetHint(diagnostic, header = null, now = Date.now()) {
   )
   if (explicit) {
     const value = Number(explicit[1])
-    const t = /^reset/i.test(explicit[0])
-      ? value < 1e11
-        ? value * 1000
-        : value
-      : now + value * (explicit[2]?.toLowerCase() === 'ms' ? 1 : 1000)
-    const when = future(t, now)
+    const when = /^reset/i.test(explicit[0])
+      ? resetStamp(value, now)
+      : future(now + value * (explicit[2]?.toLowerCase() === 'ms' ? 1 : 1000), now)
     if (when) return when
   }
   const rel = text.match(
@@ -96,16 +116,19 @@ export function resetHint(diagnostic, header = null, now = Date.now()) {
     /\b(?:try again|retry|resets?|refreshes?)(?:\s+at|[-_]?at|[-_]?time)?["']?[\s:="']+(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d))/i,
   )
   if (iso) return retryAt(iso[1], now)
+  // "resets Dec 30, 5pm (Zone)": a weekly limit names the day, near New Year also the year.
+  const dated = text.match(
+    /\b(?:try again|retry|resets?|refreshes?)(?:\s+(?:at|on))?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?(?:,|\s+at)?\s+(\d{1,2})(?::(\d\d))?(?:\s*(am|pm)\b)?(?=\s|[.,]|$)(?:\s*\(([^()]{1,60})\)|\s+(UTC|GMT|[A-Za-z_]+\/[A-Za-z_]+)\b)?/i,
+  )
   const clock = text.match(
     /\b(?:try again at|retry at|resets?(?: at)?|refreshes? at)\s+(\d{1,2})(?::(\d\d))?(?:\s*(am|pm)\b)?(?=\s|[.,]|$)(?:\s*\(([^()]{1,60})\)|\s+(UTC|GMT|[A-Za-z_]+\/[A-Za-z_]+)\b)?/i,
   )
-  if (clock && (clock[2] || clock[3])) {
-    let h = Number(clock[1])
-    if (clock[3]) {
-      if (h === 0 || h > 12) return null
-      h = (h % 12) + (clock[3].toLowerCase() === 'pm' ? 12 : 0)
-    }
-    return wallClock(h, Number(clock[2] || 0), clock[4] || clock[5], now)
+  const timed = clock && (clock[2] || clock[3])
+  // A text that names two limits starts with the one that stopped the call.
+  if (dated && (dated[5] || dated[6]) && !(timed && clock.index < dated.index)) {
+    const date = { month: months.indexOf(dated[1].toLowerCase()), day: Number(dated[2]), year: Number(dated[3]) || 0 }
+    return wallClock(hour(dated[4], dated[6]), Number(dated[5] || 0), dated[7] || dated[8], now, date)
   }
+  if (timed) return wallClock(hour(clock[1], clock[3]), Number(clock[2] || 0), clock[4] || clock[5], now)
   return null
 }

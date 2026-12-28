@@ -1,8 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 import { office, fixture, finish, temp } from './helpers.mjs'
 import { compactDecision } from '../lib/project-notes.mjs'
 import { proposedDecision } from '../lib/memory.mjs'
+import { qualityVerdict } from '../lib/quality.mjs'
+import { OfficeError } from '../lib/capacity.mjs'
 const note = 'Bu tasarımda eşikler saniye cinsinden tutulur.'
 const setup = (t, verdict = 'pass') => {
   const c = office(t, {
@@ -191,6 +195,80 @@ test('only an exact owner-visible suggestion with an independent pass is eligibl
   assert.equal(c.state().memory.version, 2)
   approve(c, j, { remember: undefined })
   assert.equal(c.state().memory.notes.length, 0)
+})
+test('bulk approval stores no proposal', async (t) => {
+  const c = setup(t)
+  const j = await launch(c)
+  assert.equal(proposedDecision(j, c.state().memory), note)
+  const [{ id, projectId, stamp }] = (await c.dispatch('decideList')).rows
+  const result = await c.dispatch('decide', { action: 'accept', items: [{ id, projectId, stamp }] })
+  assert.deepEqual(result.done, [j.id])
+  assert.equal(c.getJob(j.id).status, 'done')
+  assert.equal(c.state().memory.notes.length, 0)
+  assert.equal(c.state().memory.version, 0)
+})
+// PAO-73A: the first audit asks for a fix, every later one passes.
+const fixed = (t, fix, full = false) => {
+  const dir = temp(t)
+  fs.writeFileSync(path.join(dir, 'app.py'), 'print(0)\n')
+  let audits = 0
+  const c = office(t, {
+    turn: async (req) => {
+      const { stage } = req.call
+      const usage = { in: 10, out: 7 }
+      if (stage === 'quality')
+        return { usage, text: JSON.stringify({ verdict: audits++ ? 'pass' : 'revise', answer: 'Rapor', checks: ['ok'] }) }
+      if (stage === 'fix') return { usage, text: JSON.stringify(await fix(c, req, dir)) }
+      if (stage !== 'final') return fixture(req)
+      if (req.reach === 'full') fs.writeFileSync(path.join(dir, 'app.py'), 'print(1)\n')
+      const files = req.reach === 'full' ? [] : [{ path: 'app.py', content: 'print(1)\n' }]
+      return { usage, text: JSON.stringify({ summary: 'Özet', answer: 'Teslim hazır.', projectNote: note, files }) }
+    },
+  })
+  c.add(dir)
+  c.updateProject({ mode: 'live', smart: true, rules: { apiRouting: 'off' } })
+  if (full) c.settings({ reachAll: 'full' })
+  return c
+}
+const risky = (c) => c.newRun({ request: 'Ödeme hatasını düzelt', projectId: c.current, suggestNote: true })
+test('a fix that changed the delivery drops the proposal, even though the next audit passes', async (t) => {
+  for (const [content, kept] of [
+    ['print(2)\n', false],
+    ['', true],
+  ]) {
+    const c = fixed(t, () => ({ summary: 'fix', answer: 'fix', files: content ? [{ path: 'app.py', content }] : [] }))
+    const j = await finish(c, risky(c))
+    assert.equal(j.status, 'review', j.problem)
+    assert.equal(!j.fix.changed, kept)
+    assert.equal(j.quality.verdict, 'pass')
+    assert.equal(proposedDecision(j, c.state().memory), kept ? note : '')
+    if (!kept) assert.throws(() => approve(c, j))
+  }
+})
+test('an interrupted fix that wrote a file drops the proposal for good', async (t) => {
+  let id
+  const c = fixed(
+    t,
+    (c, req, dir) => {
+      fs.writeFileSync(path.join(dir, 'app.py'), 'print("half")\n')
+      c.command({ op: 'pause', id })
+      throw new OfficeError('cancelled', 'stopped')
+    },
+    true,
+  )
+  id = risky(c)
+  let j = await finish(c, id)
+  assert.equal(j.status, 'paused', j.problem)
+  assert.equal(j.fix.status, 'interrupted')
+  c.command({ op: 'resume', id })
+  j = await finish(c, id)
+  assert.equal(j.status, 'review', j.problem)
+  // A pass the owner asks for later must not bring the old sentence back.
+  c.command({ op: 'quality', id, agent: j.team.find((a) => a.id !== j.final.agent && a.id !== 'vibeGlm').id })
+  j = await finish(c, id)
+  assert.equal(qualityVerdict(j), 'pass')
+  assert.equal(proposedDecision(j, c.state().memory), '')
+  assert.throws(() => approve(c, j))
 })
 test('approval and shared memory roll back together on disk failure', async (t) => {
   const c = setup(t)

@@ -6,7 +6,7 @@ import { benchmark, benchmarkSources } from '../lib/benchmarks.mjs'
 import { recentPerformance } from '../lib/efficiency.mjs'
 import { duration } from '../lib/console.mjs'
 import { voicesOf } from '../lib/discuss.mjs'
-import { isSpent } from '../lib/rest.mjs'
+import { isSpent, pickAsk, singleClick } from '../lib/rest.mjs'
 import { discussing } from './discussion.jsx'
 import { PersonFeed } from './person.jsx'
 import { Unusual } from './forecast.jsx'
@@ -1112,7 +1112,7 @@ function RestButtons({ id, answer, act }) {
         type="button"
         className="btn"
         disabled={answer === 'rest'}
-        onClick={() => act('rest', { key: id, answer: 'rest' })}
+        onClick={singleClick(() => act('rest', { key: id, answer: 'rest' }))}
       >
         <Moon size={14} />
         {tx('Molaya al')}
@@ -1121,53 +1121,55 @@ function RestButtons({ id, answer, act }) {
         type="button"
         className="btn"
         disabled={answer === 'use'}
-        onClick={() => act('rest', { key: id, answer: 'use' })}
+        onClick={singleClick(() => act('rest', { key: id, answer: 'use' }))}
       >
         {tx('Kullanmaya devam et')}
       </button>
     </>
   )
 }
-// Closed cards stay closed until that window is no longer asked about.
+// Closed questions stay closed until that window is no longer asked about.
 const closedAsks = new Set()
+let shownAsk = ''
+// docs/karar-PAO-73A.md: one quiet line above the page, one account at a time.
 export function RestAsk() {
   const { s, act } = useOffice()
   const [, redraw] = useState(0)
   const all = s.asks || []
   for (const key of closedAsks) if (!all.some((x) => x.key === key)) closedAsks.delete(key)
-  const asks = all.filter((x) => !closedAsks.has(x.key))
-  if (!asks.length) return null
+  const { ask, count } = pickAsk(all, closedAsks, shownAsk)
+  shownAsk = ask?.key || ''
+  if (!ask) return null
   const close = () => {
-    for (const x of asks) closedAsks.add(x.key)
+    closedAsks.add(ask.key)
     redraw((n) => n + 1)
   }
+  const name = [providers[ask.pool]?.name, periods[ask.period], ask.scope === 'all' ? '' : ask.scope]
+    .filter(Boolean)
+    .join(' · ')
+  const question = tx('Kota %5’in altına indi. Molaya alalım mı?')
+  const left = say('{value} kaldı', { value: percent(Math.floor(ask.left * 10) / 10, 1) })
+  const more = [
+    ask.reset ? tx('Yenileme') + ' ' + dateTime(ask.reset) : '',
+    tx('Yanıt verene kadar çalışmaya devam eder.'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
-    <div className="toast restask" role="alert">
-      <div className="row split">
-        <b>{tx('Kota %5’in altına indi. Molaya alalım mı?')}</b>
-        <Icon title={tx('Kapat')} onClick={close}>
-          <X size={16} />
-        </Icon>
-      </div>
-      {asks.map((x) => (
-        <div key={x.key} className="restchoice">
-          <span>
-            <b>{providers[x.pool]?.name}</b>
-            <small>
-              {[
-                periods[x.period],
-                x.scope === 'all' ? '' : x.scope,
-                say('{value} kaldı', { value: percent(Math.floor(x.left * 10) / 10, 1) }),
-                x.reset ? tx('Yenileme') + ' ' + dateTime(x.reset) : '',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </small>
-          </span>
-          <RestButtons id={x.key} answer="" act={act} />
-        </div>
-      ))}
-      <small>{tx('Yanıt verene kadar çalışmaya devam eder.')}</small>
+    <div
+      className="restask"
+      role="alert"
+      // A held Enter must not answer for the next account either.
+      onKeyDown={(e) => e.repeat && e.key === 'Enter' && e.preventDefault()}
+    >
+      <p title={[name, left, question, more].join('\n')}>
+        <b>{name}</b> <small>{left}</small> {question} <small>{more}</small>
+      </p>
+      {count > 1 && <small>1/{count}</small>}
+      <RestButtons id={ask.key} answer="" act={act} />
+      <Icon title={tx('Kapat')} onClick={singleClick(close)}>
+        <X size={16} />
+      </Icon>
     </div>
   )
 }

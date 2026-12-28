@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.3
+# Pixel AI Orchestra 0.4.4
 
 [Fable ve Opus için Türkçe görev devri · 21 Aralık 2026](HANDOVER-FABLE-OPUS.md) · [Teslim kaydı ve ilk kararlar](docs/devir-PAO-21A.md)
 
@@ -75,11 +75,19 @@ The quality panel keeps earlier reviews, including the version numbers used by e
 
 The chat window classifies the draft locally. The allocation preview receives sanitized scope flags, fixed reason codes and a photo count, never draft contents. It uses a private book and returns selection reasons. Expand a subscription for recent use on the same host, model and reasoning setting. The measured-only rule requires all applicable reported windows to be current. Right after a service reset, Office can wait for the next measurement for about ten minutes. Manual readings need an explicit update. Earlier valid measurements may release a blocked route ahead of its next check.
 
+### Stopped chats, provider limits and the quota question
+
+The rules and known limits are in [PAO-73A](docs/karar-PAO-73A.md). A live chat ended by a stop, app close, timeout or the output cap first looks for a finished result line from Claude, Cursor or Google. Without one, the newest 8,000 visible characters that pass the privacy filter go to `j.unfinished`, never to `final`. The text is never approved, learned from or added to a later prompt, and a later delivery removes it. Raw stdout must stay inside `cliTurn`. Its temporary folder is removed with `fs.promises.rm`: on Windows `fs.rmSync` was measured to ignore `maxRetries`, and a failed removal would throw the answer away. The inbox result file carries this text in its own `unfinished` field; senders must not read it as `answer`.
+
+After a failed Claude call only, `cliResponse` reads the last `rate_limit_event` and `api_error_status`. An unknown shape falls back to the error text. A stated reset puts the whole account to sleep until then. A limit that names one Claude model gives only the 15 minute rest, so the other models are not blocked for days. `lib/reset.mjs` reads dated texts such as “resets Dec 30, 5pm (Zone)”. The event was seen by name in the installed program, not in a real refused call.
+
+The question below 5% is one line between the title bar and the page (`RestAsk` in `renderer/team.jsx`, order in `pickAsk` in `lib/rest.mjs`). It shows one account window at a time. Keep the three grid rows of `.shell` in step when changing the title bar height. Cancelling Ultracode ends the process tree, but a helper that detached itself can go on writing.
+
 ### Auto, memory and the live member view
 
 Auto selects a single response, a producer and reviewer, two to five branches or a full meeting. The queue reclassifies the submitted brief in the main process. Revisions and explicit reviews retain their independent check. The ceiling respects project settings. Retry only the failed stage and leave room for the remaining check. A decision to use an alternate subscription never grants a paid API route.
 
-Project notes are a separate feature from local verification notes. The user sees matched notes before submitting a request. Queue only the matching IDs and revisions. Recheck permission at each call and skip changed or removed notes. Eligibility requires the same named project and a live request. A suggested decision is saved only after explicit acceptance with a fresh independent review. The activity panel records prompt inclusion counts. Inclusion cannot prove what a model read.
+Project notes are a separate feature from local verification notes. The user sees matched notes before submitting a request. Queue only the matching IDs and revisions. Recheck permission at each call and skip changed or removed notes. Eligibility requires the same named project and a live request. A suggested decision is saved only after explicit acceptance with a fresh independent review. Team jobs from the inbox and jobs started from a discussion plan can also suggest one. For inbox jobs the option starts unticked, and any later step that changed the delivery (audit fix, added instruction, test repair) drops the suggestion. The activity panel records prompt inclusion counts. Inclusion cannot prove what a model read.
 
 The member window combines settings with a separate transcript for the selected project, run, mode and seat. Stream only allowlisted public text. Omit private thinking, tool arguments, raw packets and incomplete proposals. A receipt can contain metering without a valid delivery. Store performance by project, host, model, effort and stage, using at most 30 days of live history. Noisy quota errors and interruptions do not count as poor answers.
 

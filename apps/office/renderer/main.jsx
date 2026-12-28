@@ -273,6 +273,7 @@ function App() {
         }
       >
         <Top />
+        {!s.unsaved && <RestAsk />}
         <div className="body">
           {showLeft && <Rail />}
           <Floor />
@@ -296,7 +297,6 @@ function App() {
           </button>
         </div>
       )}
-      {!s.unsaved && !stack.length && <RestAsk />}
       {alert && !stack.length && (
         <div className="toast" role="alert">
           <AlertCircle size={16} />

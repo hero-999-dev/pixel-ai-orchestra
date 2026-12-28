@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { agent, finish, fixture, office, opts, snap, windowOf } from './helpers.mjs'
 import { rules } from '../lib/catalog.mjs'
 import { statusOf } from '../lib/capacity.mjs'
-import { restAsks, tidyRests } from '../lib/rest.mjs'
+import { pickAsk, restAsks, singleClick, tidyRests } from '../lib/rest.mjs'
 import { restNotice } from '../lib/notice.mjs'
 
 // docs/karar-PAO-65A.md: nobody rests without the owner, and only under 5% is there a question.
@@ -208,6 +208,61 @@ test('the notice names the account and never a task', () => {
   assert.equal(restNotice(asks, { focused: true }), null)
   assert.equal(restNotice(asks, { enabled: false }), null)
   assert.equal(restNotice([]), null)
+})
+// docs/karar-PAO-73A.md
+test('PAO-73A: one account at a time, lowest first, and new readings never swap the one on screen', () => {
+  const asks = [['a', 3], ['b', 1], ['c', 2]].map(([key, left]) => ({ key, left }))
+  const closed = new Set()
+  assert.deepEqual(pickAsk(asks, closed, ''), { ask: asks[1], count: 3 })
+  const reordered = [{ key: 'c', left: 0.5 }, { key: 'a', left: 0.2 }, { key: 'b', left: 1 }]
+  assert.equal(pickAsk(reordered, closed, 'b').ask.key, 'b')
+  // Closing hides only that account; the others still wait.
+  closed.add('b')
+  assert.deepEqual(pickAsk(reordered, closed, 'b'), { ask: reordered[1], count: 2 })
+  assert.equal(pickAsk([reordered[0]], closed, 'a').ask.key, 'c')
+  assert.deepEqual(pickAsk([], closed, 'a'), { ask: null, count: 0 })
+  assert.deepEqual(asks.map((x) => x.key), ['a', 'b', 'c'])
+})
+test('PAO-73A: a double click answers one account', () => {
+  const answered = []
+  const waiting = ['a', 'b']
+  const click = singleClick(() => answered.push(waiting.shift()))
+  for (const detail of [1, 2, 3]) click({ detail })
+  assert.deepEqual(answered, ['a'])
+  // The keyboard reports no click count.
+  click({ detail: 0 })
+  assert.deepEqual(answered, ['a', 'b'])
+})
+test('PAO-73A: after the last answer the rest of a double click reaches nothing on the page', () => {
+  const page = new EventTarget()
+  const seen = []
+  const types = ['mousedown', 'mouseup', 'click', 'dblclick']
+  const send = (type, detail) => page.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { detail }))
+  let answers = 0
+  const click = singleClick(() => answers++, page)
+  click({ detail: 1 })
+  // What stands under the pointer after the line has gone.
+  for (const type of types) page.addEventListener(type, (e) => seen.push([type, e.detail]))
+  for (const type of types) assert.equal(send(type, 2), false)
+  send('click', 3)
+  assert.deepEqual(seen, [])
+  // The next click of its own works, and so does a double click after it.
+  for (const [type, detail] of [['mousedown', 1], ['click', 1], ['click', 2]]) send(type, detail)
+  assert.deepEqual(seen, [['mousedown', 1], ['click', 1], ['click', 2]])
+  click({ detail: 1 })
+  seen.length = 0
+  send('click', 0)
+  assert.deepEqual(seen, [['click', 0]], 'the keyboard is never held back')
+  click({ detail: 0 })
+  assert.equal(answers, 3)
+})
+test('PAO-73A: the question is a row of its own in every window size, dialogs or not', () => {
+  const read = (file) => fs.readFileSync(new URL('../renderer/' + file, import.meta.url), 'utf8')
+  assert.match(read('main.jsx'), /<Top \/>\s+\{!s\.unsaved && <RestAsk \/>\}\s+<div className="body">/)
+  const css = read('base.css')
+  const rows = css.match(/grid-template-rows: \d+px [^;]*minmax\(0, 1fr\);/g)
+  assert.deepEqual(rows, ['60px', '52px', '55px'].map((bar) => `grid-template-rows: ${bar} auto minmax(0, 1fr);`))
+  assert.match(css, /\n\.body \{\s+grid-row: 3;/)
 })
 test('PAO-71A: the strict reading rule never hides the end of a known rest', (t) => {
   const now = Date.now()

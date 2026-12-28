@@ -116,7 +116,7 @@ export default {
     ],
     [
       "Guarda una decisión de la entrega",
-      "Cuando un trabajo supera la auditoría independiente, el líder puede proponer una decisión breve. Lee el texto. Si desactivas Añadir a la memoria compartida al aprobar, solo se aprueba la entrega. Si reabres o eliminas la entrega, se retira la decisión vinculada. Una nota cuyo texto hayas cambiado queda independiente."
+      "Cuando un trabajo supera la auditoría independiente, el líder puede proponer una decisión breve. Lee el texto. Si desactivas Añadir a la memoria compartida al aprobar, solo se aprueba la entrega. Si reabres o eliminas la entrega, se retira la decisión vinculada. Una nota cuyo texto hayas cambiado queda independiente. En los trabajos que llegan por la bandeja de entrada, esta opción empieza desactivada."
     ],
     [
       "Deja de compartir",
@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Ultracode",
-      "Si la versión instalada de Claude Code lo ofrece, Ultracode aparece al final de la lista de razonamiento de un trabajador de Claude. Claude reparte el trabajo entre sus propios subagentes; tarda más y consume tu límite más rápido. Solo funciona con acceso completo y en trabajos que cambian archivos; si no, la llamada usa XHigh y así consta en el registro. La aplicación nunca elige este nivel por sí misma.",
+      "Si la versión instalada de Claude Code lo ofrece, Ultracode aparece al final de la lista de razonamiento de un trabajador de Claude. Claude reparte el trabajo entre sus propios subagentes; tarda más y consume tu límite más rápido. Solo funciona con acceso completo y en trabajos que cambian archivos; si no, la llamada usa XHigh y así consta en el registro. La aplicación nunca elige este nivel por sí misma. Si cancelas el trabajo, se detienen Claude y los programas que haya iniciado. Los archivos ya escritos quedan marcados como interrumpidos y se pueden deshacer. Un programa auxiliar que se haya separado de Claude puede seguir escribiendo archivos. Al deshacer no se tocan los archivos que cambiaron después.",
     ],
     [
       "¿Quién está en descanso?",
@@ -197,6 +197,10 @@ export default {
     [
       "Instrucciones para un trabajo en curso",
       "Mientras un trabajo de equipo real está en curso, puedes ampliar la petición con **Añadir instrucción** en el chat. El trabajo no se detiene. El paso en curso no ve la instrucción, el siguiente sí. En un paso largo con acceso completo, esto puede tardar hasta 30 minutos. Para detenerlo enseguida, usa Pausar. Si la instrucción llega después de la entrega y queda hueco en el límite de llamadas del trabajo, se da al modelo que escribe como un paso adicional. Si no queda hueco, el trabajo termina con una advertencia y **Pedir corrección** trae el texto preparado. **Entregada a un paso** indica que la instrucción llegó al modelo, no demuestra que la haya cumplido. Los mensajes directos a la CLI y los ensayos no admiten instrucciones."
+    ],
+    [
+      "Un chat interrumpido",
+      "Si detienes un chat, cierras la aplicación o se alcanza el límite de tiempo o de salida, se conserva la última parte del texto visible con la etiqueta Sin terminar. Si la respuesta ya estaba completa al detenerla, se conserva entera. No es una entrega. No se puede aprobar ni se añade a tu siguiente mensaje. Si el trabajo se completa más tarde, este texto se elimina. Las conexiones que no muestran texto mientras trabajan, como Mistral y GLM, no dejan nada que conservar. Tampoco se conserva un texto incompleto que parezca contener datos privados. En ambos casos una línea te lo indica. Si la aplicación falla o el ordenador se apaga de golpe, el texto incompleto se pierde."
     ]
   ],
   "input": [

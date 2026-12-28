@@ -186,6 +186,13 @@ export function which(name) {
     if (bin) return { bin, baseArgs: [] }
   }
   const dirs = (process.env.PATH || '').split(path.delimiter)
+  // docs/karar-PAO-73A.md: the folders its own installer uses, for an app started before
+  // PATH knew them.
+  if (name === 'agy')
+    dirs.push(
+      process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'agy', 'bin') : '',
+      path.join(os.homedir(), '.local', 'bin'),
+    )
   if (name === 'agent') return (win && cursorRuntime(dirs)) || separateCursor(dirs) || unifiedRuntime(dirs)
   const filename = win ? name + '.exe' : name
   for (const dir of dirs) {
@@ -396,6 +403,8 @@ export async function runProcess(
     env = publicEnv(),
     progress,
     reader,
+    // Gets the output of a run that was stopped here, just before the refusal.
+    cut,
   } = {},
 ) {
   check(signal)
@@ -467,16 +476,14 @@ export async function runProcess(
       firstOutput ||= lastOutput
       packets++
       pulse('reading')
+      stdout += s
+      // Parsing is independent of payment and delivery. A display error
+      // must never kill or resubmit an otherwise valid call.
+      if (reader)
+        try {
+          reader.feed(s)
+        } catch {}
       if (received > maxBytes) halt(new OfficeError('size', tx('Araç çıktısı sınırı aştı.')))
-      else {
-        stdout += s
-        // Parsing is independent of payment and delivery. A display error
-        // must never kill or resubmit an otherwise valid call.
-        if (reader)
-          try {
-            reader.feed(s)
-          } catch {}
-      }
     })
     child.stderr.on('data', (s) => {
       stderr = (stderr + s).slice(-96000)
@@ -491,16 +498,21 @@ export async function runProcess(
       clearTimeout(t)
       clearTimeout(forced)
       signal?.removeEventListener('abort', stop)
-      if (signal?.aborted) return reject(cancelled())
-      if (fault) return reject(fault)
+      if (signal?.aborted || fault) {
+        cut?.(stdout)
+        return reject(signal?.aborted ? cancelled() : fault)
+      }
       resolve({ code, stdout, stderr })
     })
   })
 }
-import { resetHint } from './reset.mjs'
+import { resetHint, resetStamp } from './reset.mjs'
 import { cliModel, reachOf, reachArgs } from './reach.mjs'
 export { retryAt } from './reset.mjs'
-export function providerFailure(code, diagnostic = '', retry = null) {
+// PAO-73A: money, not a quota that comes back by itself.
+const SPEND_LIMIT = /spend(?:ing)?[ _-](?:limit|cap)/i
+const MODEL_LIMIT = /\b(?:opus|sonnet|haiku|fable)(?: [\d.]+)?(?: (?:weekly|usage))? limit\b/i
+export function providerFailure(code, diagnostic = '', retry = null, refusal = null) {
   // Only inspect a failed call, never classify a successful answer by topic.
   if (Number.isInteger(code) && [0xc0000409, 0xc0000005, 0xc0000374, 0xc000001d].includes(code >>> 0))
     return new OfficeError(
@@ -531,13 +543,18 @@ export function providerFailure(code, diagnostic = '', retry = null) {
     )
   )
     return new OfficeError('setup', tx('Kurulu CLI, istenen çalıştırma seçeneklerinden birini tanımıyor.'))
+  const refused = refusal && !SPEND_LIMIT.test(diagnostic)
   if (
+    refused ||
     code === 429 ||
     /(rate[ _-]?limit|quota.{0,25}(exceed|exhaust|limit|reached)|usage limit|hit your (?:\w+ )?limit|too many requests|insufficient_quota|out of credits|resource_exhausted|\b429\b)/i.test(
       diagnostic,
     )
   ) {
-    return new OfficeError('quota', tx('Sağlayıcı limit bildirdi.'), resetHint(diagnostic, retry))
+    // A limit of one model must not rest its whole account for days: no time means a short rest.
+    const one = refusal?.model || MODEL_LIMIT.test(diagnostic)
+    const until = one ? null : ((refused ? resetStamp(refusal.resetsAt) : null) ?? resetHint(diagnostic, retry))
+    return new OfficeError('quota', tx('Sağlayıcı limit bildirdi.'), until)
   }
   if (
     code === 401 ||
@@ -779,6 +796,28 @@ function claudeRun(stdout) {
   run.open = turn || working
   return run
 }
+// docs/karar-PAO-73A.md: what the Claude CLI itself says about a refused request. Asked
+// only after a call failed. A shape it does not know leaves the text to providerFailure.
+function claudeRefusal(stdout, env) {
+  const status = env?.api_error_status
+  // The last request failed for another reason than a limit.
+  if (Number.isInteger(status) && status !== 429) return null
+  let info
+  for (const line of stdout.split(/\r?\n/)) {
+    if (!line.includes('"rate_limit_event"')) continue
+    const row = parse(line)
+    if (row?.type === 'rate_limit_event' && typeof row.rate_limit_info?.status === 'string')
+      info = row.rate_limit_info
+  }
+  // Extra usage that is still allowed carries the work on, and its own reset is not the quota's.
+  if (
+    info?.status === 'rejected' &&
+    info.rateLimitType !== 'overage' &&
+    !['allowed', 'allowed_warning'].includes(info.overageStatus)
+  )
+    return { resetsAt: info.resetsAt, model: /^seven_day_(?:opus|sonnet|haiku|fable)/.test(info.rateLimitType) }
+  return status === 429 ? {} : null
+}
 function resultEnvelope(stdout) {
   const parsed = parse(stdout)
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
@@ -843,7 +882,8 @@ export function cliResponse(a, r, cwd, bounds, ultra = false) {
   let text = '',
     usage,
     diagnostic = '',
-    bad = false
+    bad = false,
+    refusal = null
   if (pool === 'codex') {
     const events = stdout.split(/\r?\n/).map(parse).filter(Boolean)
     const turns = events.filter((e) => e.type === 'turn.completed')
@@ -887,6 +927,7 @@ export function cliResponse(a, r, cwd, bounds, ultra = false) {
         diagnosticFields(env) +
         (env.is_error && typeof env.result === 'string' ? '\n' + env.result.slice(0, 4000) : '')
     }
+    if (pool === 'claude' && (r.code !== 0 || bad)) refusal = claudeRefusal(stdout, env)
     const run = pool === 'claude' ? claudeRun(stdout) : null
     usage = run && (ultra || run.results > 1) ? runMeter(env) : readMeter(pool, env)
     if (ultra && run?.workflows != null) usage = { ...usage, workflows: run.workflows }
@@ -906,13 +947,26 @@ export function cliResponse(a, r, cwd, bounds, ultra = false) {
   }
   if (r.code !== 0 || bad)
     throw Object.assign(
-      providerFailure(r.code || 1, (r.stderr || '') + '\n' + (diagnostic || plainFailure(stdout))),
+      providerFailure(r.code || 1, (r.stderr || '') + '\n' + (diagnostic || plainFailure(stdout)), null, refusal),
       {
         usage,
       },
     )
   if (!text?.trim()) throw Object.assign(new OfficeError('invalid', tx('CLI boş cevap döndürdü.')), { usage })
   return { text, usage }
+}
+// docs/karar-PAO-73A.md: a chat stopped before its program had exited may already have
+// written its whole result. Only the line that closes the answer counts as one. A result
+// that reports an error gives its usage alone.
+function finishedRun(a, stdout, cwd, ultra) {
+  const env = resultEnvelope(stdout.trim())
+  if (env?.type !== 'result' && env?.event !== 'result' && !(env?.status && env.response != null)) return
+  if (a.pool === 'claude' && claudeRun(stdout).open) return
+  try {
+    return cliResponse(a, { code: 0, stdout, stderr: '' }, cwd, undefined, ultra)
+  } catch (e) {
+    return { usage: e.usage }
+  }
 }
 // Did this run use any tool? undefined = the CLI does not tell. Only for a reading run,
 // where a tool means reading. Codex may read through a tool of its own instead of a
@@ -1102,12 +1156,15 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
           : cliCommand(a, prompt, photos, cwd, !!reader))
     if (!plan && a.pool === 'cursor' && !native && !unified) args.unshift(...cursorWorkspace(cwd, prompt))
     if (a.pool === 'mistral') args.push(...boundArgs(scope?.bounds, scope?.limit))
+    const chat = scope?.stage === 'chat' && ['claude', 'cursor', 'google'].includes(a.pool)
+    let last = ''
     const result = await runProcess(spec.bin, [...spec.baseArgs, ...args], {
       cwd: plan?.cwd || cwd,
       input,
       signal,
       progress,
       reader,
+      ...(chat ? { cut: (stdout) => (last = stdout) } : {}),
       ...(scope?.limit > 0 ? { timeout: scope.limit } : {}),
       ...(ultra ? { env: { ...publicEnv(), ...ULTRA_ENV } } : {}),
       maxBytes: ultra
@@ -1115,6 +1172,12 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
         : a.pool === 'google' || (reader && ['claude', 'cursor'].includes(a.pool))
           ? 12_000_000
           : 3_000_000,
+    }).catch((e) => {
+      const done = last && finishedRun(a, last, cwd, ultra)
+      // The raw output ends here. The owner's stop stays a stop, with the text and the
+      // real usage beside it. A limit of the app does not throw away a finished answer.
+      if (done?.text && ['timeout', 'size'].includes(e.code)) return { code: 0, stdout: last, stderr: '' }
+      throw done ? Object.assign(e, { usage: done.usage, finished: done.text }) : e
     })
     check(signal)
     const answer = cliResponse(a, result, cwd, scope?.bounds, ultra)
@@ -1122,7 +1185,8 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
       ? { ...answer, looked: lookedAround(a.pool, result.stdout.trim(), answer.usage) }
       : answer
   } finally {
-    fs.rmSync(cwd, { force: true, recursive: true, maxRetries: 3 })
+    // rmSync does not wait between its retries on Windows.
+    await fs.promises.rm(cwd, { force: true, recursive: true, maxRetries: 3 })
   }
 }
 

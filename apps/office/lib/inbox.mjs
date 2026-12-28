@@ -81,6 +81,9 @@ export function resultFor(id, job) {
     // PAO-61A: the sender must not read a held delivery as a finished one.
     else if (testHeld(job)) out.message = tx('Yerel test geçmedi. Teslim hazır değil.')
   }
+  // docs/karar-PAO-73A.md: what a stopped chat had written so far. Never the answer.
+  if (job?.unfinished && !job.answer && [...FINISHED, 'paused', 'limit'].includes(job.status))
+    out.unfinished = String(job.unfinished).slice(0, INBOX.answer)
   return out
 }
 
@@ -185,7 +188,7 @@ export class Inbox {
       try {
         const r = JSON.parse(fs.readFileSync(path.join(this.results, name), 'utf8'))
         if (r?.ok === true && typeof r.job === 'string' && !CLOSED.includes(r.stage))
-          this.open.set(name, { job: r.job, stage: r.stage, answer: r.answer, message: r.message })
+          this.open.set(name, { job: r.job, stage: r.stage, answer: r.answer, unfinished: r.unfinished, message: r.message })
       } catch {}
     }
   }
@@ -350,10 +353,11 @@ export class Inbox {
       }
       if (!job) continue
       const next = resultFor(open.job, job)
-      if (next.stage === open.stage && next.answer === open.answer && next.message === open.message) continue
+      if (['stage', 'answer', 'unfinished', 'message'].every((k) => next[k] === open[k])) continue
       try {
         this.writeResult(name, next)
-        this.open.set(name, { job: open.job, stage: next.stage, answer: next.answer, message: next.message })
+        const { stage, answer, unfinished, message } = next
+        this.open.set(name, { job: open.job, stage, answer, unfinished, message })
         if (CLOSED.includes(next.stage)) this.open.delete(name)
       } catch (e) {
         this.log?.('inbox-result', e?.code)

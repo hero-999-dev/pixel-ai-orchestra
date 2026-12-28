@@ -8,7 +8,7 @@ import { Inbox, INBOX, inboxAllowed, parseTask, resultFor } from '../lib/inbox.m
 import { providers } from '../lib/catalog.mjs'
 import { setLanguage, language } from '../lib/i18n.mjs'
 import english from '../lib/en.mjs'
-import { temp, office, finish } from './helpers.mjs'
+import { temp, office, finish, fixture } from './helpers.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'))
@@ -250,6 +250,43 @@ test('rule 5: the job carries via and from, the event stream has a note and the 
   const queue = fs.readFileSync(path.join(here, '../renderer/queue.jsx'), 'utf8')
   assert.match(chat, /j\.via === 'inbox'[\s\S]{0,200}tx\('Gelen kutusu'\)[\s\S]{0,80}j\.from/)
   assert.match(queue, /row\.via === 'inbox' \? tx\('Gelen kutusu'\)/)
+})
+
+// PAO-73A
+test('a team job from the inbox asks for one project note; other inbox jobs never do', async (t) => {
+  const prompts = []
+  const c = office(t, {
+    turn: async (req) => {
+      prompts.push(req.prompt)
+      return fixture(req)
+    },
+  })
+  const id = c.add(temp(t), 'Notes')
+  const run = async (extra = {}) => {
+    prompts.length = 0
+    const j = await finish(c, c.inboxRun({ project: id, request: 'Name the tables', ...extra }).job)
+    assert.ok(j.final, j.problem)
+    assert.equal(j.noteRefs, undefined, 'an inbox job still receives no notes')
+    const asked = prompts.some((p) => p.includes('projectNote'))
+    assert.equal(asked, !!j.suggestNote)
+    return asked
+  }
+  c.updateProject({ mode: 'live', rules: { pair: true } })
+  assert.equal(await run(), true)
+  const seat = c.roster(c.project(id)).find((a) => a.enabled && providers[a.pool]?.cli)
+  assert.equal(await run({ seat: seat.id }), false, 'one seat')
+  c.updateProject({ mode: 'demo' })
+  assert.equal(await run(), false, 'rehearsal')
+  c.updateProject({ mode: 'live', rules: { pair: false, quality: false } })
+  assert.equal(await run(), false, 'no audit')
+  c.updateProject({ rules: { pair: true, quality: true } })
+  assert.equal(await run(), true)
+  const { version } = c.state().memory
+  await c.dispatch('memory', { projectId: id, version, action: 'toggle', enabled: false })
+  assert.equal(await run(), false, 'sharing off')
+  await c.dispatch('memory', { projectId: id, version: version + 1, action: 'toggle', enabled: true })
+  c.updateProject({ direct: true })
+  assert.equal(await run(), false, 'one-model project')
 })
 
 // Rule 6

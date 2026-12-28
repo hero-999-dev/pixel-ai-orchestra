@@ -4,7 +4,7 @@ import { buildSync } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { office, finish, temp } from './helpers.mjs'
+import { access, finish, office, temp } from './helpers.mjs'
 import { analytics } from '../lib/analytics.mjs'
 import { sampleLedger } from './usage-sample.mjs'
 const here = fileURLToPath(new URL('../', import.meta.url))
@@ -29,6 +29,46 @@ test('Pixel AI Orchestra React views', async (t) => {
   const now = new Date(2026, 11, 20, 16).getTime()
   const main = sampleLedger(c, now)
   const s = c.state()
+  await t.test('PAO-73A: the quota line names one account and keeps it when the readings change order', () => {
+    const ask = (pool, left, scope = 'all') => ({ key: pool + '/week/' + scope, pool, period: 'week', scope, left, until: 0, reset: now })
+    const line = (asks, ui) => draw('restAsk', { ...s, asks }, { ui })
+    const first = line([ask('claude', 4), ask('mistral', 2)], 'tr')
+    assert.match(first, /Mistral · Vibe · Hafta/)
+    assert.doesNotMatch(first, /Claude Code/)
+    assert.match(first, /Molaya alalım mı/)
+    // What is left comes before the question, so a narrow window cuts only the renewal.
+    assert.match(first, /<b>[^<]*<\/b> <small>%2,0 kaldı<\/small> Kota .*Molaya alalım mı\? <small>Yenileme/)
+    assert.match(first, /1\/(<!-- -->)?2/)
+    assert.equal(first.match(/<button/g).length, 3)
+    assert.match(line([ask('claude', 1), ask('mistral', 2)], 'en'), /Mistral · Vibe · Week/)
+    const last = line([ask('claude', 1, 'sonnet')], 'en')
+    assert.match(last, /Claude Code · Week · sonnet/)
+    assert.doesNotMatch(last, /1\//)
+    assert.equal(line([], 'tr'), '')
+  })
+  await t.test('PAO-73A: a stopped chat shows its text as unfinished, or says that none was kept', async (t) => {
+    const o = office(t, { connections: access(), turn: async () => ({ text: 'Ready', usage: { in: 1, out: 1 } }) })
+    o.updateProject({ mode: 'live', direct: true, members: ['opus'], boss: 'opus', rules: { apiRouting: 'off' } })
+    await finish(o, o.newRun({ request: 'Hello' }))
+    const state = o.state()
+    const job = { ...state.job, final: null, status: 'cancelled' }
+    const show = (more, ui) => draw('office', { ...state, job: { ...job, ...more } }, { ui })
+    const kept = { text: 'Half of <b>this</b>', agent: 'opus', at: now, why: 'cancelled' }
+    for (const [ui, label, none] of [
+      ['tr', /Tamamlanmadı/, /Yarım kalan yanıttan metin saklanamadı/],
+      ['en', /Not finished/, /No partial text could be kept/],
+      ['de', /Nicht abgeschlossen/, /konnte kein Text aufbewahrt werden/],
+    ]) {
+      const body = show({ unfinished: kept }, ui)
+      assert.match(body, label)
+      assert.match(body, /class="message unfinished"/)
+      assert.match(body, /Half of <code>&lt;b&gt;/)
+      assert.doesNotMatch(body, none)
+      assert.match(show({ unfinished: { ...kept, text: '' } }, ui), none)
+      assert.doesNotMatch(show({ unfinished: kept, status: 'running' }, ui), /Half of/)
+    }
+    assert.doesNotMatch(show({}, 'en'), /No partial text/)
+  })
   await t.test('reviewer predictions stay distinct from actual tests in both locales', async (t) => {
     const c = office(t)
     c.updateProject({ mode: 'live', smart: true })
@@ -74,6 +114,30 @@ test('Pixel AI Orchestra React views', async (t) => {
       assert.match(draw('rules', s, { ui: 'en' }), /Learn from project results/)
     },
   )
+  await t.test('the box for a proposed note starts unticked only for a job from the inbox', async (t) => {
+    const c = office(t)
+    c.updateProject({ mode: 'live', smart: true })
+    const j = await finish(c, c.newRun({ request: 'Add an independent check.' }))
+    const s = c.state()
+    Object.assign(s.job, { status: 'review', suggestNote: true })
+    s.job.quality.verdict = 'pass'
+    s.job.final.projectNote = 'Thresholds are kept in seconds.'
+    const box = (view, via, skipDecision) => {
+      s.job.via = via
+      const html = draw(view, s, { ui: 'en', skipDecision })
+      assert.match(html, /Thresholds are kept in seconds/)
+      const ticked = /remember-decision"><label><input type="checkbox"[^>]*checked/.test(html)
+      assert.equal(/Approve &amp; save/.test(html), ticked, 'the button says what the box says')
+      return ticked
+    }
+    for (const view of ['office', 'delivery']) {
+      assert.equal(box(view, undefined), true)
+      assert.equal(box(view, 'inbox'), false)
+      // The owner's own choice wins either way.
+      assert.equal(box(view, undefined, { [j.id]: true }), false)
+      assert.equal(box(view, 'inbox', { [j.id]: false }), true)
+    }
+  })
   await t.test(
     'model card presents chat, safely escaped visible drafts, direction, role and receipts in both locales',
     () => {

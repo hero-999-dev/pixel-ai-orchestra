@@ -1473,7 +1473,7 @@ export default {
   "Hedef içinde biten": "Conclusi entro l'obiettivo",
   "Hedefi aşan": "Oltre l'obiettivo",
   "Ölçülemeyen": "Non misurabili",
-  "Tamamlanmadı": "Non conclusi",
+  "Tamamlanmadı": "Non concluso",
   "Tahmin yok": "Nessuna stima",
   "Plan referansı": "Riferimento del piano",
   "Bu plan hedefi aşabilir": "Questo piano può superare l'obiettivo",
@@ -1724,6 +1724,7 @@ export default {
   "Bu bilgisayardaki tüm kullanım": "Tutto l’uso su questo computer",
   "Orchestra ile": "Con Orchestra",
   "ClaWus bu toplamlara Orchestra çağrılarını da katar. Önbellekten okunan tokenlar dahildir.": "ClaWus include in questi totali anche le chiamate di Orchestra. Sono compresi i token letti dalla cache.",
+  "Yarım kalan yanıttan metin saklanamadı.": "Non è stato possibile conservare alcun testo della risposta incompleta.",
 }
 
 // Words that follow a number, by plural form.

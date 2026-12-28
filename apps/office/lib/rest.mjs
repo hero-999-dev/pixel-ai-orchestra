@@ -58,3 +58,31 @@ export function restAsks(rows) {
           })
   return [...asks.values()]
 }
+// docs/karar-PAO-73A.md: one question at a time, the lowest window first. The one on
+// screen stays until it is answered, closed or no longer asked, so no reading puts
+// another account under the pointer.
+export function pickAsk(asks, closed, shown) {
+  const open = asks.filter((x) => !closed.has(x.key)).sort((a, b) => a.left - b.left)
+  return { ask: open.find((x) => x.key === shown) || open[0] || null, count: open.length }
+}
+// The later clicks of a double click would answer for the next account. When the line goes
+// away the page moves up, so they would press what is under the pointer then. The whole
+// page ignores them until a new click begins.
+export const singleClick =
+  (fn, page = globalThis.window) =>
+  (e) => {
+    if (e.detail > 1) return
+    if (e.detail === 1) dropSeries(page)
+    return fn()
+  }
+function dropSeries(page) {
+  const held = new AbortController()
+  const late = (e) => {
+    if (e.detail > 1) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    } else held.abort()
+  }
+  for (const type of ['mousedown', 'mouseup', 'click', 'dblclick'])
+    page?.addEventListener(type, late, { capture: true, signal: held.signal })
+}

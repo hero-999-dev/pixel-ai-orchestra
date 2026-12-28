@@ -34,6 +34,7 @@ const symbols = {
   input: '›',
   route: '$',
   message: '↳',
+  unfinished: '↳',
   result: '■',
   handoff: '→',
   decision: '◆',

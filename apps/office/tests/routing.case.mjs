@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent, finish, office, opts, snap, windowOf } from './helpers.mjs'
-import { rules, modelIdentity, contributorIdentity, distinctModels } from '../lib/catalog.mjs'
+import { cast, rules, modelIdentity, contributorIdentity, distinctModels } from '../lib/catalog.mjs'
 import { rank, reserve } from '../lib/capacity.mjs'
 import { benchmark, fitEvidence } from '../lib/benchmarks.mjs'
 import { forecast } from '../lib/forecast.mjs'
@@ -20,6 +20,39 @@ test('desks disambiguate duplicate hosts without overwriting model IDs or a cust
   assert.equal(deskLabels({ ...team[1], alias: 'Desk 4' }, team).name, 'Desk 4')
   assert.equal(deskLabels(team[0], [team[0]]).name, 'Opus')
   assert.deepEqual(team, original)
+})
+// docs/karar-PAO-73A.md
+test('PAO-73A: a resting label is the first word unless somebody in the team shares it', () => {
+  const rest = (team) => team.map((a) => deskLabels(a, team).restName)
+  const usual = cast.filter((a) => a.enabled)
+  const short = usual.filter((a) => a.name !== deskLabels(a, usual).restName && !/ (C|G)$/.test(deskLabels(a, usual).restName))
+  assert.deepEqual(short.map((a) => [a.name, deskLabels(a, usual).restName]), [['Mistral 4', 'Mistral'], ['GLM 5.3', 'GLM']])
+  // The desk keeps the whole name.
+  assert.equal(deskLabels(agent('mistral'), usual).name, 'Mistral 4')
+  assert.deepEqual(rest([agent('mistral'), agent('apiMist')]), ['Mistral 4', 'Mistral API'])
+  assert.deepEqual(rest([agent('mistral'), { ...agent('opus'), alias: 'mistral two' }]), ['Mistral 4', 'mistral two'])
+  assert.equal(deskLabels({ ...agent('mistral'), alias: 'Desk 4' }, usual).restName, 'Desk 4')
+  // Somebody taken off the team does not count.
+  assert.equal(deskLabels(agent('mistral'), [agent('mistral'), { ...agent('apiMist'), enabled: false }]).restName, 'Mistral')
+  const distinct = (labels, who) => assert.equal(new Set(labels).size, labels.length, who.map((a) => a.id) + ': ' + labels)
+  // The usual seats, and the same seats with Opus moved to another version.
+  for (const model of [agent('opus').model, 'claude-opus-5-6']) {
+    const people = cast.map((a) => ({ ...agent(a.id), ...(a.id === 'opus' && { model }) }))
+    distinct(rest(people), people)
+    for (const a of people)
+      for (const b of people) {
+        if (a.id === b.id) continue
+        const alone = deskLabels(a, [a]).restName
+        // b on the bench: a keeps its label and b is told apart from it.
+        const drawn = [{ ...a, bench: false }, { ...b, bench: true }]
+        distinct([alone, deskLabels(b, drawn).restName], [a, b])
+        // b taken off the team during a job.
+        const off = { ...b, enabled: false }
+        assert.equal(deskLabels(a, [a, off]).restName, alone)
+        distinct([alone, deskLabels(off, [a, off]).restName], [a, b])
+        for (const c of people) if (c.id !== a.id) distinct(rest(b.id === c.id ? [a, b] : [a, b, c]), [a, b, c])
+      }
+  }
 })
 test('a stored route includes just display metadata, with the original effort after a change of seats', async (t) => {
   const original = { ...agent('opus'), effort: 'medium', secret: 'should never leave', dir: 'private' }

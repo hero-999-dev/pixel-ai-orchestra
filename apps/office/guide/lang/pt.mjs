@@ -116,7 +116,7 @@ export default {
     ],
     [
       "Salve uma decisão da entrega",
-      "Quando um trabalho passa na auditoria independente, o gerente pode sugerir uma decisão curta. Leia o texto. Se você desativar Adicionar à memória compartilhada ao aprovar, só a entrega será aprovada. Se você reabrir ou excluir a entrega, a decisão ligada a ela será retirada. Uma nota cujo texto você mudou continua independente."
+      "Quando um trabalho passa na auditoria independente, o gerente pode sugerir uma decisão curta. Leia o texto. Se você desativar Adicionar à memória compartilhada ao aprovar, só a entrega será aprovada. Se você reabrir ou excluir a entrega, a decisão ligada a ela será retirada. Uma nota cujo texto você mudou continua independente. Em tarefas que chegaram pela caixa de entrada, essa opção começa desativada."
     ],
     [
       "Pare de compartilhar",
@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Ultracode",
-      "Se a versão instalada do Claude Code oferecer, o Ultracode aparece por último na lista de raciocínio de um integrante Claude. O Claude divide o trabalho entre seus próprios subagentes; isso demora mais e consome seu limite mais rápido. Só funciona com acesso total e em trabalhos que alteram arquivos; caso contrário, a chamada usa XHigh e o registro mostra XHigh. O aplicativo nunca escolhe esse nível sozinho.",
+      "Se a versão instalada do Claude Code oferecer, o Ultracode aparece por último na lista de raciocínio de um integrante Claude. O Claude divide o trabalho entre seus próprios subagentes; isso demora mais e consome seu limite mais rápido. Só funciona com acesso total e em trabalhos que alteram arquivos; caso contrário, a chamada usa XHigh e o registro mostra XHigh. O aplicativo nunca escolhe esse nível sozinho. Se você cancelar a tarefa, o Claude e os programas que ele iniciou são encerrados. Os arquivos já gravados ficam marcados como interrompidos e podem ser desfeitos. Um programa auxiliar que se separou do Claude pode continuar gravando arquivos. Desfazer não altera arquivos modificados depois.",
     ],
     [
       "Quem está em descanso?",
@@ -197,6 +197,10 @@ export default {
     [
       "Instruções para a tarefa em andamento",
       "Enquanto uma tarefa de equipe ao vivo está em andamento, use **Adicionar instrução** no chat para complementar o pedido. A tarefa não para. A etapa em execução naquele momento não vê a instrução, a próxima vê. Em uma etapa longa com acesso total, isso pode levar até 30 minutos. Para parar na hora, use Pausar. Uma instrução que chega depois da entrega vai para o modelo autor como uma etapa extra, se houver espaço no limite de chamadas da tarefa. Se não houver, a tarefa termina com um aviso e **Pedir correção** já traz o texto pronto. **Entregue a uma etapa** diz que a instrução chegou ao modelo, mas não prova que foi cumprida. Mensagens diretas à CLI e ensaios não recebem instruções."
+    ],
+    [
+      "Um chat interrompido",
+      "Se você parar um chat, fechar o aplicativo ou o limite de tempo ou de saída for atingido, a última parte do texto visível é guardada com a marca Não concluído. Se a resposta já estava completa quando você parou, ela é guardada por inteiro. Isso não é uma entrega. O texto não pode ser aprovado nem é incluído na próxima mensagem. Se a tarefa for concluída mais tarde, este texto é removido. Conexões que não mostram texto enquanto trabalham, como Mistral e GLM, não deixam nada para guardar. Um texto incompleto que pareça conter dados privados também não é guardado. Nos dois casos, uma linha avisa você. Se o aplicativo travar ou o computador desligar de repente, o texto incompleto se perde."
     ]
   ],
   "input": [

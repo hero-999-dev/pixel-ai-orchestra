@@ -135,7 +135,8 @@ export function useDecision() {
   const { s, j, skipDecision, setSkipDecision } = useOffice()
   const note = proposedDecision(j, s.memory)
   if (!note) return { fields: {}, remember: false, preview: null }
-  const remember = !skipDecision?.[j.id]
+  // PAO-73A: nobody at this screen wrote an inbox job, so its note is saved only when ticked.
+  const remember = !(skipDecision?.[j.id] ?? j.via === 'inbox')
   const preview = (
     <div className="remember-decision">
       <label>

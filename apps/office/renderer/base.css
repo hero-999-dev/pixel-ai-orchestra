@@ -50,17 +50,51 @@ body,
   line-height: 1.55;
   z-index: 90;
 }
-.toast.restask {
-  display: grid;
-  gap: 10px;
-  top: 66px;
-  bottom: auto;
-  width: max-content;
-  max-width: min(95vw, 680px);
-  max-height: 60vh;
-  overflow-y: auto;
-  line-height: 1.55;
-  z-index: 90;
+/* PAO-73A: the quota question is a row of its own, so it covers nothing. */
+.restask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 17px 5px 19px;
+  background: #2c2936;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.restask p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.restask b {
+  color: var(--text);
+}
+.restask p > * {
+  margin-right: 8px;
+}
+.restask p > small:last-child {
+  margin-left: 8px;
+}
+/* The account, what is left and the question fit the smallest window. */
+@media (max-width: 1100px) {
+  .restask {
+    gap: 6px;
+    padding-inline: 12px 8px;
+    font-size: 12px;
+  }
+  .restask p > * {
+    margin-right: 4px;
+  }
+  .restask .btn {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .restask .btn svg {
+    display: none;
+  }
 }
 .restchoice {
   display: flex;
@@ -71,9 +105,7 @@ body,
 .restchoice > :first-child {
   flex: 1 1 200px;
 }
-.restask .restchoice small {
-  display: block;
-}
+.restask .btn,
 .restchoice .btn {
   flex: none;
 }
@@ -588,7 +620,7 @@ button.btn,
   --left: clamp(210px, 16.9vw, 274px);
   --right: clamp(342px, 26.8vw, 460px);
   display: grid;
-  grid-template-rows: 60px minmax(0, 1fr);
+  grid-template-rows: 60px auto minmax(0, 1fr);
 }
 .top {
   background: var(--bar);
@@ -675,6 +707,7 @@ button.btn,
   margin: 0 6px;
 }
 .body {
+  grid-row: 3;
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -1844,7 +1877,7 @@ button.btn,
 }
 @media (max-height: 820px) {
   .shell {
-    grid-template-rows: 52px minmax(0, 1fr);
+    grid-template-rows: 52px auto minmax(0, 1fr);
   }
   .floorhead {
     height: 51px;
@@ -2017,7 +2050,7 @@ html.overlay .top .topright:after {
 }
 @media (max-height: 820px) {
   html.overlay .shell {
-    grid-template-rows: 55px minmax(0, 1fr);
+    grid-template-rows: 55px auto minmax(0, 1fr);
   }
 }
 /* PAO-28A rule 7: one quiet line under the team for the people left out. */

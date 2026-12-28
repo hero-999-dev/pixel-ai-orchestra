@@ -44,6 +44,10 @@ export function consoleRows(run) {
         attempt: a,
       })
   }
+  if (run.unfinished) {
+    const { text, agent, at } = run.unfinished
+    rows.push({ id: 'unfinished', type: 'unfinished', at, stage: 'chat', actor: agent, text })
+  }
   const lines = []
   for (const h of run.history || []) {
     lines.push({ id: h.id + 'u', type: 'input', at: h.created, text: h.request })
@@ -94,6 +98,8 @@ export function lineLabel(r) {
       tokens,
     ].join(' · ')
   }
+  if (r.type === 'unfinished')
+    return tx('Tamamlanmadı') + (r.text ? '\n' + r.text : ' · ' + tx('Yarım kalan yanıttan metin saklanamadı.'))
   if (r.type === 'route') return [r.step, r.label, r.why].filter(Boolean).join(' · ')
   return r.text
 }

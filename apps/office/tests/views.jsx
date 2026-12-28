@@ -16,7 +16,7 @@ import { Overlays } from '../renderer/overlays.jsx'
 import { Opinion } from '../renderer/discussion.jsx'
 export { discussionRows, discussionProgress, enterKey } from '../renderer/discussion.jsx'
 import { Top, Rail, Floor } from '../renderer/floor.jsx'
-import { Person, Rules, SettingsView, QuotaRows } from '../renderer/team.jsx'
+import { Person, Rules, SettingsView, QuotaRows, RestAsk } from '../renderer/team.jsx'
 import { Breakdown, ComputerUse, MeterChart, NestedUsage, RunUsage, Performance as Efficiency } from '../renderer/analytics.jsx'
 import { chartSelection } from '../lib/trends.mjs'
 import { setLanguage } from '../lib/i18n.mjs'
@@ -45,6 +45,8 @@ export function draw(which, s, args = {}) {
     analysisMemory: { current: {} },
     drafts: new Map(),
     analyze: noop,
+    skipDecision: args.skipDecision || {},
+    setSkipDecision: noop,
   }
   const data = args.data,
     colors = new Map()
@@ -81,6 +83,7 @@ export function draw(which, s, args = {}) {
     opinion: () => <Opinion m={args.m} />,
     settings: () => <SettingsView close={noop} />,
     quotas: () => <QuotaRows q={args.q} />,
+    restAsk: () => <RestAsk />,
     chart: () => (
       <MeterChart
         data={data}

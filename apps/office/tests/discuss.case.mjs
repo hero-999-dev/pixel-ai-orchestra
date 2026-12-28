@@ -566,6 +566,9 @@ for (const [mode, shape] of [
     assert.equal(work.thread, j.thread || j.id)
     assert.equal(work.basePlan.id, j.id)
     assert.equal(work.basePlan.steps.length, 2)
+    // PAO-73A: work with an audit asks for one project note. "smart" gives this small request to one model.
+    assert.equal(work.suggestNote, { pair: true, crew: true }[mode])
+    for (const r of trace.filter((x) => x.call.stage === 'final')) assert.match(r.prompt, /projectNote/)
     assert.ok(trace.length)
     for (const r of trace.filter((x) => x.call.stage !== 'lead')) {
       assert.match(r.prompt, /approvedPlan was discussed by the team/, r.call.stage)

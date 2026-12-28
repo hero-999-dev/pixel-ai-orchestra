@@ -116,7 +116,7 @@ export default {
     ],
     [
       "Zapisz decyzję z rezultatu",
-      "Gdy praca przejdzie niezależny audyt, kierownik może zaproponować krótką decyzję. Przeczytaj jej tekst. Jeśli wyłączysz opcję „Przy zatwierdzaniu dodaj do wspólnej pamięci”, zatwierdzisz tylko rezultat. Gdy ponownie otworzysz lub usuniesz rezultat, powiązana z nim decyzja zostanie wycofana. Notatka ze zmienionym przez Ciebie tekstem pozostaje niezależna."
+      "Gdy praca przejdzie niezależny audyt, kierownik może zaproponować krótką decyzję. Przeczytaj jej tekst. Jeśli wyłączysz opcję „Przy zatwierdzaniu dodaj do wspólnej pamięci”, zatwierdzisz tylko rezultat. Gdy ponownie otworzysz lub usuniesz rezultat, powiązana z nim decyzja zostanie wycofana. Notatka ze zmienionym przez Ciebie tekstem pozostaje niezależna. W zadaniach ze skrzynki odbiorczej ta opcja jest na początku wyłączona."
     ],
     [
       "Przestań udostępniać",
@@ -144,7 +144,7 @@ export default {
     ],
     [
       "Ultracode",
-      "Jeśli zainstalowana wersja Claude Code go oferuje, Ultracode jest na końcu listy poziomów myślenia pracownika Claude. Claude dzieli pracę między własnych podagentów; trwa to dłużej i szybciej zużywa Twój limit. Działa tylko z pełnym dostępem i w pracach, które zmieniają pliki; w innym razie wywołanie używa XHigh i tak jest zapisane w historii. Aplikacja nigdy sama nie wybiera tego poziomu.",
+      "Jeśli zainstalowana wersja Claude Code go oferuje, Ultracode jest na końcu listy poziomów myślenia pracownika Claude. Claude dzieli pracę między własnych podagentów; trwa to dłużej i szybciej zużywa Twój limit. Działa tylko z pełnym dostępem i w pracach, które zmieniają pliki; w innym razie wywołanie używa XHigh i tak jest zapisane w historii. Aplikacja nigdy sama nie wybiera tego poziomu. Gdy anulujesz zadanie, Claude i uruchomione przez niego programy zostają zatrzymane. Zapisane już pliki są oznaczone jako przerwane i można je cofnąć. Program pomocniczy, który odłączył się od Claude, może dalej zapisywać pliki. Cofanie nie rusza plików zmienionych później.",
     ],
     [
       "Kto ma przerwę?",
@@ -197,6 +197,10 @@ export default {
     [
       "Instrukcje dla trwającego zadania",
       "Gdy trwa zadanie zespołowe na żywo, możesz uzupełnić polecenie w czacie przyciskiem **Dodaj instrukcję**. Zadanie się nie zatrzymuje. Wykonywany właśnie krok nie zobaczy instrukcji, zobaczy ją następny. Przy długim kroku z pełnym dostępem może to potrwać do 30 minut. Aby zatrzymać pracę od razu, użyj przycisku „Wstrzymaj”. Instrukcja, która nadejdzie po rezultacie, trafia do modelu piszącego jako jeden dodatkowy krok, o ile pozwala na to limit wywołań zadania. Jeśli nie, zadanie kończy się ostrzeżeniem, a **Poproś o poprawkę** ma już gotowy tekst. **Przekazana do kroku** oznacza, że model otrzymał instrukcję, ale nie dowodzi, że ją wykonał. Bezpośrednie wiadomości do CLI i próby nie przyjmują instrukcji."
+    ],
+    [
+      "Przerwany czat",
+      "Gdy zatrzymasz czat, zamkniesz aplikację albo skończy się limit czasu lub danych wyjściowych, ostatnia część widocznego tekstu zostaje zachowana z oznaczeniem „Nieukończone”. Jeśli odpowiedź była już gotowa w chwili zatrzymania, zostaje zachowana w całości. To nie jest rezultat. Nie można go zatwierdzić i nie trafia do następnej wiadomości. Jeśli zadanie zostanie później ukończone, ten tekst jest usuwany. Połączenia, które w trakcie pracy nie pokazują tekstu, na przykład Mistral i GLM, nie zostawiają nic do zachowania. Niedokończony tekst, który wygląda na prywatne dane, też nie jest zachowywany. W obu przypadkach informuje o tym osobny wiersz. Jeśli aplikacja ulegnie awarii albo komputer nagle się wyłączy, niedokończony tekst przepada."
     ]
   ],
   "input": [
