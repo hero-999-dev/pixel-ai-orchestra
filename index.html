@@ -95,9 +95,9 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <div class="text"><h1>The pixel office where AI models work together</h1>
 <p>Pixel AI Orchestra is a Windows app that brings Claude, Gemini, GLM, Mistral, Grok and ChatGPT together in one team. You write the job. The manager splits it, workers do it, another model checks it, and you make the final decision.</p>
 <p>It uses the subscriptions you already pay for. Paid API connections are off by default.</p>
-<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.6/Pixel-AI-Orchestra-Setup-0.4.6.exe">Download for Windows</a>
-<p>Version 0.4.6, 115 MB. The installer is not signed, so Windows may show a warning.</p>
-<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.6">Release notes</a></div></div>
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.7/Pixel-AI-Orchestra-Setup-0.4.7.exe">Download for Windows</a>
+<p>Version 0.4.7, 115 MB. The installer is not signed, so Windows may show a warning.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.7">Release notes</a></div></div>
 <img src="img/ofis.webp" width="822" height="598" alt="The pixel office: the manager Astra at their desk, the others resting in the green corner, one worker walking to their desk with a job they have taken over">
 </div></header>
 <div class="wrap">
@@ -190,7 +190,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li>You can also dictate with the microphone. A local Whisper turns your speech into text.</li>
 </ul>
 <h3>Ultracode for Claude</h3>
-<p>Claude Code's own Ultracode level is the last item in the thinking level list. Claude splits the work among its own sub-agents and gathers the result. It appears only if the installed Claude Code version supports it. It needs full access and a job that changes files; if either is missing, the job runs at XHigh. It can use up your subscription's allowance quickly.</p>
+<p>Claude Code's own Ultracode level is the last item in the thinking level list. Claude splits the work among its own sub-agents and gathers the result. It appears only if the installed Claude Code version supports it. It works in steps where Claude can read the project or change files; short steps such as a vote use Medium. It can use up your subscription's allowance quickly.</p>
 </section>
 
 <section id="ofis"><h2>The office screen</h2>
@@ -293,7 +293,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Accounting</td><td>The token and cost record of every attempt. It stays even if the job is deleted.</td></tr>
 <tr><td>Memory and learning</td><td>Project notes and the results of the last 30 days.</td></tr>
 </tbody></table></div>
-<p>If the app closes, half-finished jobs come back paused the next time it opens, and finished steps are kept. The interface is in eight languages: English, Turkish, Polish, German, French, Italian, Spanish and Portuguese. The models also answer in the language you choose. In version 0.4.3, all 1,233 automated tests pass.</p>
+<p>If the app closes, half-finished jobs come back paused the next time it opens, and finished steps are kept. The interface is in eight languages: English, Turkish, Polish, German, French, Italian, Spanish and Portuguese. The models also answer in the language you choose. In version 0.4.7, all 1,238 automated tests pass.</p>
 </section>
 
 <section id="olcum"><h2>What we measured</h2>
@@ -326,6 +326,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>December 28, 2026</td><td>0.4.4: a stopped chat keeps its visible text, the quota question is one line, Claude limits are read more exactly and more jobs can propose a project note.</td></tr>
 <tr><td>December 28, 2026</td><td>0.4.5: in a single-model chat, a second model can check one message.</td></tr>
 <tr><td>December 29, 2026</td><td>0.4.6: the models that work on a project are easy to choose, and a discussion can end with a vote.</td></tr>
+<tr><td>December 29, 2026</td><td>0.4.7: Claude can work with Ultracode in discussions; steps where it cannot run use Medium.</td></tr>
 </tbody></table></div>
 </section>
 
