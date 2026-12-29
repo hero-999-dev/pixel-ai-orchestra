@@ -137,7 +137,7 @@ export function levelsFor(pool, model, capabilities = {}) {
   return { options: [], default: '' }
 }
 // PAO-70A rule 2: a chosen Ultracode stays with the seat when the installed CLI
-// lacks it. The call then runs at XHigh and says so.
+// lacks it. The call then runs at Medium and says so.
 export const keepsUltracode = (pool, model, effort) =>
   effort === ULTRACODE && pool === 'claude' && levelsFor(pool, model).options.includes('xhigh')
 export const periods = labels({ h5: '5 saat', week: 'Hafta', month: 'Ay' })

@@ -5,7 +5,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { spawn } from 'node:child_process'
 import { providers, caps, levelsFor } from './catalog.mjs'
-import { ULTRACODE, ultraEnv, ULTRA_FALLBACK, isUltra } from './ultracode.mjs'
+import { ULTRACODE, ultraEnv, ULTRA_BASE, ULTRA_FALLBACK, isUltra } from './ultracode.mjs'
 import { EFFORTS } from './model-labels.mjs'
 import { OfficeError } from './capacity.mjs'
 const win = process.platform === 'win32'
@@ -595,11 +595,12 @@ export function contentClaude(prompt, photos) {
   ]
 }
 // PAO-70A rule 4: only a call the workflow marked runs with workflows. Any other
-// way here falls back to the level below, never to the CLI's own default.
+// way here falls back to Medium (PAO-78A), never to the CLI's own default.
 function claudeEffort(a, ultra = false) {
   if (!isUltra(a)) return levelsFor('claude', a.model).options.includes(a.effort) ? a.effort : ''
-  if (!levelsFor('claude', a.model).options.includes(ULTRA_FALLBACK)) return ''
-  return ultra ? ULTRACODE : ULTRA_FALLBACK
+  const { options } = levelsFor('claude', a.model)
+  if (ultra && options.includes(ULTRA_BASE)) return ULTRACODE
+  return options.includes(ULTRA_FALLBACK) ? ULTRA_FALLBACK : ''
 }
 export function cliCommand(a, prompt, photos, cwd, incremental = false) {
   const model = a.model ? ['--model', cliModel(a)] : []

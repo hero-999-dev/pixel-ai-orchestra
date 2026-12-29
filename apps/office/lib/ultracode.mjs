@@ -3,8 +3,10 @@
 import { tx } from './i18n.mjs'
 
 export const ULTRACODE = 'ultracode'
-// What the CLI runs instead when workflows are impossible.
-export const ULTRA_FALLBACK = 'xhigh'
+// What the app asks for instead when workflows are impossible (owner, PAO-78A).
+export const ULTRA_FALLBACK = 'medium'
+// What the CLI itself ran when it was asked for Ultracode but offered no workflow tool.
+export const ULTRA_BASE = 'xhigh'
 // Beside the Codex levels, under a key that can never be a model id.
 const CLAUDE = '@claude'
 export const hasUltracode = (capabilities) => capabilities?.[CLAUDE]?.ultracode === true
@@ -54,7 +56,9 @@ export function ultraBlock({ used, readOnly, short, guarded, capabilities }) {
 export const isUltra = (agent) => agent?.pool === 'claude' && agent.effort === ULTRACODE
 export const ultraNote = (why) =>
   tx('Düşünme düzeyi') +
-  ' · Ultracode → XHigh · ' +
+  ' · Ultracode → ' +
+  (why === 'tool' ? 'XHigh' : 'Medium') +
+  ' · ' +
   {
     cli: tx('Kurulu Claude Code sürümünde Ultracode yok.'),
     reach: tx('Bu adımda proje klasörü okunamıyor.'),

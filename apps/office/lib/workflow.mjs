@@ -32,7 +32,7 @@ import { tryTests } from './proof.mjs'
 import { publicStream } from './visible.mjs'
 import { markTargetCrossing, jobCalls, targetPause, targetNote } from './token-target.mjs'
 import { stageEffort, stageEffortLine } from './stage-effort.mjs'
-import { ULTRACODE, ultraBrief, ULTRA_FALLBACK, ultraLimit, isUltra, ultraBlock, ultraNote } from './ultracode.mjs'
+import { ULTRACODE, ultraBrief, ULTRA_BASE, ULTRA_FALLBACK, ultraLimit, isUltra, ultraBlock, ultraNote } from './ultracode.mjs'
 import { worktreeGuard } from './claude-hooks.mjs'
 import { canCap, ceilingFor, spentOf } from './ceiling.mjs'
 import { absentIn, agreed, answered, callsLeft, opinionKey, unseen, voiceSeats, voicesOf, voting, VOTE, voteLine } from './discuss.mjs'
@@ -1014,7 +1014,7 @@ export class Workflow {
         routed.route = routeSnapshot(shown)
       }
       const notUltra = (why) => {
-        ranAt(ULTRA_FALLBACK)
+        ranAt(why === 'tool' ? ULTRA_BASE : ULTRA_FALLBACK)
         if (j.mode === 'live' && !j.events.some((e) => e.ultracode === why && e.actor === id && e.stage === stage))
           event(j, 'note', { stage, actor: id, key, ultracode: why, text: ultraNote(why) })
       }

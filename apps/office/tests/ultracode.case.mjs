@@ -183,7 +183,7 @@ test('a stage ceiling lowers it like max and never raises to it', () => {
   }
 })
 
-test('the call runs at XHigh when it cannot read or a full one may not write', () => {
+test('the call runs at Medium when it cannot read or a full one may not write', () => {
   assert.equal(ultraBlock({ used: 'full', readOnly: false, capabilities: can }), '')
   assert.equal(ultraBlock({ used: 'full', readOnly: true, capabilities: can }), 'request')
   assert.equal(ultraBlock({ used: 'answer', readOnly: false, capabilities: can }), 'reach')
@@ -193,12 +193,12 @@ test('the call runs at XHigh when it cannot read or a full one may not write', (
   for (const used of ['read', 'full']) assert.equal(ultraBlock({ used, short: true, guarded: true, capabilities: can }), 'short')
   const a = { ...opus(), effort: 'ultracode' }
   const effort = ({ args }) => args[args.indexOf('--effort') + 1]
-  assert.equal(effort(cliCommand(a, 'x', [], '.')), 'xhigh')
+  assert.equal(effort(cliCommand(a, 'x', [], '.')), 'medium')
   const run = (reach, ultra) => reachCommand(a, 'x', [], '.', true, { reach, root: os.tmpdir(), stage: 'work', ultra })
   assert.equal(effort(run('full', true)), 'ultracode')
-  assert.equal(effort(run('full')), 'xhigh')
+  assert.equal(effort(run('full')), 'medium')
   assert.equal(effort(run('read', true)), 'ultracode')
-  assert.equal(effort(run('read')), 'xhigh')
+  assert.equal(effort(run('read')), 'medium')
 })
 
 test('the other levels keep their arguments', () => {
@@ -325,7 +325,7 @@ test('the program gets the level, the waiting time and the agent limit; others d
   ]) {
     await turn(p, effort, scope)
     const other = p.seen()
-    assert.equal(other.args[other.args.indexOf('--effort') + 1], effort === 'max' ? 'max' : 'xhigh')
+    assert.equal(other.args[other.args.indexOf('--effort') + 1], effort === 'max' ? 'max' : 'medium')
     for (const name of Object.keys(ULTRA_ENV)) assert.equal(name in other.env, false, effort + ' ' + name)
   }
 })
@@ -462,18 +462,18 @@ for (const [name, options, reason] of [
   ['hooks switched off', { reach: 'read', hooks: { disableAllHooks: true } }, /kanca ayarları/],
   ['an older CLI', { capabilities: {} }, /Ultracode yok/],
 ])
-  test('XHigh runs and is recorded with ' + name, async (t) => {
+  test('Medium runs and is recorded with ' + name, async (t) => {
     const { req, entry, notes, job } = await solo(t, options)
-    assert.equal(req.agent.effort, 'xhigh')
+    assert.equal(req.agent.effort, 'medium')
     assert.equal('ultra' in req, false)
     assert.notEqual(req.limit, ULTRA_LIMIT)
     assert.ok(!req.prompt.includes(ULTRA_BRIEF))
-    assert.equal(entry.effort, 'xhigh')
+    assert.equal(entry.effort, 'medium')
     assert.equal(entry.seatEffort, 'ultracode')
     assert.equal(notes.length, 1)
-    assert.match(notes[0].text, /Ultracode → XHigh/)
+    assert.match(notes[0].text, /Ultracode → Medium/)
     assert.match(notes[0].text, reason)
-    assert.equal(message(job).route.effort, 'xhigh')
+    assert.equal(message(job).route.effort, 'medium')
   })
 
 test('a reading call runs at Ultracode with its own brief and limit', async (t) => {
@@ -509,7 +509,7 @@ test('the worktree guard needs hooks that are on and nobody else making worktree
   assert.equal(ok(), true)
 })
 
-test('in a discussion the opinions and the plan run at Ultracode and a vote at XHigh', async (t) => {
+test('in a discussion the opinions and the plan run at Ultracode and a vote at Medium', async (t) => {
   config(t)
   for (const discussEnd of ['plan', 'vote']) {
     const log = []
@@ -547,7 +547,7 @@ test('in a discussion the opinions and the plan run at Ultracode and a vote at X
     if (discussEnd === 'plan') assert.deepEqual(seen('joint'), [long])
     else {
       assert.deepEqual(seen('options'), [long])
-      assert.deepEqual(seen('ballot'), [['xhigh', false, AUDIT_LIMIT]])
+      assert.deepEqual(seen('ballot'), [['medium', false, AUDIT_LIMIT]])
     }
     assert.ok(log.filter((r) => r.agent.id !== 'opus').every((r) => !r.ultra))
   }
@@ -587,6 +587,8 @@ test('a call that was not offered the workflow tool is not recorded as Ultracode
   assert.equal(entry.seatEffort, 'ultracode')
   assert.equal(entry.workflows, false)
   assert.equal(notes.length, 1)
+  // The CLI was asked for Ultracode, so XHigh is what really ran (PAO-78A).
+  assert.match(notes[0].text, /Ultracode → XHigh/)
   assert.equal(message(job).route.effort, 'xhigh')
 })
 
@@ -640,12 +642,12 @@ test('the person room lists the level and explains it in every language', (t) =>
   assert.doesNotMatch(room(), text)
   c.settings({ overrides: { opus: { effort: 'ultracode' } } })
   assert.match(room(), text)
-  const all = LANGUAGES.map(([ui]) => room(ui).match(/<p class="accountnote">([^<]*XHigh[^<]*)<\/p>/)?.[1])
+  const all = LANGUAGES.map(([ui]) => room(ui).match(/<p class="accountnote">([^<]*Medium[^<]*)<\/p>/)?.[1])
   assert.ok(all.every(Boolean))
   assert.equal(new Set(all).size, LANGUAGES.length)
   // The installed program lost it: the choice stays and the room says what runs.
   c.capabilities = {}
   assert.match(room(), /<option value="ultracode"/)
-  assert.match(room(), /Ultracode yok\. Bu kişi XHigh ile çalışır\./)
+  assert.match(room(), /Ultracode yok\. Bu kişi Medium ile çalışır\./)
   assert.doesNotMatch(room(), text)
 })

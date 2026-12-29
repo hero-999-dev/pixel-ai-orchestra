@@ -696,9 +696,9 @@ export function Person({ id, close, composeFor }) {
           {explicit === ULTRACODE && (
             <p className="accountnote">
               {lost
-                ? tx('Kurulu Claude Code sürümünde Ultracode yok.') + ' ' + tx('Bu kişi XHigh ile çalışır.')
+                ? tx('Kurulu Claude Code sürümünde Ultracode yok.') + ' ' + tx('Bu kişi Medium ile çalışır.')
                 : tx(
-                    'Claude işi kendi alt ajanlarına böler. Daha uzun sürer ve limitini daha hızlı tüketir. Proje klasörünü okuyabilmesi gerekir; yoksa XHigh çalışır.',
+                    'Claude işi kendi alt ajanlarına böler. Daha uzun sürer ve limitini daha hızlı tüketir. Proje klasörünü okuyabilmesi gerekir; yoksa Medium çalışır.',
                   )}
             </p>
           )}

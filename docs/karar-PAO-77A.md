@@ -2,6 +2,8 @@
 
 Tarih: 29 Aralık 2026. Dayanak: sahibin isteği. Opus 5.6 Ultracode seçiliyken beş tartışma işinin tüm çağrıları XHigh ile yapılmıştı. Neden CLI değil, PAO-70A'nın 4. kuralıydı: Ultracode yalnız tam erişimde açılıyordu. Bu kayıt o kuralı ve PAO-72A'daki “Ultracode tartışmada açılmaz” cümlesini değiştirir.
 
+Yedek düzey aynı gün PAO-78A ile XHigh'dan Medium'a çekildi; aşağıdaki XHigh sözcükleri Medium okunur.
+
 ## Kurallar
 
 1. Projeyi okuyabilen her Claude çağrısı Ultracode ile yapılabilir. Tartışma görüşleri ve ortak plan buna dahildir. Oylama ile sıradan iş denetimi kısa adımlardır ve XHigh ile kalır; bu, ekip işindeki oylama için de geçerlidir. Aşama tavanları (PAO-25A, PAO-70A kural 3) önce uygulanır: “Aşamaya göre düşünme” kapalı değilse bu adımlar tavan düzeyiyle, alt ajansız çalışır. Kurallar tavan düzeyi düşürmediğinde geçerlidir.
