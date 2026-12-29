@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.5
+# Pixel AI Orchestra 0.4.6
 
 [Fable ve Opus için Türkçe görev devri · 21 Aralık 2026](HANDOVER-FABLE-OPUS.md) · [Teslim kaydı ve ilk kararlar](docs/devir-PAO-21A.md)
 
@@ -79,9 +79,9 @@ The chat window classifies the draft locally. The allocation preview receives sa
 
 The rules and known limits are in [PAO-74A](docs/karar-PAO-74A.md). The composer button sends `secondCheck: true` with one `run`. `secondCheck()` in `lib/controller.mjs` then overlays the pair settings on a copy of the project, for that job and for the allocation preview; nothing is saved to the project. Demo runs, other modes, console calls, corrections, plan starts and inbox jobs ignore the flag, and the inbox rejects it as an unknown field. The flag lives in the chat draft next to `answerOnly`. A checked job is an ordinary pair job: it ends in `review`. Its correction dialog works in a single-model project only with two named models.
 
-A discussion ends with one plan or with a vote (`rules.discussEnd`, default `plan`); see [PAO-75A](docs/karar-PAO-75A.md). The vote runs in `ballot()` in `lib/workflow.mjs`, the app counts in `countVotes()` in `lib/discuss.mjs`, and `startPlan` then needs the chosen `option`. Not released yet; never tried with live models.
+A discussion ends with one plan or with a vote (`rules.discussEnd`, default `plan`); see [PAO-75A](docs/karar-PAO-75A.md). The vote runs in `ballot()` in `lib/workflow.mjs`, the app counts in `countVotes()` in `lib/discuss.mjs`, and `startPlan` then needs the chosen `option`. Released in 0.4.6; never tried with live models.
 
-The project team is chosen in `Team` (`renderer/team.jsx`) with the pure helpers in `lib/team-pick.mjs`; the team size chip, the rail title and a new project open it. See [PAO-76A](docs/karar-PAO-76A.md). Not released yet.
+The project team is chosen in `Team` (`renderer/team.jsx`) with the pure helpers in `lib/team-pick.mjs`; the team size chip, the rail title and a new project open it. Released in 0.4.6. See [PAO-76A](docs/karar-PAO-76A.md).
 
 ### Stopped chats, provider limits and the quota question
 
