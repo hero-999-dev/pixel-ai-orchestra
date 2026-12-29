@@ -5,7 +5,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { spawn } from 'node:child_process'
 import { providers, caps, levelsFor } from './catalog.mjs'
-import { ULTRACODE, ULTRA_ENV, ULTRA_FALLBACK, isUltra } from './ultracode.mjs'
+import { ULTRACODE, ultraEnv, ULTRA_FALLBACK, isUltra } from './ultracode.mjs'
 import { EFFORTS } from './model-labels.mjs'
 import { OfficeError } from './capacity.mjs'
 const win = process.platform === 'win32'
@@ -980,6 +980,8 @@ export function lookedAround(pool, stdout, usage) {
       .some((e) => /^item\./.test(e?.type) && e.item?.type && !SPOKEN.includes(e.item.type))
   if (pool === 'mistral') return usage?.steps == null ? undefined : usage.steps > 1
   if (pool === 'claude') {
+    // After a workflow the last result counts only its own turn (PAO-77A).
+    if (claudeRun(stdout).results > 1) return true
     const turns = resultEnvelope(stdout)?.num_turns
     return Number.isSafeInteger(turns) ? turns > 1 : undefined
   }
@@ -1104,7 +1106,7 @@ export function reachCommand(a, prompt, photos, staging, incremental, scope, uni
         ? a.effort
         : ''
       : a.pool === 'claude'
-        ? claudeEffort(a, scope.ultra === true && level === 'full')
+        ? claudeEffort(a, scope.ultra === true)
         : a.pool === 'mistral' && levelsFor(a.pool, a.model).options.includes(a.effort)
           ? a.effort
           : ''
@@ -1145,7 +1147,7 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
       throw new OfficeError('model', tx('Bu model hesabında kullanılamıyor. Model kimliğini kontrol et.'))
     if ((native || unified) && photos?.length) throw new OfficeError('setup', tx('Bu bağlantı görsel kabul etmiyor.'))
     // Only the stream shows the second turn of a workflow and the offered tools.
-    const ultra = scope?.ultra === true && isUltra(a) && reachOf(scope.reach) === 'full'
+    const ultra = scope?.ultra === true && isUltra(a) && reachOf(scope.reach) !== 'answer'
     const plan = reachCommand(a, prompt, photos, cwd, !!reader || ultra, scope, unified)
     const { args, input } =
       plan ||
@@ -1166,7 +1168,7 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
       reader,
       ...(chat ? { cut: (stdout) => (last = stdout) } : {}),
       ...(scope?.limit > 0 ? { timeout: scope.limit } : {}),
-      ...(ultra ? { env: { ...publicEnv(), ...ULTRA_ENV } } : {}),
+      ...(ultra ? { env: { ...publicEnv(), ...ultraEnv(scope.reach) } } : {}),
       maxBytes: ultra
         ? 64_000_000
         : a.pool === 'google' || (reader && ['claude', 'cursor'].includes(a.pool))

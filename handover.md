@@ -89,7 +89,7 @@ The rules and known limits are in [PAO-73A](docs/karar-PAO-73A.md). A live chat 
 
 After a failed Claude call only, `cliResponse` reads the last `rate_limit_event` and `api_error_status`. An unknown shape falls back to the error text. A stated reset puts the whole account to sleep until then. A limit that names one Claude model gives only the 15 minute rest, so the other models are not blocked for days. `lib/reset.mjs` reads dated texts such as “resets Dec 30, 5pm (Zone)”. The event was seen by name in the installed program, not in a real refused call.
 
-The question below 5% is one line between the title bar and the page (`RestAsk` in `renderer/team.jsx`, order in `pickAsk` in `lib/rest.mjs`). It shows one account window at a time. Keep the three grid rows of `.shell` in step when changing the title bar height. Cancelling Ultracode ends the process tree, but a helper that detached itself can go on writing.
+The question below 5% is one line between the title bar and the page (`RestAsk` in `renderer/team.jsx`, order in `pickAsk` in `lib/rest.mjs`). It shows one account window at a time. Keep the three grid rows of `.shell` in step when changing the title bar height. Ultracode also runs in steps that only read (PAO-77A): `ULTRA_READ_ARGS` in `lib/ultracode.mjs` approves only the Workflow tool and refuses worktrees; keep both. Cancelling Ultracode ends the process tree, but a helper that detached itself can go on writing.
 
 ### Auto, memory and the live member view
 

@@ -1,4 +1,5 @@
 import { labels } from './i18n.mjs'
+import { ULTRACODE, ULTRA_READ_ARGS } from './ultracode.mjs'
 
 // How far a CLI worker may reach into the project. 'answer' is the original
 // behaviour: an empty single-use staging folder and no tools.
@@ -100,10 +101,12 @@ export function reachArgs(a, level, { root, staging, incremental = false, window
       ],
     }
   if (a.pool === 'claude') {
+    const reading = !full && effort === ULTRACODE
     const args = [
       '-p',
       '--tools',
-      full ? 'default' : 'Read,Grep,Glob',
+      full ? 'default' : 'Read,Grep,Glob' + (reading ? ',Workflow' : ''),
+      ...(reading ? ULTRA_READ_ARGS : []),
       ...(full ? ['--permission-mode', 'bypassPermissions'] : []),
       '--disable-slash-commands',
       '--strict-mcp-config',

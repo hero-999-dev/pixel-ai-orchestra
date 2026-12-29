@@ -32,7 +32,8 @@ import { tryTests } from './proof.mjs'
 import { publicStream } from './visible.mjs'
 import { markTargetCrossing, jobCalls, targetPause, targetNote } from './token-target.mjs'
 import { stageEffort, stageEffortLine } from './stage-effort.mjs'
-import { ULTRACODE, ULTRA_BRIEF, ULTRA_FALLBACK, ULTRA_LIMIT, isUltra, ultraBlock, ultraNote } from './ultracode.mjs'
+import { ULTRACODE, ultraBrief, ULTRA_FALLBACK, ultraLimit, isUltra, ultraBlock, ultraNote } from './ultracode.mjs'
+import { worktreeGuard } from './claude-hooks.mjs'
 import { canCap, ceilingFor, spentOf } from './ceiling.mjs'
 import { absentIn, agreed, answered, callsLeft, opinionKey, unseen, voiceSeats, voicesOf, voting, VOTE, voteLine } from './discuss.mjs'
 import { callRoom, hasRoom, missed, stepTitle, stepWrote, uncovered } from './steer.mjs'
@@ -1091,10 +1092,13 @@ export class Workflow {
           const blocked = ultraBlock({
             used: access.used,
             readOnly: readOnlyRequest(j.request),
+            // A vote is short; the audit of ordinary work keeps its six minutes (PAO-31A).
+            short: ['ballot', 'vote'].includes(stage) || auditLimit(j, stage) !== undefined,
+            guarded: access.used === 'read' && worktreeGuard(this.root),
             capabilities: ctx.capabilities,
           })
           ultra = !blocked
-          if (ultra) prompt += '\n' + ULTRA_BRIEF
+          if (ultra) prompt += '\n' + ultraBrief(access.used)
           else {
             worker = { ...worker, effort: ULTRA_FALLBACK }
             notUltra(blocked)
@@ -1118,7 +1122,7 @@ export class Workflow {
           photos,
           signal,
           ...(access.used === 'answer' ? {} : { reach: access.used, root: this.root }),
-          limit: ultra ? ULTRA_LIMIT : callLimit(j, stage, access.used),
+          limit: ultra ? ultraLimit(access.used) : callLimit(j, stage, access.used),
           ...(ultra ? { ultra: true } : {}),
           ...(Object.keys(bounds).length ? { bounds } : {}),
           progress:

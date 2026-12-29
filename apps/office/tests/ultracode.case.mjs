@@ -16,7 +16,17 @@ import {
   cliTurn,
   reachCommand,
 } from '../lib/runner.mjs'
-import { ULTRA_BRIEF, ULTRA_ENV, ULTRA_LIMIT, ultraBlock, withUltracode } from '../lib/ultracode.mjs'
+import {
+  ULTRA_BRIEF,
+  ULTRA_ENV,
+  ULTRA_LIMIT,
+  ULTRA_READ_BRIEF,
+  ULTRA_READ_LIMIT,
+  ultraBlock,
+  withUltracode,
+} from '../lib/ultracode.mjs'
+import { worktreeGuard } from '../lib/claude-hooks.mjs'
+import { AUDIT_LIMIT } from '../lib/workflow.mjs'
 import { levelsFor, withRoster } from '../lib/catalog.mjs'
 import { effortLabel, EFFORTS } from '../lib/model-labels.mjs'
 import { stageEffort } from '../lib/stage-effort.mjs'
@@ -173,18 +183,22 @@ test('a stage ceiling lowers it like max and never raises to it', () => {
   }
 })
 
-test('without full access or a writing request the call runs at XHigh', () => {
+test('the call runs at XHigh when it cannot read or a full one may not write', () => {
   assert.equal(ultraBlock({ used: 'full', readOnly: false, capabilities: can }), '')
   assert.equal(ultraBlock({ used: 'full', readOnly: true, capabilities: can }), 'request')
-  assert.equal(ultraBlock({ used: 'project', readOnly: false, capabilities: can }), 'reach')
+  assert.equal(ultraBlock({ used: 'answer', readOnly: false, capabilities: can }), 'reach')
+  for (const readOnly of [true, false]) assert.equal(ultraBlock({ used: 'read', readOnly, guarded: true, capabilities: can }), '')
+  assert.equal(ultraBlock({ used: 'read', capabilities: can }), 'hooks')
   assert.equal(ultraBlock({ used: 'full', readOnly: false, capabilities: {} }), 'cli')
+  for (const used of ['read', 'full']) assert.equal(ultraBlock({ used, short: true, guarded: true, capabilities: can }), 'short')
   const a = { ...opus(), effort: 'ultracode' }
   const effort = ({ args }) => args[args.indexOf('--effort') + 1]
   assert.equal(effort(cliCommand(a, 'x', [], '.')), 'xhigh')
   const run = (reach, ultra) => reachCommand(a, 'x', [], '.', true, { reach, root: os.tmpdir(), stage: 'work', ultra })
   assert.equal(effort(run('full', true)), 'ultracode')
   assert.equal(effort(run('full')), 'xhigh')
-  assert.equal(effort(run('read', true)), 'xhigh')
+  assert.equal(effort(run('read', true)), 'ultracode')
+  assert.equal(effort(run('read')), 'xhigh')
 })
 
 test('the other levels keep their arguments', () => {
@@ -307,7 +321,7 @@ test('the program gets the level, the waiting time and the agent limit; others d
   for (const [effort, scope] of [
     ['max', { ultra: true }],
     ['ultracode', {}],
-    ['ultracode', { ultra: true, reach: 'read' }],
+    ['ultracode', { ultra: true, reach: 'answer' }],
   ]) {
     await turn(p, effort, scope)
     const other = p.seen()
@@ -397,8 +411,19 @@ setInterval(() => {}, 1000)`,
     assert.equal(fs.existsSync(path.join(dir, 'half.mjs')), false)
   })
 
+// The settings of whoever runs the tests must not decide them.
+function config(t, value) {
+  const home = temp(t)
+  const old = process.env.CLAUDE_CONFIG_DIR
+  process.env.CLAUDE_CONFIG_DIR = home
+  t.after(() => (old === undefined ? delete process.env.CLAUDE_CONFIG_DIR : (process.env.CLAUDE_CONFIG_DIR = old)))
+  if (value) fs.writeFileSync(path.join(home, 'settings.json'), JSON.stringify(value))
+  return home
+}
 // One Claude seat at Ultracode answers a request on its own.
-async function solo(t, { request = 'Sayaç ekle', reach = 'full', capabilities = can, usage = {}, mode = 'live' } = {}) {
+async function solo(t, { request = 'Sayaç ekle', reach = 'full', capabilities = can, usage = {}, mode = 'live', hooks } = {}) {
+  const home = config(t, hooks)
+  assert.equal(process.env.CLAUDE_CONFIG_DIR, home)
   const log = []
   const c = office(t, {
     capabilities: can,
@@ -432,8 +457,9 @@ test('a writing job with full access runs at Ultracode', async (t) => {
 })
 
 for (const [name, options, reason] of [
-  ['less access', { reach: 'read' }, /tam erişim/],
+  ['no reading access', { reach: 'answer' }, /okunamıyor/],
   ['a reading request', { request: 'Kodu incele, hiçbir dosyayı değiştirme' }, /dosya değiştirmiyor/],
+  ['hooks switched off', { reach: 'read', hooks: { disableAllHooks: true } }, /kanca ayarları/],
   ['an older CLI', { capabilities: {} }, /Ultracode yok/],
 ])
   test('XHigh runs and is recorded with ' + name, async (t) => {
@@ -449,6 +475,110 @@ for (const [name, options, reason] of [
     assert.match(notes[0].text, reason)
     assert.equal(message(job).route.effort, 'xhigh')
   })
+
+test('a reading call runs at Ultracode with its own brief and limit', async (t) => {
+  const { req, entry, notes } = await solo(t, { reach: 'read' })
+  assert.deepEqual([req.reach, req.ultra, req.limit], ['read', true, ULTRA_READ_LIMIT])
+  assert.ok(req.prompt.endsWith(ULTRA_READ_BRIEF))
+  assert.equal(entry.effort, 'ultracode')
+  assert.deepEqual(notes, [])
+})
+
+test('the worktree guard needs hooks that are on and nobody else making worktrees', (t) => {
+  const root = temp(t), home = temp(t)
+  const put = (dir, name, value) => {
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, name), typeof value === 'string' ? value : JSON.stringify(value))
+  }
+  const own = path.join(root, '.claude')
+  const ok = () => worktreeGuard(root, home)
+  assert.equal(ok(), true)
+  assert.equal(worktreeGuard('', home), false)
+  put(home, 'settings.json', '\uFEFF' + JSON.stringify({ disableAllHooks: true, hooks: { Stop: [] } }))
+  assert.equal(ok(), false)
+  // The project outranks the user and the local file outranks both.
+  put(own, 'settings.json', { disableAllHooks: false })
+  assert.equal(ok(), true)
+  put(own, 'settings.local.json', { disableAllHooks: true })
+  assert.equal(ok(), false)
+  put(own, 'settings.local.json', { hooks: { WorktreeCreate: [{ hooks: [] }] } })
+  assert.equal(ok(), false)
+  put(own, 'settings.local.json', '{ broken')
+  assert.equal(ok(), false)
+  put(own, 'settings.local.json', {})
+  assert.equal(ok(), true)
+})
+
+test('in a discussion the opinions and the plan run at Ultracode and a vote at XHigh', async (t) => {
+  config(t)
+  for (const discussEnd of ['plan', 'vote']) {
+    const log = []
+    const option = (title) => ({ title, summary: title, steps: [{ title, brief: title, who: 'opus' }], risks: [] })
+    const answers = {
+      opinion: { summary: 's', answer: 'a', risks: [], questions: [], stance: 'object', objections: [{ to: 'V1', text: 'no' }] },
+      options: { summary: 'o', options: [option('Alpha'), option('Beta')], disagreements: [], questions: [] },
+      ballot: { choice: 'O1', answer: 'why' },
+      joint: { summary: 'p', decisions: [], steps: [{ title: 's', brief: 'b', who: '' }], risks: [], disagreements: [], questions: [] },
+    }
+    const c = office(t, {
+      capabilities: can,
+      turn: async (req) => {
+        log.push(req)
+        const usage = { in: 40, out: 20, ...(req.ultra ? { workflows: true } : {}) }
+        return { text: JSON.stringify(answers[req.call.stage] || { summary: 'ok', answer: 'ok', files: [] }), usage }
+      },
+    })
+    c.add(temp(t))
+    c.settings({ overrides: { opus: { effort: 'ultracode', reach: 'read' }, mistral: { reach: 'read' } } })
+    c.capabilities = can
+    c.updateProject({
+      mode: 'live',
+      members: ['opus', 'mistral'],
+      boss: 'opus',
+      rules: { discuss: true, discussEnd, stageEffort: 'off', apiRouting: 'off' },
+    })
+    const job = await finish(c, c.newRun({ request: 'Plan the storage change', callsOK: 14 }))
+    assert.equal(job.status, 'review', job.error)
+    const seen = (stage) =>
+      log.filter((r) => r.call.stage === stage && r.agent.id === 'opus').map((r) => [r.agent.effort, r.ultra === true, r.limit])
+    const long = ['ultracode', true, ULTRA_READ_LIMIT]
+    assert.ok(seen('opinion').length)
+    for (const x of seen('opinion')) assert.deepEqual(x, long)
+    if (discussEnd === 'plan') assert.deepEqual(seen('joint'), [long])
+    else {
+      assert.deepEqual(seen('options'), [long])
+      assert.deepEqual(seen('ballot'), [['xhigh', false, AUDIT_LIMIT]])
+    }
+    assert.ok(log.filter((r) => r.agent.id !== 'opus').every((r) => !r.ultra))
+  }
+})
+
+// docs/karar-PAO-77A.md: measured with the installed CLI, kept here as arguments.
+test('a reading call offers no tool that writes and refuses worktrees', async (t) => {
+  const p = program(t, `note()\nprocess.stdout.write(${JSON.stringify(lines(together))})`)
+  const out = await turn(p, 'ultracode', { ultra: true, reach: 'read', limit: ULTRA_READ_LIMIT })
+  const { args, env } = p.seen()
+  const value = (name) => args[args.indexOf(name) + 1]
+  assert.equal(value('--effort'), 'ultracode')
+  assert.equal(value('--tools'), 'Read,Grep,Glob,Workflow')
+  assert.equal(value('--allowedTools'), 'Workflow')
+  assert.match(args[args.indexOf('--allowedTools') + 2], /^--/)
+  assert.equal(args.includes('--permission-mode'), false)
+  const { hooks, ...rest } = JSON.parse(value('--settings'))
+  // Hooks that the owner switched off stay off.
+  assert.deepEqual(rest, {})
+  assert.equal(hooks.WorktreeCreate[0].hooks[0].command, 'exit 1')
+  assert.equal(ULTRA_READ_LIMIT, 20 * 60 * 1000)
+  assert.equal(env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS, String(15 * 60 * 1000))
+  assert.equal(env.CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS, '4')
+  // The last result counts one turn, but the agents did look into the project.
+  assert.equal(out.looked, true)
+  // Without the level the reading call keeps its old arguments.
+  await turn(p, 'xhigh', { reach: 'read' })
+  const plain = p.seen().args
+  assert.equal(plain[plain.indexOf('--tools') + 1], 'Read,Grep,Glob')
+  assert.equal(plain.includes('--settings') || plain.includes('--allowedTools'), false)
+})
 
 test('a call that was not offered the workflow tool is not recorded as Ultracode', async (t) => {
   const { req, entry, notes, job } = await solo(t, { usage: { workflows: false } })
@@ -479,7 +609,7 @@ test('the level may run again in the same job and no other seat gets it', async 
   assert.ok(['done', 'review'].includes(job.status), job.error)
   const ultra = log.filter((r) => r.ultra)
   assert.ok(ultra.length > 1, 'only ' + ultra.length)
-  assert.ok(ultra.every((r) => r.agent.id === 'opus' && r.reach === 'full'))
+  assert.ok(ultra.every((r) => r.agent.id === 'opus' && r.reach !== 'answer'))
   assert.ok(log.filter((r) => r.agent.id !== 'opus').every((r) => r.agent.effort !== 'ultracode'))
 })
 

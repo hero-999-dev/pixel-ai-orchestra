@@ -698,7 +698,7 @@ export function Person({ id, close, composeFor }) {
               {lost
                 ? tx('Kurulu Claude Code sürümünde Ultracode yok.') + ' ' + tx('Bu kişi XHigh ile çalışır.')
                 : tx(
-                    'Claude işi kendi alt ajanlarına böler. Daha uzun sürer ve limitini daha hızlı tüketir. Tam erişim gerekir; yoksa XHigh çalışır.',
+                    'Claude işi kendi alt ajanlarına böler. Daha uzun sürer ve limitini daha hızlı tüketir. Proje klasörünü okuyabilmesi gerekir; yoksa XHigh çalışır.',
                   )}
             </p>
           )}
