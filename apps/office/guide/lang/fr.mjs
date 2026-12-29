@@ -23,6 +23,10 @@ export default {
     "Responsable et équipe",
     "Gardez la main sur la répartition et les décisions.",
     [
+      "Choisir l’équipe du projet",
+      "Appuyez sur le bouton indiquant la taille de l’équipe, au-dessus du bureau. Cochez les modèles qui doivent travailler, ou appuyez sur le nom d’un compte pour ajouter ou retirer tous ses modèles. **Garder seulement le responsable** vide la liste, puis vous choisissez uniquement ceux que vous voulez. Pour changer de responsable, appuyez sur l’icône de couronne d’un autre. Le choix reste propre à ce projet. Cette fenêtre s’ouvre d’elle-même quand vous ajoutez un projet."
+    ],
+    [
       "Modèle unique",
       "Pour une réponse directe, choisissez un seul modèle. Si le relais automatique est activé, un autre membre peut répondre en cas de problème de connexion. Pour ne parler qu’au modèle choisi, désactivez le relais automatique. Avant d’envoyer un message important, vous pouvez activer « Faire vérifier par un second modèle » au-dessus de la zone de message. Ce message utilise deux appels et le résultat attend votre approbation. Le message suivant repart vers un seul modèle."
     ],

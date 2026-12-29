@@ -7,7 +7,7 @@ import { Analytics } from './analytics.jsx'
 import { Terminal } from './console.jsx'
 import { ProjectWork } from './queue.jsx'
 import { discussionProgress } from './discussion.jsx'
-import { CircleHelp } from 'lucide-react'
+import { ChevronDown, CircleHelp } from 'lucide-react'
 import { RunHistory } from './history.jsx'
 import { PixelStage, tones } from 'pomo-stage'
 import { watchFloor } from '../lib/display.mjs'
@@ -241,8 +241,10 @@ export function Rail() {
           </Icon>
         }
       >
-        {p.kind === 'chat' ? tx('Sohbet ekibi') + ' ' : tx('Proje ekibi ')}
-        <small>{team.length}</small>
+        <button type="button" className="teamtitle" onClick={() => open('team')} title={tx('Ekibi düzenle')}>
+          {p.kind === 'chat' ? tx('Sohbet ekibi') + ' ' : tx('Proje ekibi ')}
+          <small>{team.length}</small>
+        </button>
       </Header>
       <div className="roster scroll">
         {team.map((a) => {
@@ -804,14 +806,12 @@ export function Floor() {
               <h2 title={p.dir || p.name}>{p.name}</h2>
             </div>
             <div className="row">
-              {j ? (
-                <Status j={j} />
-              ) : (
-                <span className="chip">
-                  <Dot />
-                  {countLabel(p.members.length, 'kişilik ekip', 'team member')}
-                </span>
-              )}
+              {j && <Status j={j} />}
+              <button type="button" className="chip teamchip" onClick={() => open('team')} title={tx('Ekibi düzenle')}>
+                {!j && <Dot />}
+                {countLabel(p.members.length, 'kişilik ekip', 'team member')}
+                <ChevronDown size={13} />
+              </button>
               <Icon title={tx('İş akışı ayarları')} onClick={() => open('rules')}>
                 <SlidersHorizontal size={16} />
               </Icon>

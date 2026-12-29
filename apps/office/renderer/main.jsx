@@ -38,11 +38,18 @@ function App() {
     [tab, go] = useState('office'),
     [wide, setWide] = useState(false)
   const [opened, dialogs] = useState([]),
-    [alert, notify] = useState('')
+    [alert, notify] = useState(''),
+    [fresh, teamFor] = useState(null)
   const stack = liveWindows(opened, s?.job?.id)
   useEffect(() => {
     if (stack !== opened) dialogs(stack)
   }, [stack, opened])
+  // Changing the project closes every window, so a new project's team opens after that.
+  useEffect(() => {
+    if (!fresh || s?.current !== fresh) return
+    teamFor(null)
+    dialogs([{ name: 'team', props: {} }])
+  }, [fresh, s?.current])
   const drafts = useRef(new Map())
   const [skipDecision, setSkipDecision] = useState({})
   const [analysisTarget, setAnalysisTarget] = useState(null)
@@ -244,6 +251,7 @@ function App() {
         dismiss,
         choose,
         focused,
+        teamFor,
         api,
         act,
         safe,

@@ -216,6 +216,65 @@
     monospace;
   min-width: 16px;
 }
+.teampick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 14px;
+}
+.accountpicks {
+  display: flex;
+  flex: 1 1 340px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.accountpicks button {
+  padding: 5px 10px;
+  border: 1px solid var(--linen);
+  border-radius: 14px;
+  color: var(--mid);
+  background: var(--raised);
+  font-size: 12px;
+}
+.accountpicks button:hover {
+  border-color: #626b8a;
+}
+.accountpicks button.all {
+  color: var(--mint);
+  background: #212e35;
+  border-color: #344b4d;
+}
+.accountpicks em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.teamshort {
+  color: var(--warning);
+  font-weight: 570;
+}
+.teamstuck {
+  margin: 0 0 12px;
+  color: var(--warning);
+  font-size: 12.5px;
+}
+.teamchip {
+  align-items: center;
+  gap: 5px;
+}
+.teamchip:hover {
+  background: #343a4d;
+}
+.teamtitle {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+.teamtitle:hover {
+  text-decoration: underline;
+}
 .thinking-control {
   display: flex;
   align-items: center;

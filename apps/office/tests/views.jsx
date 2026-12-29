@@ -16,7 +16,7 @@ import { Overlays } from '../renderer/overlays.jsx'
 import { Opinion } from '../renderer/discussion.jsx'
 export { discussionRows, discussionProgress, enterKey } from '../renderer/discussion.jsx'
 import { Top, Rail, Floor } from '../renderer/floor.jsx'
-import { Person, Rules, SettingsView, QuotaRows, RestAsk } from '../renderer/team.jsx'
+import { Team, Person, Rules, SettingsView, QuotaRows, RestAsk } from '../renderer/team.jsx'
 import { Breakdown, ComputerUse, MeterChart, NestedUsage, RunUsage, Performance as Efficiency } from '../renderer/analytics.jsx'
 import { chartSelection } from '../lib/trends.mjs'
 import { setLanguage } from '../lib/i18n.mjs'
@@ -58,6 +58,7 @@ export function draw(which, s, args = {}) {
   const parts = {
     efficiency: () => <Efficiency data={data} />,
     audit: () => <AuditEvidence />,
+    team: () => <Team close={noop} />,
     activity: () => <ActivityRow {...args} />,
     reply: () => <LiveReply now={Date.now()} {...args} />,
     messageBox: () => <MessageBox locked {...args} />,

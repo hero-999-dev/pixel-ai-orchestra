@@ -23,6 +23,10 @@ export default {
     "Responsabile e team",
     "Controlla la suddivisione del lavoro e le decisioni.",
     [
+      "Scegliere il team del progetto",
+      "Premi il pulsante con il numero di membri sopra l’ufficio. Spunta i modelli che devono lavorare, oppure premi il nome di un account per aggiungere o togliere tutti i suoi modelli. **Lascia solo il responsabile** svuota l’elenco, così scegli solo quelli che vuoi. Per cambiare responsabile, premi l’icona della corona di un altro. La scelta resta legata a quel progetto. Quando aggiungi un nuovo progetto, questa finestra si apre da sola."
+    ],
+    [
       "Modello singolo",
       "Per una risposta diretta scegli un solo modello. Se il subentro automatico è attivo, in caso di problemi di connessione può rispondere un altro membro. Per parlare solo con il modello scelto, disattiva il subentro automatico. Prima di inviare un messaggio importante puoi attivare «Fai controllare a un secondo modello» sopra la casella del messaggio. Quel messaggio usa due chiamate e il risultato attende la tua approvazione. Il messaggio successivo torna a un solo modello."
     ],

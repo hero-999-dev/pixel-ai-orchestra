@@ -81,6 +81,8 @@ The rules and known limits are in [PAO-74A](karar-PAO-74A.md). The composer butt
 
 A discussion ends with one plan or with a vote (`rules.discussEnd`, default `plan`); see [PAO-75A](karar-PAO-75A.md). The vote runs in `ballot()` in `lib/workflow.mjs`, the app counts in `countVotes()` in `lib/discuss.mjs`, and `startPlan` then needs the chosen `option`. Not released yet; never tried with live models.
 
+The project team is chosen in `Team` (`renderer/team.jsx`) with the pure helpers in `lib/team-pick.mjs`; the team size chip, the rail title and a new project open it. See [PAO-76A](karar-PAO-76A.md). Not released yet.
+
 ### Stopped chats, provider limits and the quota question
 
 The rules and known limits are in [PAO-73A](karar-PAO-73A.md). A live chat ended by a stop, app close, timeout or the output cap first looks for a finished result line from Claude, Cursor or Google. Without one, the newest 8,000 visible characters that pass the privacy filter go to `j.unfinished`, never to `final`. The text is never approved, learned from or added to a later prompt, and a later delivery removes it. Raw stdout must stay inside `cliTurn`. Its temporary folder is removed with `fs.promises.rm`: on Windows `fs.rmSync` was measured to ignore `maxRetries`, and a failed removal would throw the answer away. The inbox result file carries this text in its own `unfinished` field; senders must not read it as `answer`.

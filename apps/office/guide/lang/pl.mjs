@@ -23,6 +23,10 @@ export default {
     "Kierownik i zespół",
     "Nadzoruj podział pracy i decyzje.",
     [
+      "Wybór zespołu projektu",
+      "Naciśnij przycisk z liczbą osób nad biurem. Zaznacz modele, które mają pracować, albo naciśnij nazwę konta, aby dodać lub usunąć wszystkie jego modele. **Zostaw tylko kierownika** opróżnia listę, a potem wybierasz tylko te, które chcesz. Aby zmienić kierownika, naciśnij ikonę korony przy kimś innym. Wybór dotyczy tylko tego projektu. Po dodaniu nowego projektu okno otwiera się samo."
+    ],
+    [
       "Jeden model",
       "Jeśli chcesz dostać bezpośrednią odpowiedź, wybierz jeden model. Gdy automatyczne przekazywanie jest włączone, przy problemie z połączeniem może odpowiedzieć inny członek zespołu. Aby rozmawiać tylko z wybranym modelem, wyłącz automatyczne przekazywanie. Przed wysłaniem ważnej wiadomości możesz włączyć „Niech sprawdzi drugi model” nad polem wiadomości. Ta wiadomość zużywa dwa wywołania, a wynik czeka na Twoje zatwierdzenie. Następna znów trafia do jednego modelu."
     ],

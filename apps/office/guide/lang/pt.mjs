@@ -23,6 +23,10 @@ export default {
     "Gerente e equipe",
     "Supervisione a divisão do trabalho e as decisões.",
     [
+      "Escolher a equipe do projeto",
+      "Pressione o botão com o tamanho da equipe, acima do escritório. Marque os modelos que devem trabalhar ou pressione o nome de uma conta para adicionar ou remover todos os modelos dela. **Deixar só o gerente** esvazia a lista para você escolher apenas os que quiser. Para trocar o gerente, pressione o ícone da coroa de outro. A escolha fica nesse projeto. Ao adicionar um projeto novo, esta janela abre sozinha."
+    ],
+    [
       "Um só modelo",
       "Para uma resposta direta, escolha Um só modelo. Se o repasse automático estiver ativado, outro integrante pode responder quando houver um problema de conexão. Para falar apenas com o modelo escolhido, desative o repasse automático. Antes de enviar uma mensagem importante, você pode ativar “Pedir a revisão de um segundo modelo” acima da caixa de mensagem. Essa mensagem usa duas chamadas e o resultado aguarda sua aprovação. A próxima volta a ir para um só modelo."
     ],

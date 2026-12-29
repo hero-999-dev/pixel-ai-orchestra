@@ -23,6 +23,10 @@ export default {
     "Líder y equipo",
     "Supervisa el reparto y las decisiones.",
     [
+      "Elegir el equipo del proyecto",
+      "Pulsa el botón con el tamaño del equipo, encima de la oficina. Marca los modelos que deben trabajar o pulsa el nombre de una cuenta para añadir o quitar todos sus modelos. **Dejar solo al líder** vacía la lista para que elijas solo los que quieras. Para cambiar de líder, pulsa el icono de la corona de otro. La elección se guarda en ese proyecto. Al añadir un proyecto nuevo, esta ventana se abre sola."
+    ],
+    [
       "Un solo modelo",
       "Elige un solo modelo para obtener una respuesta directa. Con el relevo automático activado, otro miembro puede responder si falla la conexión. Para hablar únicamente con el modelo elegido, desactiva el relevo automático. Antes de enviar un mensaje importante, puedes activar «Que lo revise un segundo modelo» encima del cuadro de mensaje. Ese mensaje usa dos llamadas y el resultado espera tu aprobación. El siguiente vuelve a ir a un solo modelo."
     ],

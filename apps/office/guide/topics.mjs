@@ -37,6 +37,10 @@ export const copy = {
       'Yönetici ve ekip',
       'İş bölümünü ve kararları denetle.',
       [
+        'Projenin ekibini seç',
+        'Ofisin üstündeki “kişilik ekip” düğmesine bas. Çalışacak modelleri tek tek işaretle ya da bir hesabın adına basıp o hesabın tüm modellerini ekle veya çıkar. **Yalnız yönetici kalsın** listeyi boşaltır, sonra yalnız istediklerini seçersin. Yöneticiyi değiştirmek için başka birinin taç simgesine bas. Seçim o projede kalır. Yeni proje eklediğinde bu pencere kendiliğinden açılır.',
+      ],
+      [
         'Tek model',
         'Doğrudan yanıt için tek model seç. Otomatik devir açıksa bağlantı sorunu olduğunda başka bir üye yanıtlayabilir. Yalnızca seçtiğin modelle görüşmek için otomatik devri kapat. Önemli bir mesajı göndermeden önce mesaj kutusunun üstündeki “İkinci model denetlesin” düğmesini açabilirsin. O mesaj iki çağrı kullanır ve sonuç onayını bekler. Sonraki mesaj yine tek modelle gider.',
       ],
@@ -387,6 +391,10 @@ export const copy = {
     crew: [
       'Manager and team',
       'Supervise planning and decisions.',
+      [
+        'Choose the project team',
+        'Press the “team members” button above the office. Tick the models that should work, or press an account name to add or remove all of its models. **Keep only the manager** empties the list so you can pick just the ones you want. To change the manager, press the crown icon of someone else. The choice stays with that project. This window opens by itself when you add a new project.',
+      ],
       [
         'Single model',
         'Pick one model for a direct answer. With automatic handoff enabled, another member can answer if the connection fails. Turn it off to speak only to your chosen model. Before sending an important message, you can turn on “Have a second model check it” above the message box. That message uses two calls and its result waits for your approval. The next message goes to one model again.',

@@ -4,6 +4,7 @@ import { displayModel, effortLabel, hostedVariant, siblingEfforts, modelLabel } 
 import { tones } from 'pomo-stage'
 import { benchmark, benchmarkSources } from '../lib/benchmarks.mjs'
 import { recentPerformance } from '../lib/efficiency.mjs'
+import { accountPicks, dropAll, leastMembers, pickAll, toggleAccount } from '../lib/team-pick.mjs'
 import { duration } from '../lib/console.mjs'
 import { voicesOf } from '../lib/discuss.mjs'
 import { isSpent, pickAsk, singleClick } from '../lib/rest.mjs'
@@ -94,16 +95,20 @@ function Save({ close, action, label = tx('Kaydet'), disabled = false }) {
   )
 }
 export function Add({ close }) {
-  const { api, safe, go } = useOffice()
+  const { s, api, safe, go, teamFor } = useOffice()
   const [name, set] = useState('')
+  // A new project asks who works on it. A folder that is already connected only opens.
+  const added = (id) => {
+    if (!id) return
+    go('office')
+    if (!s.projects.some((x) => x.id === id)) teamFor(id)
+  }
   return (
     <Modal title={tx('Proje ekle')} icon={<FolderPlus size={20} />} close={close} width={480}>
       <button
         className="callout row"
         onClick={() =>
-          safe(async () => {
-            if (await api('pick')) go('office')
-          })
+          safe(async () => added(await api('pick')))
         }
       >
         <FolderOpen size={23} />
@@ -128,10 +133,7 @@ export function Add({ close }) {
           disabled={!name.trim()}
           className="btn primary"
           onClick={() =>
-            safe(async () => {
-              await api('new', { name })
-              go('office')
-            })
+            safe(async () => added(await api('new', { name })))
           }
         >
           <Plus size={16} />
@@ -148,9 +150,17 @@ export function Team({ close, bossOnly = false }) {
     [name, rename] = useState(p.name)
   const [tab, go] = useState('all')
   const [query, search] = useState('')
+  const [stuck, hold] = useState(false)
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const rows = listing(s.roster)
-    .filter((a) => visibleAccount(a.pool, s))
+  const seats = listing(s.roster).filter((a) => visibleAccount(a.pool, s))
+  const least = leastMembers(p)
+  const pick = (next) => {
+    hold(false)
+    set(next)
+  }
+  // Paid API seats join in bulk only from their own tab.
+  const bulk = (list) => (tab === 'cost' ? list : list.filter((a) => !isPaid(a.pool)))
+  const rows = seats
     .filter((a) =>
       bossOnly ? a.enabled : tab === 'all' || (tab === 'plans' ? !isPaid(a.pool) : isPaid(a.pool)),
     )
@@ -185,13 +195,16 @@ export function Team({ close, bossOnly = false }) {
               {countLabel(ids.length, 'üye', 'member')}
               {' · '}
               {countLabel(n, 'uygun bağlantı', 'available', 'available')}
+              {ids.length < least && (
+                <b className="teamshort">
+                  {' · '}
+                  {say('Bu çalışma biçimi için en az {n} kişi seç.', { n: least })}
+                </b>
+              )}
             </span>
             <Save
               close={close}
-              disabled={
-                ids.length <
-                (p.direct ? 1 : p.smart || p.rules.pair || p.rules.discuss ? 2 : Math.max(p.rules.reviewers, 2))
-              }
+              disabled={ids.length < least}
               action={() => api('project', { members: ids, boss, name })}
             />
           </>
@@ -242,6 +255,37 @@ export function Team({ close, bossOnly = false }) {
         </button>
         <small>{rows.length}</small>
       </div>
+      {!bossOnly && (
+        <div className="teampick">
+          <div className="accountpicks" role="group" aria-label={tx('Hesaba göre seç')}>
+            {accountPicks(rows, ids).map((g) => (
+              <button
+                key={g.pool}
+                type="button"
+                className={g.state}
+                aria-pressed={g.state === 'all' ? true : g.state === 'some' ? 'mixed' : false}
+                onClick={() => pick(toggleAccount(ids, g, boss))}
+              >
+                {providers[g.pool].name}{' '}
+                <em>
+                  {g.on}/{g.seats.length}
+                </em>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="link" disabled={!bulk(rows).length} onClick={() => pick(pickAll(ids, bulk(rows)))}>
+            {tx('Listedekileri seç')}
+          </button>
+          <button type="button" className="link" onClick={() => pick(dropAll(ids, s.roster, boss))}>
+            {tx('Yalnız yönetici kalsın')}
+          </button>
+        </div>
+      )}
+      {stuck && (
+        <p className="teamstuck" role="status">
+          {tx('Yönetici ekipten çıkarılamaz. Önce taç simgesiyle başka birini yönetici yap.')}
+        </p>
+      )}
       {!rows.length && <p>{tx('Eşleşen model yok.')}</p>}
       <div className={'teamgrid ' + (bossOnly ? 'one' : '')}>
         {rows.map((a) => {
@@ -256,13 +300,14 @@ export function Team({ close, bossOnly = false }) {
               })
               return
             }
-            if (isBoss) return
-            set(on ? ids.filter((id) => id !== a.id) : [...ids, a.id])
+            if (isBoss) return hold(true)
+            pick(on ? ids.filter((id) => id !== a.id) : [...ids, a.id])
           }
           return (
             <div key={a.id} className={'teammate ' + ((on && !bossOnly) || isBoss ? 'selected' : '')}>
               <button
                 className="teamselect"
+                aria-pressed={bossOnly ? isBoss : on}
                 onClick={select}
                 title={displayModel(a) + ' · ' + shortModel(a) + ' · ' + (q.reason || tx('Uygun'))}
               >
@@ -291,7 +336,7 @@ export function Team({ close, bossOnly = false }) {
                     className={isBoss ? 'gold' : ''}
                     onClick={() => {
                       leader(a.id)
-                      if (!on) set([...ids, a.id])
+                      pick(on ? ids : [...ids, a.id])
                     }}
                   >
                     <Crown size={15} />

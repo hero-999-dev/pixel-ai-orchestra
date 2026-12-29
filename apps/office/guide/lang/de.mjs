@@ -23,6 +23,10 @@ export default {
     "Manager und Team",
     "Behalte Aufteilung und Entscheidungen im Blick.",
     [
+      "Das Projektteam wählen",
+      "Klicke über dem Büro auf die Schaltfläche mit der Teamgröße. Hake die Modelle an, die arbeiten sollen, oder klicke auf einen Kontonamen, um alle seine Modelle hinzuzufügen oder zu entfernen. **Nur den Manager behalten** leert die Liste, danach wählst du nur die gewünschten aus. Um den Manager zu wechseln, klicke bei jemand anderem auf das Kronensymbol. Die Auswahl gilt für dieses Projekt. Bei einem neuen Projekt öffnet sich das Fenster von selbst."
+    ],
+    [
       "Ein Modell",
       "Für eine direkte Antwort wählst du ein Modell. Ist die automatische Übergabe an, kann bei einem Verbindungsproblem ein anderes Teammitglied antworten. Schalte sie aus, wenn du nur mit dem gewählten Modell sprechen willst. Vor einer wichtigen Nachricht kannst du über dem Nachrichtenfeld „Zweites Modell prüfen lassen“ einschalten. Diese Nachricht braucht zwei Aufrufe, und das Ergebnis wartet auf deine Freigabe. Die nächste Nachricht geht wieder an ein Modell."
     ],
