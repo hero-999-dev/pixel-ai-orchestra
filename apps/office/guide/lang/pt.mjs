@@ -56,7 +56,7 @@ export default {
     "Deixe sua equipe conversar antes de o trabalho começar.",
     [
       "O que faz",
-      "Antes de uma tarefa grande, escolha a aba Discutir e escreva o tema. Nenhum arquivo é alterado. No fim, você vê um único plano conjunto e as perguntas que esperam sua decisão."
+      "Antes de uma tarefa grande, escolha Discutir na lista acima da caixa de mensagem e escreva o tema. Nenhum arquivo é alterado. No fim, você vê um único plano conjunto e as perguntas que esperam sua decisão."
     ],
     [
       "Primeira rodada: opiniões independentes",

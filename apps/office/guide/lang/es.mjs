@@ -56,7 +56,7 @@ export default {
     "Deja que tu equipo hable antes de empezar el trabajo.",
     [
       "Qué hace",
-      "Antes de una tarea grande, elige la pestaña Debatir y escribe el tema. No cambia ningún archivo. Al final ves un único plan conjunto y las preguntas que esperan tu decisión."
+      "Antes de una tarea grande, elige Debatir en la lista que está encima del cuadro de mensaje y escribe el tema. No cambia ningún archivo. Al final ves un único plan conjunto y las preguntas que esperan tu decisión."
     ],
     [
       "Primera ronda: opiniones independientes",

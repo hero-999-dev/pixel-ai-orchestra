@@ -56,7 +56,7 @@ export default {
     "Laissez votre équipe discuter avant de commencer le travail.",
     [
       "À quoi cela sert",
-      "Avant une grande tâche, choisissez l’onglet Discuter et indiquez le sujet. Aucun fichier n’est modifié. À la fin, vous voyez un seul plan commun et les questions qui attendent votre décision."
+      "Avant une grande tâche, choisissez Discuter dans la liste au-dessus du champ de message et indiquez le sujet. Aucun fichier n’est modifié. À la fin, vous voyez un seul plan commun et les questions qui attendent votre décision."
     ],
     [
       "Premier tour : avis indépendants",

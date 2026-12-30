@@ -22,7 +22,7 @@ export function ProjectWork({ id, active }) {
   const { s } = useOffice()
   const items = s.work.filter((x) => x.projectId === id)
   const first = items[0]
-  if (!first) return active ? <ChevronRight size={14} /> : null
+  if (!first) return active ? <i className="here" /> : null
   const label = items
     .slice(0, 5)
     .map(

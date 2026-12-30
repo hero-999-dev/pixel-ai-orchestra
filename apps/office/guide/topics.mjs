@@ -70,7 +70,7 @@ export const copy = {
       'İşe başlamadan önce ekibin konuşsun.',
       [
         'Ne yapar',
-        'Büyük bir işten önce Tartış sekmesini seç ve konuyu yaz. Hiçbir dosya değişmez. Sonunda tek bir ortak plan ve kararını bekleyen soruları görürsün.',
+        'Büyük bir işten önce mesaj kutusunun üstündeki listeden Tartış’ı seç ve konuyu yaz. Hiçbir dosya değişmez. Sonunda tek bir ortak plan ve kararını bekleyen soruları görürsün.',
       ],
       [
         'Birinci tur: bağımsız görüşler',
@@ -425,7 +425,7 @@ export const copy = {
       'Let your team talk before the work starts.',
       [
         'What it does',
-        'Before a large task, choose the Discuss tab and enter the topic. No file changes. At the end you see one shared plan and the questions that need your decision.',
+        'Before a large task, choose Discuss from the list above the message box and enter the topic. No file changes. At the end you see one shared plan and the questions that need your decision.',
       ],
       [
         'Round one: independent opinions',

@@ -56,7 +56,7 @@ export default {
     "Pozwól zespołowi porozmawiać, zanim zacznie się praca.",
     [
       "Do czego służy",
-      "Przed dużym zadaniem wybierz kartę „Dyskusja” i wpisz temat. Żaden plik się nie zmienia. Na koniec widzisz jeden wspólny plan oraz pytania, które czekają na Twoją decyzję."
+      "Przed dużym zadaniem wybierz „Dyskusja” z listy nad polem wiadomości i wpisz temat. Żaden plik się nie zmienia. Na koniec widzisz jeden wspólny plan oraz pytania, które czekają na Twoją decyzję."
     ],
     [
       "Pierwsza runda: niezależne opinie",

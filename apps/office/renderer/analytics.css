@@ -41,48 +41,9 @@ html:not(:lang(tr)) .miniinfo button {
   font-size: 11px;
   gap: 4px;
 }
-.generalchat {
-  display: flex;
-  align-items: center;
-  margin: 0 10px 11px;
-  gap: 9px;
-  padding: 9px 10px;
-  justify-content: flex-start;
-  background: #1f2332;
-  color: var(--mid);
-  border: 1px solid #2d3245;
-  border-radius: 8px;
-  font-size: 12.5px;
-}
-.generalchat b {
-  font-weight: 550;
-  flex: 1;
-  text-align: left;
-}
-.generalchat svg:first-child {
-  color: var(--lav);
-}
-.generalchat svg:last-child {
-  color: var(--dim);
-}
-.generalchat.active,
-.generalchat:hover {
-  background: #2c2a43;
-  color: #ddd5ff;
-  border-color: #494263;
-}
 .accountnote {
   color: var(--mint);
   font-size: 12px;
-}
-.tabs.channel {
-  margin-top: 11px;
-  width: 100%;
-}
-.tabs.channel button {
-  flex: 1 1 auto;
-  padding: 5px 4px;
-  font-size: 11.5px;
 }
 .revisionpair {
   display: grid;
@@ -106,7 +67,6 @@ html:not(:lang(tr)) .miniinfo button {
 }
 .personinfo small.persondetail {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
   gap: 4px;
 }
@@ -163,10 +123,6 @@ html:not(:lang(tr)) .miniinfo button {
 .runline > .expand {
   min-width: 0;
 }
-.tabs.channel button.active {
-  background: #2d3345;
-  color: #e3e7f7;
-}
 .under.solo {
   display: flex;
   flex-direction: column;
@@ -188,16 +144,8 @@ html:not(:lang(tr)) .miniinfo button {
     padding-inline: 4px;
     gap: 4px;
   }
-  .generalchat {
-    padding-inline: 8px;
-    gap: 6px;
-    font-size: 12px;
-  }
   .miniinfo button {
     font-size: 11px;
-  }
-  .tabs.channel button {
-    padding-inline: 3px;
   }
 }
 @media (max-width: 1020px) {
@@ -218,16 +166,6 @@ html:not(:lang(tr)) .miniinfo button {
   }
 }
 @media (max-height: 780px) {
-  .tabs.channel {
-    margin-top: 6px;
-  }
-  .tabs.channel button {
-    padding-block: 3px;
-  }
-  .generalchat {
-    margin-bottom: 5px;
-    padding-block: 6px;
-  }
   .welcome .miniinfo {
     margin-top: 10px;
   }

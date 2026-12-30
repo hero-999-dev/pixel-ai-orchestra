@@ -119,8 +119,8 @@ test('team discussion views', async (t) => {
 
   await t.test('five modes are offered and more calls than the limit need the exact number', () => {
     const html = draw('office', idle)
-    const tabs = html.slice(html.indexOf('channel five'))
-    assert.equal(count(tabs.slice(0, tabs.indexOf('</div>')), '<button'), 5)
+    const list = html.slice(html.indexOf('class="modepick"'))
+    assert.equal(count(list.slice(0, list.indexOf('</select>')), '<option'), 5)
     assert.match(html, /4 ses · 2 tur · en fazla 9 çağrı · dosya değişmez/)
     assert.doesNotMatch(html, /çağrıyla başlat/)
     const low = structuredClone(idle)

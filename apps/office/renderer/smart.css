@@ -2,28 +2,6 @@
 .chathead {
   container-type: inline-size;
 }
-.chathead .tabs.channel button {
-  gap: 4px;
-  white-space: nowrap;
-  min-width: 0;
-}
-@container (max-width:375px) {
-  .chathead .tabs.channel button:not(:first-child) svg {
-    display: none;
-  }
-}
-@container (max-width:282px) {
-  .chathead .tabs.channel button svg {
-    display: none;
-  }
-  .chathead .tabs.channel button {
-    font-size: 11px;
-    padding-inline: 2px;
-  }
-  .chathead .modes .boss {
-    max-width: calc(100% - 115px);
-  }
-}
 .livehint .routehint {
   overflow: hidden;
   white-space: nowrap;

@@ -1,7 +1,7 @@
 import { tx, say, countLabel } from '../lib/i18n.mjs'
 import { testHeld, testWarning } from '../lib/decide.mjs'
 import { STEER_CHARS, STEER_MAX, canTake, jobTitle, missed, noSpare, stepTitle } from '../lib/steer.mjs'
-import { displayModel } from '../lib/model-labels.mjs'
+import { displayModel, hostLabel } from '../lib/model-labels.mjs'
 import {
   AbsentLine,
   BasePlanLink,
@@ -184,6 +184,39 @@ function Welcome({ a, send, write, working }) {
     </div>
   )
 }
+const modeList = () => [
+  ['smart', tx('Akıllı'), Sparkles],
+  ['solo', tx('Tek model'), MessagesSquare],
+  ['pair', tx('Üret + denetle'), FileCheck2],
+  ['crew', tx('Ekip'), UsersRound],
+  ['discuss', tx('Tartış'), MessageSquareQuote],
+]
+// The window's own list opens on top: every way of working stays one choice away,
+// with the keyboard too, and no name is cut in any language.
+function ModePick({ value, choose }) {
+  const list = modeList()
+  const [, name, I] = list.find(([id]) => id === value)
+  return (
+    <span className="modepick" title={tx('Çalışma biçimi')}>
+      <I size={15} />
+      <b>{name}</b>
+      <ChevronDown size={14} />
+      <select value={value} onChange={(e) => choose(e.target.value)} aria-label={tx('Çalışma biçimi')}>
+        {list.map(([id, text]) => (
+          <option key={id} value={id}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </span>
+  )
+}
+function dayName(at, now) {
+  const day = new Date(at)
+  return day.toDateString() === new Date(now).toDateString()
+    ? tx('Bugün')
+    : day.toLocaleDateString(intl(), { day: 'numeric', month: 'long' })
+}
 export function Message({ m, prior }) {
   const { s, j: current, open, choose } = useOffice()
   const j = prior ? { ...current, ...prior } : current
@@ -192,6 +225,10 @@ export function Message({ m, prior }) {
   if (m.type === 'user')
     return (
       <div className="mine">
+        <div className="saidby">
+          <b>{tx('Sen')}</b>
+          <time>{shortTime(m.at)}</time>
+        </div>
         <div className="bubble">
           {m.text}
           {!!j.context.length && (
@@ -208,10 +245,6 @@ export function Message({ m, prior }) {
             </div>
           )}
         </div>
-        <time>
-          {tx('Sen · ')}
-          {shortTime(m.at)}
-        </time>
       </div>
     )
   if (m.type === 'steer')
@@ -256,7 +289,7 @@ export function Message({ m, prior }) {
     <article className={'message ' + m.stage}>
       <div className="reply-heading">
         <button className="msghead" onClick={() => choose(a?.id)}>
-          <Avatar a={a} size={26} />
+          <Avatar a={a} size={32} />
           <b title={displayModel(m.route || a)} style={{ color: accent(a) }}>
             {displayModel(m.route || a, { compact: true })}
           </b>
@@ -682,7 +715,7 @@ const photoData = (file) =>
     reader.readAsDataURL(file)
   })
 export function Chat() {
-  const { s, p, j, open, close, api, act, safe, go, drafts, tab, analyze } = useOffice()
+  const { s, p, j, now, open, close, api, act, safe, go, drafts, tab, analyze } = useOffice()
   const draft = useRef(null),
     pics = useRef(null),
     stream = useRef(null),
@@ -912,10 +945,21 @@ export function Chat() {
     >
       <div className="chathead">
         <div className="row split">
-          <h2>
-            <MessagesSquare size={17} />
-            {tx('Sohbet')}
-          </h2>
+          <button
+            className="boss"
+            title={p.direct ? tx('Modeli seç') : tx('Yönetici seç')}
+            onClick={() => open('boss')}
+          >
+            <Avatar a={a} size={38} />
+            <span className="bossname">
+              <b title={displayModel(a)}>
+                <span>{displayModel(a, { compact: true })}</span>
+                {!p.direct && <Crown size={13} />}
+                <ChevronDown size={14} />
+              </b>
+              <small>{(p.direct ? tx('Tek model') : tx('Yönetici')) + ' · ' + hostLabel(a.pool)}</small>
+            </span>
+          </button>
           <div className="row">
             <Icon
               title={tx('Proje hafızası') + ' · Ctrl+6'}
@@ -941,45 +985,6 @@ export function Chat() {
             </Icon>
           </div>
         </div>
-        <div className="row split modes">
-          <button
-            className="boss"
-            title={p.direct ? tx('Modeli seç') : tx('Yönetici seç')}
-            onClick={() => open('boss')}
-          >
-            <Avatar a={a} size={26} />
-            <b title={displayModel(a)}>{displayModel(a, { compact: true })}</b>
-            {!p.direct && <Crown size={13} />}
-            <ChevronDown size={14} />
-          </button>
-          <Tabs
-            className={demo ? 'demo' : 'live'}
-            tabs={[
-              ['demo', tx('Prova')],
-              ['live', tx('Canlı')],
-            ]}
-            value={p.mode}
-            onChange={goLive}
-          />
-        </div>
-        <Tabs
-          value={p.smart ? 'smart' : p.direct ? 'solo' : p.rules.pair ? 'pair' : talk ? 'discuss' : 'crew'}
-          onChange={(v) =>
-            act('project', {
-              direct: v === 'solo',
-              smart: v === 'smart',
-              rules: { pair: v === 'pair', discuss: v === 'discuss' },
-            })
-          }
-          className="channel five"
-          tabs={[
-            ['smart', tx('Akıllı'), Sparkles],
-            ['solo', tx('Tek model'), MessagesSquare],
-            ['pair', tx('Üret + denetle'), FileCheck2],
-            ['crew', tx('Ekip'), UsersRound],
-            ['discuss', tx('Tartış'), MessageSquareQuote, tx('Tartış ve planla')],
-          ]}
-        />
       </div>
       {talk && (
         <button className={'discusshint' + (tooFew ? ' short' : '')} onClick={() => open('rules')} title={tx('Çalışma kuralları')}>
@@ -1049,6 +1054,7 @@ export function Chat() {
             <Welcome a={a} send={send} write={write} working={working || !!voice.rec} />
           ) : (
             <>
+              <div className="daymark">{dayName(past[0]?.created || j.created, now)}</div>
               {older.more && (
                 <button className="btn older-turns" disabled={loadingPast} onClick={fetchOlder}>
                   {loadingPast ? <Spinner size={14} /> : <History size={14} />}
@@ -1156,6 +1162,27 @@ export function Chat() {
               {answerOnly && <X size={12} />}
             </button>
           )}
+        </div>
+        <div className="row split modes">
+          <ModePick
+            value={p.smart ? 'smart' : p.direct ? 'solo' : p.rules.pair ? 'pair' : talk ? 'discuss' : 'crew'}
+            choose={(v) =>
+              act('project', {
+                direct: v === 'solo',
+                smart: v === 'smart',
+                rules: { pair: v === 'pair', discuss: v === 'discuss' },
+              })
+            }
+          />
+          <Tabs
+            className={demo ? 'demo' : 'live'}
+            tabs={[
+              ['demo', tx('Prova')],
+              ['live', tx('Canlı')],
+            ]}
+            value={p.mode}
+            onChange={goLive}
+          />
         </div>
         <div className="box">
           {(photos.length > 0 || names.length > 0) && (

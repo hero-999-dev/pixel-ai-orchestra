@@ -261,35 +261,6 @@
   font-size: 12.5px;
   font-weight: 600;
 }
-/* Five ways of working. Turkish and English stay on one line; the longer languages
-   get three above two, so no name is cut and none is left alone in a second line. */
-@container (max-width:520px) {
-  .chathead .tabs.channel.five {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-  }
-  .chathead .tabs.channel.five button {
-    grid-column: span 2;
-    justify-content: center;
-  }
-  .chathead .tabs.channel.five button:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-  :is(:lang(tr), :lang(en)) .chathead .tabs.channel.five {
-    display: flex;
-  }
-}
-@container (max-width:440px) {
-  :is(:lang(tr), :lang(en)) .chathead .tabs.channel.five button svg {
-    display: none;
-  }
-}
-@container (max-width:340px) {
-  .chathead .tabs.channel.five button {
-    font-size: 11px;
-    padding-inline: 2px;
-  }
-}
 .voicelist {
   display: grid;
   gap: 5px;

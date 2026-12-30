@@ -56,7 +56,7 @@ export default {
     "Fai parlare il team prima di iniziare il lavoro.",
     [
       "Che cosa fa",
-      "Prima di un’attività grande scegli la scheda Discuti e scrivi il tema. Nessun file viene modificato. Alla fine vedi un unico piano comune e le domande che aspettano una tua decisione."
+      "Prima di un’attività grande scegli Discuti dall’elenco sopra la casella del messaggio e scrivi il tema. Nessun file viene modificato. Alla fine vedi un unico piano comune e le domande che aspettano una tua decisione."
     ],
     [
       "Primo giro: opinioni indipendenti",

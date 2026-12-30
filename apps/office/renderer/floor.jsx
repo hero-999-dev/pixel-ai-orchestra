@@ -1,4 +1,5 @@
-import { jobTitle, stepTitle } from '../lib/steer.mjs'
+import { stepTitle } from '../lib/steer.mjs'
+import { jobSteps } from '../lib/steps.mjs'
 import { tx, say, percent, countLabel, language, LANGUAGES } from '../lib/i18n.mjs'
 import { displayModel, hostLabel, deskLabels } from '../lib/model-labels.mjs'
 import { listing } from '../lib/catalog.mjs'
@@ -14,6 +15,8 @@ import { watchFloor } from '../lib/display.mjs'
 import { stageCue, floorCast, floorActivity, seatPlan, floorNamed, floorNeeded, freeAction, floorBench, floorLead, floorLive, seatSwap } from '../lib/cues.mjs'
 import {
   Activity,
+  Check,
+  Pause,
   ChartColumnIncreasing,
   SquareTerminal,
   MessagesSquare,
@@ -124,19 +127,21 @@ export function Top() {
         />
       </div>
       <div className="topright">
-        <button
-          className="bridge"
-          onClick={() => open('limits')}
-          title={tx('Kullanım ölçümlerini ve bağlantıları aç')}
-        >
-          <span className="bridgeicon">
-            <ChartNoAxesColumn size={15} />
-          </span>
-          <b>ClaWus</b>
-          <span>{measured ? countLabel(measured, 'kaynak', 'source') : tx('Ölçüm yok')}</span>
-          <Dot status={measured ? 'ok' : 'sleep'} />
-        </button>
-        <div className="divider" />
+        {/* The left panel carries the limits; closed, they stay one click away here. */}
+        {!rail && (
+          <button
+            className="bridge"
+            onClick={() => open('limits')}
+            title={tx('Kullanım ölçümlerini ve bağlantıları aç')}
+          >
+            <span className="bridgeicon">
+              <ChartNoAxesColumn size={15} />
+            </span>
+            <b>ClaWus</b>
+            <span>{measured ? countLabel(measured, 'kaynak', 'source') : tx('Ölçüm yok')}</span>
+            <Dot status={measured ? 'ok' : 'sleep'} />
+          </button>
+        )}
         <span className="langbutton" title={tx('Arayüz dili')}>
           <span aria-hidden="true">{s.general.ui.toUpperCase()}</span>
           <select
@@ -166,6 +171,7 @@ export function Top() {
 }
 export function Rail() {
   const { s, p, j, now, open, act, go, focused, choose, tab } = useOffice()
+  const measured = Object.values(s.snapshot.providers).filter((v) => v.windows?.length).length
   const team = teamSort(listing(s.roster.filter((a) => a.enabled)), p.boss)
   // PAO-28A rule 7: one line under the team, only when somebody is left out.
   const resting = floorBench(s, s.roster.filter((a) => a.enabled)).length
@@ -174,17 +180,6 @@ export function Rail() {
   const acting = floorLead(teamSort(listing(cast.roster), cast.boss), cast.boss, (a) => activity(s, p, j, a, now).state)
   return (
     <aside className="rail">
-      <button
-        className={'generalchat ' + (p.kind === 'chat' ? 'active' : '')}
-        onClick={() => {
-          act('select', { project: 'chat' })
-          go('office')
-        }}
-      >
-        <MessagesSquare size={16} />
-        <b>{tx('Projesiz sohbet')}</b>
-        <ProjectWork id="chat" active />
-      </button>
       <Header
         end={
           <Icon title={tx('Proje ekle')} onClick={() => open('add')}>
@@ -217,6 +212,19 @@ export function Rail() {
               </button>
             )
           })}
+        <button
+          className={'project generalchat ' + (p.kind === 'chat' ? 'active' : '')}
+          onClick={() => {
+            act('select', { project: 'chat' })
+            go('office')
+          }}
+        >
+          <span className="folder">
+            <MessagesSquare size={17} />
+          </span>
+          <b>{tx('Projesiz sohbet')}</b>
+          <ProjectWork id="chat" active={p.kind === 'chat'} />
+        </button>
       </div>
       <button className={'railfiles ' + (tab === 'history' ? 'selected' : '')} onClick={() => go('history')}>
         <History size={15} />
@@ -267,8 +275,7 @@ export function Rail() {
               }
             >
               <div className="avbox">
-                <Avatar a={a} size={32} />
-                <Dot status={role.state} />
+                <Avatar a={a} size={34} />
               </div>
               <div className="personinfo">
                 <b>
@@ -298,6 +305,7 @@ export function Rail() {
               ) : (
                 <span className="muted dots">···</span>
               )}
+              {role.state !== 'busy' && <Dot status={role.state} />}
             </button>
           )
         })}
@@ -311,8 +319,13 @@ export function Rail() {
       )}
       <div className="railfoot">
         <button className="sidebutton" onClick={() => open('limits')}>
-          <Gauge size={17} />
-          <span>{tx('Limit ve bağlantılar')}</span>
+          <span className="gauge">
+            <Gauge size={17} />
+          </span>
+          <span className="footname">
+            <b>{tx('Limit ve bağlantılar')}</b>
+            <small>ClaWus · {measured ? countLabel(measured, 'kaynak', 'source') : tx('Ölçüm yok')}</small>
+          </span>
           <ChevronRight size={14} />
         </button>
       </div>
@@ -467,8 +480,9 @@ function Stage() {
         aria-label={tx('Pixel AI Orchestra ofisi, karakterin ayrıntısını açmak için üzerine tıkla')}
       />
       <div className="float tools">
-        {tool(tx('Yakınlaştır'), <Plus size={16} />, () => scene?.scale(scene.zoom * 1.22))}
         {tool(tx('Uzaklaştır'), <Minus size={16} />, () => scene?.scale(scene.zoom / 1.22))}
+        {tool(tx('Yakınlaştır'), <Plus size={16} />, () => scene?.scale(scene.zoom * 1.22))}
+        <i />
         {tool(tx('Ekrana sığdır'), <Fullscreen size={16} />, () => scene?.fit())}
         {tool(
           wide ? tx('Panelleri aç') : tx('Ofisi büyüt'),
@@ -621,52 +635,69 @@ function ActivityPanel() {
           ).map(([label, I], i) => (
             <React.Fragment key={label}>
               {i !== 0 && <div className="dash" />}
-              <div className={'step s' + i}>
+              <div className="step next">
                 <span>
-                  <I size={16} />
+                  <I size={14} />
                 </span>
-                {label}
+                <em title={label}>{label}</em>
               </div>
             </React.Fragment>
           ))}
         </div>
       </div>
     )
+  const steps = jobSteps(j)
+  const calls = say('{used} / {max} çağrı', { used: j.used, max: j.rules.maxCalls })
+  const rows = steps.length ? list.slice(0, 1) : list
   return (
     <div className="under">
       <div className="underhead">
-        <button className="title" onClick={() => open('details')}>
+        <span className="title">
           <Activity size={15} />
-          {jobTitle(j)}
+          {tx('İş akışı')}
           {j.discuss && <span className="muted">{discussionProgress(j)}</span>}
           {!j.direct && !j.rules.pair && !j.discuss && j.smart?.kind !== 'solo' && (
-            <span className="muted">
-              {say('{done}/{total} kol', { done: n, total: j.rules.parts })}
-            </span>
+            <span className="muted">{say('{done}/{total} kol', { done: n, total: j.rules.parts })}</span>
           )}
-        </button>
-        <button className="link" onClick={() => open('details')}>
-          {say('{used} / {max} çağrı', { used: j.used, max: j.rules.maxCalls })}{' '}
-          <ChevronRight size={13} />
+        </span>
+        <button className="link" onClick={() => open('details')} title={tx('Görev ayrıntıları')}>
+          {calls} <ChevronRight size={13} />
         </button>
       </div>
-      <div className="streams">
-        {list.map((e) => (
-          <button
-            className="stream"
-            key={e.id}
-            onClick={() => open('details')}
-            title={j.direct && e.short ? e.short : e.text}
-          >
-            <time>{shortTime(e.at)}</time>
-            <span style={{ color: accent(actor(e.actor)) }}>{actor(e.actor)?.name || tx('Ofis')}</span>
-            <small>
-              {e.type === 'route' && stepTitle(e) !== e.text ? stepTitle(e) + ' · ' : ''}
-              {e.short || e.text}
-              {e.until ? ' · ' + dateTime(e.until) : ''}
-            </small>
-          </button>
-        ))}
+      {!!steps.length && (
+        <ol className={'flowline' + (steps.length > 5 ? ' many' : '') + (j.status === 'cancelled' ? ' ended' : '')}>
+          {steps.map((x, i) => (
+            <React.Fragment key={x.id}>
+              {i !== 0 && <li aria-hidden="true" className={'dash' + (x.state === 'next' ? '' : ' passed')} />}
+              <li className={'step ' + x.state} title={x.label} aria-current={x.state === 'now' ? 'step' : undefined}>
+                <span>{x.state === 'done' ? <Check size={13} strokeWidth={3} /> : x.state === 'now' ? <i /> : i + 1}</span>
+                <em>{x.label}</em>
+              </li>
+            </React.Fragment>
+          ))}
+        </ol>
+      )}
+      <div className={'streams' + (steps.length ? ' one' : '')}>
+        {rows.map((e) => {
+          const who = actor(e.actor)
+          return (
+            <button
+              className="stream"
+              key={e.id}
+              onClick={() => open('details')}
+              title={j.direct && e.short ? e.short : e.text}
+            >
+              {steps.length && who ? <Avatar a={who} size={22} /> : <time>{shortTime(e.at)}</time>}
+              <span style={{ color: accent(who) }}>{who?.name || tx('Ofis')}</span>
+              <small>
+                {e.type === 'route' && stepTitle(e) !== e.text ? stepTitle(e) + ' · ' : ''}
+                {e.short || e.text}
+                {e.until ? ' · ' + dateTime(e.until) : ''}
+              </small>
+              {!!steps.length && <ChevronRight size={14} />}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
@@ -789,7 +820,9 @@ export function FileShelf({ pick = false, done, initial = [] }) {
   )
 }
 export function Floor() {
-  const { p, j, tab, wide, open, analysisTarget } = useOffice()
+  const { p, j, tab, wide, open, act, analysisTarget } = useOffice()
+  const job = tab === 'office' ? j : null
+  const folder = p.dir ? p.dir.split(/[\\/]/).filter(Boolean).slice(-2).join(' / ') : ''
   return (
     <main className="floor">
       {tab === 'cli' ? (
@@ -800,13 +833,22 @@ export function Floor() {
         <>
           <div className="floorhead">
             <div className="projecttitle">
-              <span className="mini">
-                {p.kind === 'chat' ? <MessagesSquare size={16} /> : <FolderKanban size={16} />}
-              </span>
-              <h2 title={p.dir || p.name}>{p.name}</h2>
+              <small className="where" title={p.dir || p.name}>
+                {p.kind === 'chat' ? <MessagesSquare size={13} /> : <FolderKanban size={13} />}
+                <span>{job ? p.name : folder || tx(p.kind === 'chat' ? 'Sohbet' : 'Klasör bağlanmadı')}</span>
+              </small>
+              <div className="heading">
+                <h2 title={job?.title || p.name}>{job?.title || p.name}</h2>
+                {j && <Status j={j} />}
+              </div>
             </div>
-            <div className="row">
-              {j && <Status j={j} />}
+            <div className="row headtools">
+              {job?.status === 'running' && (
+                <button type="button" className="btn pause" onClick={() => act('control', { op: 'pause', id: job.id })}>
+                  <Pause size={14} />
+                  {tx('Duraklat')}
+                </button>
+              )}
               <button type="button" className="chip teamchip" onClick={() => open('team')} title={tx('Ekibi düzenle')}>
                 {!j && <Dot />}
                 {countLabel(p.members.length, 'kişilik ekip', 'team member')}

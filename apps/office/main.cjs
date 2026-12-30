@@ -619,7 +619,7 @@ async function start() {
     minHeight: 660,
     icon: path.join(__dirname, 'office.png'),
     ...(process.platform === 'win32'
-      ? { titleBarStyle: 'hidden', titleBarOverlay: { color: '#161924', symbolColor: '#c6cbdc', height: 54 } }
+      ? { titleBarStyle: 'hidden', titleBarOverlay: { color: '#151823', symbolColor: '#c7ccdf', height: 59 } }
       : {}),
     backgroundColor: '#11131e',
     autoHideMenuBar: true,

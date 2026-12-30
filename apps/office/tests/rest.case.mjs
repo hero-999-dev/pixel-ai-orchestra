@@ -261,7 +261,7 @@ test('PAO-73A: the question is a row of its own in every window size, dialogs or
   assert.match(read('main.jsx'), /<Top \/>\s+\{!s\.unsaved && <RestAsk \/>\}\s+<div className="body">/)
   const css = read('base.css')
   const rows = css.match(/grid-template-rows: \d+px [^;]*minmax\(0, 1fr\);/g)
-  assert.deepEqual(rows, ['60px', '52px', '55px'].map((bar) => `grid-template-rows: ${bar} auto minmax(0, 1fr);`))
+  assert.deepEqual(rows, ['65px', '52px', '55px'].map((bar) => `grid-template-rows: ${bar} auto minmax(0, 1fr);`))
   assert.match(css, /\n\.body \{\s+grid-row: 3;/)
 })
 test('PAO-71A: the strict reading rule never hides the end of a known rest', (t) => {

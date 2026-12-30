@@ -56,7 +56,7 @@ export default {
     "Lass dein Team reden, bevor die Arbeit beginnt.",
     [
       "Was es tut",
-      "Wähle vor einer großen Aufgabe den Tab „Diskutieren“ und schreibe das Thema. Keine Datei wird geändert. Am Ende siehst du einen gemeinsamen Plan und die Fragen, die du entscheiden musst."
+      "Wähle vor einer großen Aufgabe in der Liste über dem Nachrichtenfeld „Diskutieren“ und schreibe das Thema. Keine Datei wird geändert. Am Ende siehst du einen gemeinsamen Plan und die Fragen, die du entscheiden musst."
     ],
     [
       "Erste Runde: unabhängige Meinungen",
