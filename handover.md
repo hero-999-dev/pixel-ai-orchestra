@@ -1,4 +1,4 @@
-# Pixel AI Orchestra 0.4.7
+# Pixel AI Orchestra 0.4.8
 
 [Fable ve Opus için Türkçe görev devri · 21 Aralık 2026](HANDOVER-FABLE-OPUS.md) · [Teslim kaydı ve ilk kararlar](docs/devir-PAO-21A.md)
 
