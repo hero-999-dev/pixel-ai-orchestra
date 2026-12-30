@@ -17,3 +17,6 @@ release/
 /apps/office/engine/
 /apps/office/engine.next/
 /apps/office/engine.old/
+
+# Handover notes and the interface draft hold private details; they stay on this computer.
+/docs/devir-2026-12-30/

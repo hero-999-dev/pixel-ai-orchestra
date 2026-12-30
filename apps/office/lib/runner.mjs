@@ -1134,6 +1134,33 @@ export function reachCommand(a, prompt, photos, staging, incremental, scope, uni
   }
   return { args: plan.args, input, cwd: plan.cwd }
 }
+// docs/karar-PAO-79A.md rule 5. A program that has just ended can still hold its folder
+// on Windows. That never replaces a finished answer or the real error: the folder is
+// tried again in the background, and only a lasting lock is written to the app's log.
+export async function clearTurn(dir, { remove = fs.promises.rm, waits = [2000, 15000, 60000, 300000], warn = console.warn } = {}) {
+  const attempt = async () => {
+    try {
+      // rmSync does not wait between its retries on Windows.
+      await remove(dir, { force: true, recursive: true, maxRetries: 3 })
+      return null
+    } catch (e) {
+      return e
+    }
+  }
+  let error = await attempt()
+  if (!error) return true
+  const again = async () => {
+    for (const ms of waits) {
+      await new Promise((done) => setTimeout(done, ms).unref())
+      error = await attempt()
+      if (!error) return true
+    }
+    warn('Temporary folder kept: ' + path.basename(dir), error.code || error.message)
+    return false
+  }
+  again()
+  return false
+}
 // `program` replaces the installed CLI in tests.
 export async function cliTurn(a, prompt, photos, signal, progress, reader, scope, program) {
   check(signal)
@@ -1188,8 +1215,7 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
       ? { ...answer, looked: lookedAround(a.pool, result.stdout.trim(), answer.usage) }
       : answer
   } finally {
-    // rmSync does not wait between its retries on Windows.
-    await fs.promises.rm(cwd, { force: true, recursive: true, maxRetries: 3 })
+    await clearTurn(cwd)
   }
 }
 

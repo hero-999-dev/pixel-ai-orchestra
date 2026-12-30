@@ -186,70 +186,83 @@ export function planText(j, plan, nameOf, seatName = (id) => id) {
 }
 // Changes with every plan. The owner starts exactly the plan that was shown.
 export const planStamp = (j) => String(j.final.at)
-export const PLAN_BYTES = 8000
+// docs/karar-PAO-79A.md. The aim for the whole text, the least room the other lines
+// get, and the most that steps and owner's words may take before a start is refused.
+export const PLAN_BYTES = 12000
+const EXTRA_BYTES = 3000
+export const PLAN_LIMIT = 24000
 const bytes = (s) => new TextEncoder().encode(s).length
 // What a job started from this plan is told. For the models, so in English around
-// the plan's own words. The owner's answers and instructions are never cut.
-export function basePlan(j, said = '', option = '') {
+// the plan's own words. The steps and the owner's answers and instructions are never
+// cut. When there is too much, the other lines give way and the text says so.
+export function carryPlan(j, said = '', option = '') {
   const f = option ? optionPlan(j.final, option) : j.final
-  const part = (title, rows) => (rows.length ? [title + ':', ...rows] : [])
   const flat = (s) => String(s).replace(/\s*\n\s*/g, ' ')
   const clip = (s, n) => (s.length > n ? s.slice(0, n).trimEnd() + '…' : s)
-  // `brief` and `row` are the letters a step and any other line may keep.
-  const body = (brief, row, sections) =>
-    [
-      ...part(
-        'Steps',
-        f.steps.map((s, i) => i + 1 + '. ' + clip(flat(s.title), row) + ': ' + clip(flat(s.brief), brief) + (s.who ? ' [suggested seat: ' + s.who + ']' : '')),
-      ),
-      ...sections.flatMap(([title, rows]) => part(title, rows.map((r) => '- ' + clip(r, row)))),
-    ].join('\n')
-  const sections = [
-    ...(option ? [['Team vote', [voteLine(j.final.vote)]]] : []),
-    ['Decisions', f.decisions.map((d) => flat(d.text) + (d.why ? ' Reason: ' + flat(d.why) : ''))],
-    ['Risks', f.risks.map(flat)],
-    ['Open disagreements', f.disagreements.map((d) => flat(d.text))],
-    ['Questions to the owner', f.questions.map(flat)],
-  ]
+  const part = (title, rows) => (rows.length ? [title + ':', ...rows] : [])
+  const steps = part(
+    'Steps',
+    f.steps.map((s, i) => i + 1 + '. ' + flat(s.title) + ': ' + flat(s.brief) + (s.who ? ' [suggested seat: ' + s.who + ']' : '')),
+  ).join('\n')
   const tail = [
     ...(said ? ["Owner's answers to the questions: " + said] : []),
     ...part("Owner's instructions during the discussion", (j.steers || []).map((s) => '- ' + s.text)),
   ].join('\n')
-  // Long owner texts leave the plan itself a fixed smaller room instead of none.
-  const room = Math.max(3000, PLAN_BYTES - (tail ? bytes(tail) + 1 : 0))
-  let text = body(Infinity, Infinity, sections)
-  if (bytes(text) > room) {
-    // Long briefs give way first, then long lines. Every step stays, and so does each
-    // section as long as it fits; what is left out is named for the next team.
-    const left = new Map()
-    const cut = () => '(plan shortened' + (left.size ? '; left out: ' + [...left].map(([k, n]) => k + ' ' + n).join(', ') : '') + ')'
-    let brief = Infinity,
-      row = Infinity
-    const fits = () => bytes((text = body(brief, row, sections) + '\n' + cut())) <= room
-    // Objections the app added give way before the steps do.
-    const open = sections.find(([title]) => title === 'Open disagreements')
-    for (const n of [160, 100])
-      if (!fits()) open[1] = f.disagreements.map((d) => clip(flat(d.text), d.added ? n : Infinity))
-    const sizes = [
-      [Infinity, Infinity],
-      ...[900, 600, 400, 300, 200, 120].map((n) => [n, Infinity]),
-      ...[400, 250, 160, 100, 60].map((n) => [60, n]),
-      [30, 60],
+  // Letters kept of a reason, of an objection the app added and of any other line.
+  let why = Infinity,
+    added = Infinity,
+    row = Infinity
+  const left = new Map()
+  const rows = (title, list, line) => part(title, list.slice(0, list.length - (left.get(title) || 0)).map((x) => '- ' + line(x)))
+  const extras = () =>
+    [
+      ...(option ? part('Team vote', ['- ' + clip(voteLine(j.final.vote), row)]) : []),
+      ...rows('Decisions', f.decisions, (d) => clip(flat(d.text), row) + (d.why && why ? ' Reason: ' + clip(flat(d.why), Math.min(why, row)) : '')),
+      ...rows('Risks', f.risks, (r) => clip(flat(r), row)),
+      ...rows('Open disagreements', f.disagreements, (d) => clip(flat(d.text), d.added ? Math.min(added, row) : row)),
+      ...rows('Questions to the owner', f.questions, (q) => clip(flat(q), row)),
+    ].join('\n')
+  const fixed = bytes([steps, tail].filter(Boolean).join('\n'))
+  const room = Math.max(EXTRA_BYTES, PLAN_BYTES - fixed - 2)
+  let text = extras()
+  const shortened = bytes(text) > room
+  if (shortened) {
+    const note = () => '(plan shortened: the steps above are complete' + (left.size ? '; left out: ' + [...left].map(([k, n]) => k + ' ' + n).join(', ') : '') + ')'
+    const fits = () => bytes((text = [extras(), note()].filter(Boolean).join('\n'))) <= room
+    const smaller = [
+      () => (why = 160),
+      () => (added = 160),
+      () => (why = 80),
+      () => (added = 100),
+      () => (why = 0),
+      ...[400, 250, 160, 100, 60].map((n) => () => (row = n)),
     ]
-    if (!sizes.some((size) => (([brief, row] = size), fits())))
-      for (const title of ['Risks', 'Decisions', 'Questions to the owner', 'Open disagreements']) {
-        const rows = sections.find(([name]) => name === title)[1]
-        while (rows.length && !fits()) {
-          rows.pop()
-          left.set(title, (left.get(title) || 0) + 1)
-        }
+    if (!smaller.some((cut) => (cut(), fits()))) {
+      // The longest list gives a line at a time, so a long one never empties the others.
+      const lists = [
+        ['Risks', f.risks.length],
+        ['Open disagreements', f.disagreements.length],
+        ['Questions to the owner', f.questions.length],
+        ['Decisions', f.decisions.length],
+      ]
+      while (!fits()) {
+        const most = lists.reduce((x, y) => (y[1] > x[1] ? y : x))
+        if (!most[1]) break
+        most[1]--
+        left.set(most[0], (left.get(most[0]) || 0) + 1)
       }
+    }
     fits()
   }
   return {
-    id: j.id,
-    title: j.title,
-    text: [text, tail].filter(Boolean).join('\n'),
-    steps: f.steps.map(({ title, brief, who }) => ({ title, brief, who })),
+    tooLong: fixed > PLAN_LIMIT,
+    shortened,
+    base: {
+      id: j.id,
+      title: j.title,
+      text: [steps, text, tail].filter(Boolean).join('\n'),
+      steps: f.steps.map(({ title, brief, who }) => ({ title, brief, who })),
+    },
   }
 }
+export const basePlan = (j, said, option) => carryPlan(j, said, option).base

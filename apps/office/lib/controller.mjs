@@ -19,7 +19,7 @@ import { memoryRefs, resolveNotes, proposedDecision } from './memory.mjs'
 import { Repository, legacyProjects } from './repository.mjs'
 import { createJob, Workflow, event, extraNeeded } from './workflow.mjs'
 import { smallRequest } from './small-writer.mjs'
-import { answered, basePlan, planStamp, voiceSeats, VOTE } from './discuss.mjs'
+import { answered, carryPlan, planStamp, voiceSeats, VOTE } from './discuss.mjs'
 import { assessTask } from './scope.mjs'
 import { STEER_BYTES, STEER_CHARS, STEER_MAX, canTake, missed, steerBytes, steerTexts, stepWrote, uncovered } from './steer.mjs'
 import {
@@ -1159,6 +1159,9 @@ export class OfficeController {
     if (option === undefined) fail(tx('Başlatılacak seçeneği seç.'))
     const said = typeof o.answers === 'string' ? o.answers.trim() : ''
     if (said.length > 2000 || redact(said) !== said) fail(tx('Yanıtın çok uzun ya da gizli bilgi içeriyor.'))
+    // PAO-79A rule 2: a start never drops part of a step in silence.
+    const carried = carryPlan(j, said, option)
+    if (carried.tooLong) fail(tx('Plan tek işe sığmıyor. Yanıtını kısalt ya da ekipten planı ikiye bölmesini iste.'))
     const photos = this.repo.photos(j.id).map((p, i) => ({
       name: j.attachments[i]?.name,
       data: 'data:' + p.mime + ';base64,' + p.bytes.toString('base64'),
@@ -1187,7 +1190,7 @@ export class OfficeController {
       null,
       null,
       null,
-      { id: j.id, mode: o.mode, thread: j.thread || j.id, previous: j.previous || null, base: basePlan(j, said, option) },
+      { id: j.id, mode: o.mode, thread: j.thread || j.id, previous: j.previous || null, base: carried.base },
     )
     j.startedJob = id
     if (j.status === 'review') this.approve(j)

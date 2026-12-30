@@ -5,7 +5,7 @@ import path from 'node:path'
 import { agent, finish, office, temp, testImage } from './helpers.mjs'
 import { caps, contributorIdentity, estimateCalls, normalizeRules, rules } from '../lib/catalog.mjs'
 import { OfficeError } from '../lib/capacity.mjs'
-import { basePlan, latest, opinionKey, openDissent, planStamp, unseen, voicesOf, PLAN_BYTES } from '../lib/discuss.mjs'
+import { basePlan, carryPlan, latest, opinionKey, openDissent, planStamp, unseen, voicesOf, PLAN_BYTES } from '../lib/discuss.mjs'
 import { buildPrompt, readReply } from '../lib/protocol.mjs'
 import { createJob, extraNeeded } from '../lib/workflow.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
@@ -492,7 +492,7 @@ test('objections the app added are shortened before the steps are', () => {
     },
   })
   assert.doesNotMatch(basePlan(plan(2)).text, /shortened/)
-  const { text } = basePlan(plan(20))
+  const { text } = basePlan(plan(60))
   assert.ok(Buffer.byteLength(text) <= PLAN_BYTES)
   assert.equal(text.split(brief).length, 11, 'every step keeps its brief')
   assert.ok(text.includes('k'.repeat(300)), 'an objection the manager named stays whole')
@@ -755,7 +755,7 @@ test('long answers of fourteen voices fit the request with every voice and objec
   job.steers = []
   job.final = { ...joint, at: 5 }
   const cut = basePlan(job, 'Yes')
-  assert.ok(Buffer.byteLength(cut.text) <= PLAN_BYTES)
+  for (const s of joint.steps) assert.ok(cut.text.includes(s.brief), 'no step is cut')
   assert.match(cut.text, /^Steps:\n1\. T0: /)
   assert.match(cut.text, /\(plan shortened[^)]*\)\nOwner's answers to the questions: Yes$/)
 })
@@ -936,7 +936,7 @@ test('a long plan keeps every step title, the decisions, the open points and the
   job.final = {
     at: 5,
     steps: Array.from({ length: 8 }, (_, i) => ({ title: 'STEP-' + i, brief: 'b'.repeat(825), who: '' })),
-    decisions: [{ text: 'DECISION-1', why: '' }],
+    decisions: [{ text: 'DECISION-1', why: 'w'.repeat(5000) }],
     risks: ['RISK-1'],
     disagreements: [{ text: 'OPEN-1', held: [] }],
     questions: ['QUESTION-1'],
@@ -946,10 +946,12 @@ test('a long plan keeps every step title, the decisions, the open points and the
   assert.ok(Buffer.byteLength(text) <= PLAN_BYTES)
   for (const s of [...job.final.steps.map((x) => x.title), 'DECISION-1', 'RISK-1', 'OPEN-1', 'QUESTION-1', said])
     assert.ok(text.includes(s), s.slice(0, 20))
-  assert.match(text, /…/)
-  assert.match(text, /\(plan shortened\)/)
+  assert.equal(text.split('b'.repeat(825)).length, 9, 'every step keeps its brief')
+  assert.match(text, /Reason: w+…/)
+  assert.match(text, /\(plan shortened: the steps above are complete\)/)
   // A plan that fits goes on word for word.
-  assert.doesNotMatch(basePlan(job).text, /shortened|…/)
+  job.final.decisions[0].why = 'w'
+  assert.doesNotMatch(basePlan(job, said).text, /shortened|…/)
   // Too much for any shortening: what is missing is said, and every step still stays.
   const many = (name, n) => Array.from({ length: n }, (_, i) => name + i + ' ' + 'ş'.repeat(390))
   Object.assign(job.final, {
@@ -960,13 +962,37 @@ test('a long plan keeps every step title, the decisions, the open points and the
     questions: many('Q', 8),
   })
   job.steers = Array.from({ length: 5 }, () => ({ at: 1, text: 'ı'.repeat(800) }))
-  const huge = basePlan(job, said).text
-  const own = huge.slice(0, huge.indexOf("\nOwner's answers"))
-  assert.ok(Buffer.byteLength(own) <= 3000, String(Buffer.byteLength(own)))
-  for (let i = 0; i < 12; i++) assert.ok(own.includes(i + 1 + '. STEP-' + i + ' '))
-  assert.match(own, /\(plan shortened; left out: Risks 10, [^)]+\)$/)
+  const huge = carryPlan(job, said)
+  assert.equal(huge.tooLong, true)
+  for (const s of job.final.steps) assert.ok(huge.base.text.includes(s.title + ': ' + s.brief), 'no step is cut')
+  // The same side notes beside steps that fit: steps whole, what is missing named.
+  job.final.steps = job.final.steps.map((s) => ({ ...s, brief: 'ş'.repeat(400) }))
+  const wide = carryPlan(job, said)
+  assert.equal(wide.tooLong, false)
+  assert.equal(wide.shortened, true)
+  for (const s of job.final.steps) assert.ok(wide.base.text.includes(s.title + ': ' + s.brief))
+  assert.ok(wide.base.text.includes(said) && wide.base.text.includes(job.steers[4].text))
+  const extra = wide.base.text.slice(wide.base.text.indexOf('\nDecisions:'), wide.base.text.indexOf("\nOwner's answers"))
+  assert.ok(Buffer.byteLength(extra) <= 3001, String(Buffer.byteLength(extra)))
+  assert.match(extra, /\(plan shortened: the steps above are complete; left out: [^)]*Open disagreements \d+[^)]*\)$/)
+  for (const title of ['Decisions', 'Risks', 'Open disagreements', 'Questions to the owner']) assert.ok(extra.includes('\n' + title + ':\n- '), title)
 })
 
+test('a plan too long for one job is refused before anything starts', async (t) => {
+  const { c, trace, j, stamp } = await begin(t)
+  const saved = c.getJob(j.id)
+  const steps = saved.final.steps
+  saved.final.steps = Array.from({ length: 12 }, (_, i) => ({ title: 'S' + i, brief: 'ş'.repeat(1200), who: '' }))
+  c.persist(saved)
+  trace.length = 0
+  assert.throws(() => c.startPlan({ id: j.id, stamp, mode: 'smart' }), /sığmıyor/)
+  assert.equal(c.getJob(j.id).startedJob, undefined)
+  assert.equal(c.repo.startedFrom(j.projectId, j.id), null)
+  assert.equal(trace.length, 0)
+  saved.final.steps = steps
+  c.persist(saved)
+  assert.ok(c.startPlan({ id: j.id, stamp, mode: 'smart' }))
+})
 test('a revision of work started from a plan keeps the plan and the answers', async (t) => {
   const { c, trace, j, stamp } = await begin(t)
   const id = c.startPlan({ id: j.id, stamp, mode: 'pair', answers: 'Call it storage' })

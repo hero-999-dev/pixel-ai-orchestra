@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowUpRight, Check, ChevronDown, ChevronRight, MessagesSquare, Play, TriangleAlert, UserX, Vote } from 'lucide-react'
 import { tx, say, countLabel } from '../lib/i18n.mjs'
 import { distinctModels, estimateCalls } from '../lib/catalog.mjs'
-import { planStamp, stanceNames, voiceRoute, VOTE } from '../lib/discuss.mjs'
+import { carryPlan, planStamp, stanceNames, voiceRoute, VOTE } from '../lib/discuss.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
 import { useOffice, Avatar, accent, shortTime, Spinner } from './common.jsx'
 import { Answer, CopyText } from './answer.jsx'
@@ -326,8 +326,9 @@ function PlanStart() {
         </button>
       </div>
     )
+  const carried = vote && !option ? null : carryPlan(j, questions.length ? answers.trim() : '', vote ? option : '')
   const start = async () => {
-    if (busy || (vote && !option)) return
+    if (busy || !carried || carried.tooLong) return
     wait(true)
     await safe(async () => {
       await api('startPlan', { id: j.id, stamp: planStamp(j), mode, ...(vote ? { option } : {}), answers: questions.length ? answers : '' })
@@ -379,8 +380,20 @@ function PlanStart() {
           <option value="crew">{tx('Ekip')}</option>
         </select>
       </label>
+      {/* PAO-79A rule 3: what goes on, and into which folder, is visible before the start. */}
+      {carried && (
+        <small className={carried.tooLong ? 'warn' : ''}>
+          {carried.tooLong
+            ? tx('Plan tek işe sığmıyor. Yanıtını kısalt ya da ekipten planı ikiye bölmesini iste.')
+            : say('Eksiksiz giden adım: {n}', { n: carried.base.steps.length }) +
+              (carried.shortened ? ' · ' + tx('Gerekçeler ve yan notlar kısaltıldı') : '')}
+        </small>
+      )}
+      <small className="planfolder">
+        {tx('Çalışma klasörü')}: {p.dir || tx('Klasör seçilmedi')}
+      </small>
       <div className="row planbuttons">
-        <button className="btn primary" disabled={busy || p.mode !== j.mode || (!!vote && !option)} onClick={start}>
+        <button className="btn primary" disabled={busy || p.mode !== j.mode || !carried || carried.tooLong} onClick={start}>
           {busy ? <Spinner size={14} /> : <Play size={14} fill="currentColor" />}
           {vote ? tx('Bu seçenekle işe başla') : tx('Bu planla işe başla')}
         </button>

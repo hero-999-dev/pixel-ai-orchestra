@@ -1,5 +1,10 @@
 // it: Turkish source text -> translation. Same keys as lib/en.mjs.
 export default {
+  "Plan tek işe sığmıyor. Yanıtını kısalt ya da ekipten planı ikiye bölmesini iste.": "Il piano non entra in una sola attività. Accorcia la risposta o chiedi al team di dividere il piano.",
+  "Eksiksiz giden adım: {n}": "Passaggi trasmessi per intero: {n}",
+  "Gerekçeler ve yan notlar kısaltıldı": "Motivazioni e note secondarie accorciate",
+  "Çalışma klasörü": "Cartella di lavoro",
+  "Klasör seçilmedi": "Nessuna cartella scelta",
   "Geçti, uygulanmayan dosyalar denenmedi": "Superato, file non applicati non provati",
   "Yalnız teslim edilen testler geçti": "Superati solo i test consegnati",
   "Teslim edilen testler geçmedi": "I test consegnati non sono superati",

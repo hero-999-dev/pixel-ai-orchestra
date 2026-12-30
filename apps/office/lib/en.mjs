@@ -1,5 +1,10 @@
 // English messages. Keys match the Turkish source text.
 export default {
+  "Plan tek işe sığmıyor. Yanıtını kısalt ya da ekipten planı ikiye bölmesini iste.": "The plan does not fit into one task. Shorten your answer or ask the team to split the plan.",
+  "Eksiksiz giden adım: {n}": "Steps passed on in full: {n}",
+  "Gerekçeler ve yan notlar kısaltıldı": "Reasons and side notes shortened",
+  "Çalışma klasörü": "Working folder",
+  "Klasör seçilmedi": "No folder chosen",
   "Geçti, uygulanmayan dosyalar denenmedi": "Passed, unapplied files not tested",
   "Yalnız teslim edilen testler geçti": "Only the delivered tests passed",
   "Teslim edilen testler geçmedi": "The delivered tests failed",
