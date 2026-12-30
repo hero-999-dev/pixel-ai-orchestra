@@ -95,10 +95,10 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <div class="text"><h1>The pixel office where AI models work together</h1>
 <p>Pixel AI Orchestra is a Windows app that brings Claude, Gemini, GLM, Mistral, Grok and ChatGPT together in one team. You write the job. The manager splits it, workers do it, another model checks it, and you make the final decision.</p>
 <p>It uses the subscriptions you already pay for. Paid API connections are off by default.</p>
-<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.7/Pixel-AI-Orchestra-Setup-0.4.7.exe">Download for Windows</a>
-<p>Version 0.4.7, 115 MB. The installer is not signed, so Windows may show a warning.</p>
-<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.7">Release notes</a></div></div>
-<img src="img/ofis.webp" width="822" height="598" alt="The pixel office: the manager Astra at their desk, the others resting in the green corner, one worker walking to their desk with a job they have taken over">
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.8/Pixel-AI-Orchestra-Setup-0.4.8.exe">Download for Windows</a>
+<p>Version 0.4.8, 115 MB. The installer is not signed, so Windows may show a warning.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.8">Release notes</a></div></div>
+<img src="img/ofis.webp" width="820" height="646" alt="The pixel office: the manager Astra at their desk, the others resting in the green corner, one worker walking to their desk with a job they have taken over">
 </div></header>
 <div class="wrap">
 <nav aria-label="Sections"><ol>
@@ -131,7 +131,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><b>Quality check</b><span>A model that did not write the delivery checks it; where possible, one that did not work on the branches either. If it finds a problem in an Auto job, the author fixes it once and the changed delivery is checked again. In Team mode chosen by hand, the decision is left to you.</span></li>
 <li><b>Your decision</b><span>Approve it, request a revision or close it without approving.</span></li>
 </ol>
-<figure><img src="img/plan.webp" width="412" height="916" loading="lazy" alt="The chat panel: the manager has split the job into five branches, with the worker named next to each branch"><figcaption>The manager split the job into five branches.</figcaption></figure></div>
+<figure><img src="img/plan.webp" width="412" height="908" loading="lazy" alt="The chat panel: the manager has split the job into five branches, with the worker named next to each branch"><figcaption>The manager split the job into five branches.</figcaption></figure></div>
 <h3>Rehearse first</h3>
 <p>Rehearsal mode plays out the plan, a quota break, a handoff, the meeting and the delivery with sample answers. It uses no account and changes no files. The local test and the automatic fix do not run in rehearsal. It is the easiest way to get to know the app.</p>
 </section>
@@ -144,6 +144,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Team</td><td>Plan, branches, critique, voting, merging and checking.</td><td>A big job that needs different views</td></tr>
 <tr><td>Discuss</td><td>At least two different models discuss the topic and the manager writes a single plan. No files change.</td><td>When you need a decision before the work starts</td></tr>
 </tbody></table></div>
+<p>You change the mode from the list above the message box. The change applies to the next jobs in that project; a running job finishes in the mode it started with.</p>
 <p>In live mode, before you send, <strong>Preview allocation</strong> shows which model will do what, with a quota estimate. This preview does not call any model.</p>
 <h3>How a discussion works</h3>
 <ul>
@@ -243,7 +244,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><strong>Reports:</strong> View or save the delivery as HTML or PDF.</li>
 </ul>
 <p>A worker with full access writes straight to the project files. The others only prepare suggestions.</p></div>
-<figure><img src="img/teslim.webp" width="796" height="924" loading="lazy" alt="The delivery and review window: quality check, token use, reports and approval buttons"><figcaption>The delivery window. In rehearsal the checker says “Insufficient evidence”, because there are no real files.</figcaption></figure></div>
+<figure><img src="img/teslim.webp" width="791" height="918" loading="lazy" alt="The delivery and review window: quality check, token use, reports and approval buttons"><figcaption>The delivery window. In rehearsal the checker says “Insufficient evidence”, because there are no real files.</figcaption></figure></div>
 </section>
 
 <section id="mudahale"><h2>Stepping into a running job</h2>
@@ -264,7 +265,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 
 <section id="analiz"><h2>Analytics</h2>
 <p>Shows which project used what from which account, by month, model, subscription and stage. Measured, estimated and unmeasurable values are listed separately. You can export the table as CSV, HTML or PDF; message texts are not exported.</p>
-<figure><img src="img/analiz.webp" width="864" height="902" loading="lazy" alt="Usage analytics: total tokens, number of calls, a daily chart and a table by model"><figcaption>The analytics screen with rehearsal data. The numbers here are examples.</figcaption></figure>
+<figure><img src="img/analiz.webp" width="864" height="908" loading="lazy" alt="Usage analytics: total tokens, number of calls, a daily chart and a table by model"><figcaption>The analytics screen with rehearsal data. The numbers here are examples.</figcaption></figure>
 <h3>All use on this computer</h3>
 <p>This section shows the tokens ClaWus counted across the whole computer, subscription by subscription. Orchestra's own share is listed separately beside it, and the two are never added together. It needs ClaWus 2.15.0 or later; the numbers refresh at most every 10 minutes.</p>
 <p>Once a project has enough results, past success also affects which model is chosen. This needs at least three live calls that can be judged under the same conditions.</p>
@@ -293,7 +294,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Accounting</td><td>The token and cost record of every attempt. It stays even if the job is deleted.</td></tr>
 <tr><td>Memory and learning</td><td>Project notes and the results of the last 30 days.</td></tr>
 </tbody></table></div>
-<p>If the app closes, half-finished jobs come back paused the next time it opens, and finished steps are kept. The interface is in eight languages: English, Turkish, Polish, German, French, Italian, Spanish and Portuguese. The models also answer in the language you choose. In version 0.4.7, all 1,238 automated tests pass.</p>
+<p>If the app closes, half-finished jobs come back paused the next time it opens, and finished steps are kept. The interface is in eight languages: English, Turkish, Polish, German, French, Italian, Spanish and Portuguese. The models also answer in the language you choose. In version 0.4.8, all 1,244 automated tests pass.</p>
 </section>
 
 <section id="olcum"><h2>What we measured</h2>
@@ -327,6 +328,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>December 28, 2026</td><td>0.4.5: in a single-model chat, a second model can check one message.</td></tr>
 <tr><td>December 29, 2026</td><td>0.4.6: the models that work on a project are easy to choose, and a discussion can end with a vote.</td></tr>
 <tr><td>December 29, 2026</td><td>0.4.7: Claude can work with Ultracode in discussions; steps where it cannot run use Medium.</td></tr>
+<tr><td>December 30, 2026</td><td>0.4.8: a new interface, the job's steps shown under the office, and discussion plan steps reach the job uncut.</td></tr>
 </tbody></table></div>
 </section>
 

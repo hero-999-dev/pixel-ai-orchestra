@@ -94,10 +94,10 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <div class="text"><h1>Un bureau en pixels où des modèles d’IA travaillent ensemble</h1>
 <p>Pixel AI Orchestra est une application Windows qui réunit Claude, Gemini, GLM, Mistral, Grok et ChatGPT dans une seule équipe. Vous écrivez la tâche. Le responsable la divise, les membres la réalisent, un autre modèle l’audite et vous prenez la décision finale.</p>
 <p>Elle utilise les abonnements que vous payez déjà. Les connexions aux API payantes sont désactivées au départ.</p>
-<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.7/Pixel-AI-Orchestra-Setup-0.4.7.exe">Télécharger pour Windows</a>
-<p>Version 0.4.7, 115 Mo. Le programme d’installation n’est pas signé : Windows peut afficher un avertissement.</p>
-<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.7">Notes de version (en anglais)</a></div></div>
-<img src="../img/ofis.webp" width="822" height="598" alt="Bureau en pixels : le responsable Astra est à son bureau, les autres se reposent dans le coin vert, un membre marche vers son bureau avec le travail qu’il vient de reprendre">
+<div class="dl"><a class="btn" href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/download/v0.4.8/Pixel-AI-Orchestra-Setup-0.4.8.exe">Télécharger pour Windows</a>
+<p>Version 0.4.8, 115 Mo. Le programme d’installation n’est pas signé : Windows peut afficher un avertissement.</p>
+<a href="https://github.com/hero-999-dev/pixel-ai-orchestra/releases/tag/v0.4.8">Notes de version (en anglais)</a></div></div>
+<img src="../img/ofis.webp" width="820" height="646" alt="Bureau en pixels : le responsable Astra est à son bureau, les autres se reposent dans le coin vert, un membre marche vers son bureau avec le travail qu’il vient de reprendre">
 </div></header>
 <div class="wrap">
 <nav aria-label="Sections"><ol>
@@ -130,7 +130,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><b>Contrôle qualité</b><span>Un modèle qui n’a pas écrit le livrable l’audite ; si possible, il n’a pas non plus travaillé sur les volets. S’il trouve un problème, en mode Intelligent, l’auteur corrige une fois et le livrable modifié est audité de nouveau. Si vous avez choisi vous-même le mode Équipe, la décision vous revient.</span></li>
 <li><b>Votre décision</b><span>Approuvez, demandez une correction ou fermez sans approuver.</span></li>
 </ol>
-<figure><img src="../img/plan.webp" width="412" height="916" loading="lazy" alt="Panneau de discussion : le responsable a divisé la tâche en cinq volets, avec le nom du membre à côté de chacun"><figcaption>Le responsable a divisé la tâche en cinq volets.</figcaption></figure></div>
+<figure><img src="../img/plan.webp" width="412" height="908" loading="lazy" alt="Panneau de discussion : le responsable a divisé la tâche en cinq volets, avec le nom du membre à côté de chacun"><figcaption>Le responsable a divisé la tâche en cinq volets.</figcaption></figure></div>
 <h3>D’abord une simulation</h3>
 <p>Le mode Simulation joue le plan, le repos de quota, le relais, la réunion et la livraison avec des exemples de réponses. Il n’utilise aucun compte et ne modifie aucun fichier. Les tests locaux et la correction automatique n’y fonctionnent pas. C’est la façon la plus simple de découvrir l’application.</p>
 </section>
@@ -143,6 +143,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Équipe</td><td>Plan, volets, critique, vote, fusion et audit.</td><td>Grande tâche qui demande des avis différents</td></tr>
 <tr><td>Discuter</td><td>Au moins deux modèles différents débattent du sujet, puis le responsable rédige un plan unique. Aucun fichier n’est modifié.</td><td>S’il faut décider avant de commencer</td></tr>
 </tbody></table></div>
+<p>Vous changez de mode dans la liste au-dessus de la zone de message. Le changement s’applique aux prochaines tâches de ce projet ; une tâche en cours se termine dans le mode où elle a commencé.</p>
 <p>En mode Réel, <strong>Voir la répartition</strong> montre avant l’envoi ce que fera chaque modèle et l’estimation du quota. Cet aperçu n’appelle aucun modèle.</p>
 <h3>Comment se déroule une discussion</h3>
 <ul>
@@ -242,7 +243,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <li><strong>Rapports :</strong> vous affichez ou enregistrez le livrable en HTML ou en PDF.</li>
 </ul>
 <p>Un membre à qui vous donnez l’accès complet écrit directement dans les fichiers du projet. Les autres ne font que préparer des propositions.</p></div>
-<figure><img src="../img/teslim.webp" width="796" height="924" loading="lazy" alt="Fenêtre de livraison et d’examen : contrôle qualité, utilisation de tokens, rapports et boutons d’approbation"><figcaption>La fenêtre du livrable. En simulation, l’auditeur répond « Preuves insuffisantes », car il n’y a pas de vrais fichiers.</figcaption></figure></div>
+<figure><img src="../img/teslim.webp" width="791" height="918" loading="lazy" alt="Fenêtre de livraison et d’examen : contrôle qualité, utilisation de tokens, rapports et boutons d’approbation"><figcaption>La fenêtre du livrable. En simulation, l’auditeur répond « Preuves insuffisantes », car il n’y a pas de vrais fichiers.</figcaption></figure></div>
 </section>
 
 <section id="mudahale"><h2>Intervenir en cours de tâche</h2>
@@ -263,7 +264,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 
 <section id="analiz"><h2>Analyse</h2>
 <p>L’analyse montre ce que chaque projet a consommé sur chaque compte, par mois, modèle, abonnement et étape. Les valeurs mesurées, estimées et non mesurables sont indiquées à part. Vous pouvez exporter le tableau en CSV, HTML ou PDF ; le texte des messages n’est pas exporté.</p>
-<figure><img src="../img/analiz.webp" width="864" height="902" loading="lazy" alt="Analyse de l’utilisation : total des tokens, nombre d’appels, graphique par jour et tableau par modèle"><figcaption>L’écran Analyse avec des données de simulation. Les nombres affichés sont des exemples.</figcaption></figure>
+<figure><img src="../img/analiz.webp" width="864" height="908" loading="lazy" alt="Analyse de l’utilisation : total des tokens, nombre d’appels, graphique par jour et tableau par modèle"><figcaption>L’écran Analyse avec des données de simulation. Les nombres affichés sont des exemples.</figcaption></figure>
 <h3>Toute l’utilisation sur cet ordinateur</h3>
 <p>Cette section affiche, par abonnement, les tokens que ClaWus a comptés sur tout l’ordinateur. La part d’Orchestra figure à côté, séparément, et les deux ne sont jamais additionnées. Il faut ClaWus 2.15.0 ou une version ultérieure ; les chiffres sont actualisés au plus toutes les 10 minutes.</p>
 <p>Quand un projet a assez de résultats, les réussites passées influencent aussi le choix du modèle. Il faut pour cela au moins trois appels réels évaluables dans les mêmes conditions.</p>
@@ -292,7 +293,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>Comptabilité</td><td>Tokens et montant de chaque essai. Ces données restent même si la tâche est supprimée.</td></tr>
 <tr><td>Mémoire et apprentissage</td><td>Notes du projet et résultats des 30 derniers jours.</td></tr>
 </tbody></table></div>
-<p>Si l’application se ferme, les tâches inachevées reviennent en pause à la réouverture et les étapes terminées sont conservées. L’interface existe en huit langues : anglais, turc, polonais, allemand, français, italien, espagnol et portugais. Les modèles répondent aussi dans la langue choisie. Dans la version 0.4.7, tous les tests automatiques réussissent (total : 1 238).</p>
+<p>Si l’application se ferme, les tâches inachevées reviennent en pause à la réouverture et les étapes terminées sont conservées. L’interface existe en huit langues : anglais, turc, polonais, allemand, français, italien, espagnol et portugais. Les modèles répondent aussi dans la langue choisie. Dans la version 0.4.8, tous les tests automatiques réussissent (total : 1 244).</p>
 </section>
 
 <section id="olcum"><h2>Ce que nous avons mesuré</h2>
@@ -326,6 +327,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);padding:26px 28px 50px;
 <tr><td>28 décembre 2026</td><td>0.4.5: dans une discussion avec un seul modèle, un second modèle peut vérifier un message.</td></tr>
 <tr><td>29 décembre 2026</td><td>0.4.6: les modèles qui travaillent sur un projet se choisissent facilement, et une discussion peut se terminer par un vote.</td></tr>
 <tr><td>29 décembre 2026</td><td>0.4.7: Claude peut travailler avec Ultracode dans les discussions ; les étapes où c’est impossible utilisent Medium.</td></tr>
+<tr><td>30 décembre 2026</td><td>0.4.8: interface renouvelée, étapes de la tâche affichées sous le bureau, et étapes du plan de discussion transmises à la tâche sans coupure.</td></tr>
 </tbody></table></div>
 </section>
 
