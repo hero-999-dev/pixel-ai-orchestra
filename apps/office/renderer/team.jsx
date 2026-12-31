@@ -358,18 +358,19 @@ export function Team({ close, bossOnly = false }) {
 }
 export function ModelChoices({ person, model, select }) {
   const { s, safe, api } = useOffice()
-  const [shown, show] = useState(false),
-    [reading, load] = useState(false),
-    [search, filter] = useState('')
-  const [source, set] = useState(null)
   const pool = person.pool
   const available =
     ['cursor', 'google', 'grok', 'codex', 'claude', 'mistral'].includes(pool) &&
     s.connections[pool]?.ready &&
     !s.general.policies[pool]?.off
+  // The list is open from the start: behind a link nobody found the new models.
+  const [shown, show] = useState(available),
+    [reading, load] = useState(false),
+    [search, filter] = useState('')
+  const [source, set] = useState(null)
   const base = cast.find((p) => p.id === person.id)
   // A renewal that ends after the answer reaches the open picker through the state.
-  const known = (source && s.modelLists?.[pool]) || source?.models || []
+  const known = s.modelLists?.[pool] || source?.models || []
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const nameFor = (name) => modelLabel({ model: name, effort: levelsFor(pool, name, s.capabilities).default })
   const found = known.filter((name) =>
@@ -382,9 +383,12 @@ export function ModelChoices({ person, model, select }) {
     if (list) set(list)
     load(false)
   }
+  const readFirst = useEffectEvent(() => read())
+  useEffect(() => {
+    if (available) readFirst()
+  }, [available, pool])
   const pick = (name) => {
     select(name)
-    show(false)
     filter('')
   }
   const title =
@@ -425,7 +429,7 @@ export function ModelChoices({ person, model, select }) {
           <div className="row split">
             <b>
               {title}
-              {source ? ' · ' + found.length + ' / ' + known.length : ''}
+              {source || known.length ? ' · ' + found.length + ' / ' + known.length : ''}
             </b>
             {available && (
               <Icon title={tx('Listeyi yenile')} disabled={reading} onClick={() => read(true)}>
@@ -433,7 +437,7 @@ export function ModelChoices({ person, model, select }) {
               </Icon>
             )}
           </div>
-          {reading ? (
+          {reading && !known.length ? (
             <div className="row">
               <Spinner />
               {tx('Model listesi okunuyor…')}
@@ -578,13 +582,6 @@ export function Person({ id, close, composeFor }) {
   const effort = explicit || levels.default
   const known = s.modelLists?.[a.pool] || s.connections[a.pool]?.models || []
   const variants = ['google', 'cursor', 'grok'].includes(a.pool) ? siblingEfforts(model, known) : []
-  const isLivePool = s.connections[a.pool]?.ready && !s.general.policies[a.pool]?.off
-  const probeList = useEffectEvent((pool) => api('modelList', { pool }).catch(() => {}))
-  useEffect(() => {
-    if (isLivePool && ['google', 'cursor', 'grok', 'claude', 'mistral'].includes(a.pool)) {
-      probeList(a.pool)
-    }
-  }, [a.pool, isLivePool])
   const q = s.limits[id]
   const current = activity(s, p, j, a, now)
   return (
@@ -623,41 +620,6 @@ export function Person({ id, close, composeFor }) {
               </span>
             </span>
           </div>
-          <div className="rule" />
-          <Scores agent={{ ...a, model, effort }} />
-          <button className="btn cardjump" onClick={() => open('performance', { id })}>
-            <Activity size={15} />
-            {tx('Bu projedeki performans')}
-            <span className="expand" />
-            {countLabel(s.profiles?.[id]?.calls || 0, 'çağrı', 'call')}
-            <ChevronRight size={14} />
-          </button>
-          <h3>{tx('Canlı bağlantı')}</h3>
-          {a.pool === 'cursor' && s.snapshot?.providers?.cursor?.status === 'managed_login' && (
-            <p className="accountnote">
-              {tx(
-                'Cursor oturumu sistem tarafından korunuyor. Aylık tutar doğrulanamadı. CLI erişimi ayrı denetlenir.',
-              )}
-            </p>
-          )}
-          <p>
-            {q.reason ||
-              (!q.known
-                ? tx('Kullanım ölçümü yok. Yerel kurallar geçerli.')
-                : tx('Güncel kullanım bilgisi var.'))}
-          </p>
-          {q.until > now && (
-            <div className="warningbox">
-              <Moon size={16} />
-              {tx('Uyanış · ')}
-              {dateTime(q.until)} · {left(q.until, now)}
-            </div>
-          )}
-          <QuotaRows q={q} />
-          <button className="link sectiongap" onClick={() => open('limits', { pool: a.pool })}>
-            {tx('Bağlantıyı yönet ')}
-            <ChevronRight size={14} />
-          </button>
           <div className="rule" />
           <label className="field">
             {tx('Model kimliği')}
@@ -718,6 +680,42 @@ export function Person({ id, close, composeFor }) {
             )}
           </div>
           {cli && reach === 'full' && <div className="warningbox">{fullWarning()}</div>}
+          <div className="rule" />
+          <Scores agent={{ ...a, model, effort }} />
+          <button className="btn cardjump" onClick={() => open('performance', { id })}>
+            <Activity size={15} />
+            {tx('Bu projedeki performans')}
+            <span className="expand" />
+            {countLabel(s.profiles?.[id]?.calls || 0, 'çağrı', 'call')}
+            <ChevronRight size={14} />
+          </button>
+          <h3>{tx('Canlı bağlantı')}</h3>
+          {a.pool === 'cursor' && s.snapshot?.providers?.cursor?.status === 'managed_login' && (
+            <p className="accountnote">
+              {tx(
+                'Cursor oturumu sistem tarafından korunuyor. Aylık tutar doğrulanamadı. CLI erişimi ayrı denetlenir.',
+              )}
+            </p>
+          )}
+          <p>
+            {q.reason ||
+              (!q.known
+                ? tx('Kullanım ölçümü yok. Yerel kurallar geçerli.')
+                : tx('Güncel kullanım bilgisi var.'))}
+          </p>
+          {q.until > now && (
+            <div className="warningbox">
+              <Moon size={16} />
+              {tx('Uyanış · ')}
+              {dateTime(q.until)} · {left(q.until, now)}
+            </div>
+          )}
+          <QuotaRows q={q} />
+          <button className="link sectiongap" onClick={() => open('limits', { pool: a.pool })}>
+            {tx('Bağlantıyı yönet ')}
+            <ChevronRight size={14} />
+          </button>
+          <div className="rule" />
           <label className="field">
             {tx('Ofisteki ad')}
             <input

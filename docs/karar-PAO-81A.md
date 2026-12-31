@@ -10,6 +10,7 @@ Tarih: 31 Aralık 2026. Dayanak: sahibin yeni Claude ve Mistral modellerini list
 4. Son liste saklanır. Okuma başarısız olursa önceki liste kalır.
 5. Liste altı saatte bir, seçici açılınca en çok on beş dakikada bir ve yenile düğmesiyle hemen okunur. Vibe dosyası altı saatten eskiyse Vibe'ın yenilemesi arka planda istenir.
 6. Çalışanların seçili modeli ve varsayılanı kendiliğinden değişmez. Aynı modelin iki adı varsa çalışanın kullandığı ad kalır.
+7. Model seçimi çalışan penceresinin en üstündedir ve liste açık gelir. Sahip, yeni modelleri kapalı bağlantının arkasında bulamamıştı.
 
 ## Sınırlar
 
