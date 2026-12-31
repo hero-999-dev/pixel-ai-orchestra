@@ -364,11 +364,12 @@ export function ModelChoices({ person, model, select }) {
   const [source, set] = useState(null)
   const pool = person.pool
   const available =
-    ['cursor', 'google', 'grok', 'codex'].includes(pool) &&
+    ['cursor', 'google', 'grok', 'codex', 'claude', 'mistral'].includes(pool) &&
     s.connections[pool]?.ready &&
     !s.general.policies[pool]?.off
   const base = cast.find((p) => p.id === person.id)
-  const known = source?.models || []
+  // A renewal that ends after the answer reaches the open picker through the state.
+  const known = (source && s.modelLists?.[pool]) || source?.models || []
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const nameFor = (name) => modelLabel({ model: name, effort: levelsFor(pool, name, s.capabilities).default })
   const found = known.filter((name) =>
@@ -572,7 +573,7 @@ export function Person({ id, close, composeFor }) {
     setEffort('')
   }
   // PAO-70A: a chosen Ultracode stays visible when the installed CLI lacks it.
-  const lost = !levels.options.includes(ULTRACODE) && keepsUltracode(a.pool, model, requested)
+  const lost = !levels.options.includes(ULTRACODE) && keepsUltracode(a.pool, model, requested, s.capabilities)
   const explicit = lost || levels.options.includes(requested) ? requested : ''
   const effort = explicit || levels.default
   const known = s.modelLists?.[a.pool] || s.connections[a.pool]?.models || []
@@ -580,7 +581,7 @@ export function Person({ id, close, composeFor }) {
   const isLivePool = s.connections[a.pool]?.ready && !s.general.policies[a.pool]?.off
   const probeList = useEffectEvent((pool) => api('modelList', { pool }).catch(() => {}))
   useEffect(() => {
-    if (isLivePool && ['google', 'cursor', 'grok'].includes(a.pool)) {
+    if (isLivePool && ['google', 'cursor', 'grok', 'claude', 'mistral'].includes(a.pool)) {
       probeList(a.pool)
     }
   }, [a.pool, isLivePool])

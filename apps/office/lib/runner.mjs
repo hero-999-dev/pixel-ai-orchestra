@@ -350,7 +350,7 @@ export async function probeVibe(probe = runProcess, spec = which('vibe')) {
 }
 // A dead process may have given its number to another one: never signal it.
 const alive = (child) => !!child.pid && child.exitCode === null && child.signalCode === null
-function killTree(child) {
+export function killTree(child) {
   if (!alive(child)) return
   if (win) {
     const killer = spawn(
@@ -602,6 +602,9 @@ function claudeEffort(a, ultra = false) {
   if (ultra && options.includes(ULTRA_BASE)) return ULTRACODE
   return options.includes(ULTRA_FALLBACK) ? ULTRA_FALLBACK : ''
 }
+// Vibe's word for no thinking is 'off'; its model list says 'none'.
+const vibeEffort = (a) =>
+  !levelsFor('mistral', a.model).options.includes(a.effort) ? '' : a.effort === 'none' ? 'off' : a.effort
 export function cliCommand(a, prompt, photos, cwd, incremental = false) {
   const model = a.model ? ['--model', cliModel(a)] : []
   let args = [],
@@ -695,7 +698,7 @@ export function cliCommand(a, prompt, photos, cwd, incremental = false) {
           'read_file',
           '--approval-policy',
           'ask',
-          ...(levelsFor('mistral', a.model).options.includes(a.effort) ? ['--thinking', a.effort] : []),
+          ...(vibeEffort(a) ? ['--thinking', vibeEffort(a)] : []),
           ...model,
         ]
         break
@@ -1108,8 +1111,8 @@ export function reachCommand(a, prompt, photos, staging, incremental, scope, uni
         : ''
       : a.pool === 'claude'
         ? claudeEffort(a, scope.ultra === true)
-        : a.pool === 'mistral' && levelsFor(a.pool, a.model).options.includes(a.effort)
-          ? a.effort
+        : a.pool === 'mistral'
+          ? vibeEffort(a)
           : ''
   const plan = reachArgs(a, level, {
     root,

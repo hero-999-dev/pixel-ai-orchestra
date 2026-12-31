@@ -34,8 +34,12 @@ import {
   levelsFor,
   keepsUltracode,
   MORE_MODELS,
+  learnLevels,
+  listedLevels,
+  withLevels,
 } from './catalog.mjs'
-import { REACHES } from './reach.mjs'
+import { REACHES, cliModel } from './reach.mjs'
+import { claudeModels, joinModels, renewVibe, vibeModels } from './model-lists.mjs'
 import { isLow, isSpent, restAsks, restEnd, restKey, tidyRests } from './rest.mjs'
 import { auditFiles, independentOfFinal, qualityVerdict, reviewStamp } from './quality.mjs'
 import {
@@ -267,6 +271,10 @@ export class OfficeController {
       options.capabilities || catalog.capabilities,
       this.repo.get('claudeUltracode', false) || hasUltracode(options.capabilities),
     )
+    // PAO-81A rule 4: the last lists count until a newer one is read.
+    this.lists = new Map()
+    for (const [pool, list] of Object.entries(this.repo.get('modelLists', {})))
+      if (['claude', 'mistral'].includes(pool) && Array.isArray(list?.rows)) this.useList(pool, list.rows, 0)
     this.connections = options.connections || availability(this.hasSecret)
     this.snapshot = options.snapshot || normalizeSnapshot(null)
     this.ledger = this.repo.ledger
@@ -481,9 +489,75 @@ export class OfficeController {
     const j = this.unsaved.get(row.id)
     return j ? { ...row, status: j.status, steps: j.used } : row
   }
+  fixedModels(pool) {
+    return [
+      ...new Set([...cast.filter((a) => a.pool === pool && a.model).map((a) => a.model), ...(MORE_MODELS[pool] || [])]),
+    ]
+  }
+  // Rules 1-4 of docs/karar-PAO-81A.md.
+  useList(pool, rows, checked) {
+    const { models, levels } = joinModels(this.fixedModels(pool), rows, (model) => cliModel({ pool, model }))
+    this.lists.set(pool, { access: 'catalogue', models, checked })
+    const all = Object.fromEntries(
+      Object.entries(listedLevels(this.capabilities)).filter(([key]) => !key.startsWith(pool + '|')),
+    )
+    for (const [id, options] of Object.entries(levels)) all[pool + '|' + id] = options
+    this.capabilities = withLevels(this.capabilities, all)
+    learnLevels(all)
+  }
+  keepList(pool, rows) {
+    if (this.stopping || !rows.length) return false
+    const saved = this.repo.get('modelLists', {})
+    this.useList(pool, rows, Date.now())
+    if (JSON.stringify(saved[pool]?.rows) !== JSON.stringify(rows))
+      this.repo.set('modelLists', { ...saved, [pool]: { rows } })
+    this.notify()
+    return true
+  }
+  // `every`: how old the last answer may be. Only a picker or the owner's refresh waits.
+  async readCliModels(pool, force = false, every = 15 * 60000) {
+    const io = this.options.modelLists || { claude: claudeModels, mistral: vibeModels, renew: renewVibe }
+    const last = this.lists.get(pool)
+    const answer = () => this.lists.get(pool) || { access: 'presets', models: this.fixedModels(pool) }
+    if (
+      this.options.noLive ||
+      this.stopping ||
+      (!this.options.modelLists && (this.options.connections || this.options.models)) ||
+      !this.connections[pool]?.ready ||
+      this.general.policies[pool]?.off
+    )
+      return answer()
+    this.reads ??= new Map()
+    this.asked ??= new Map()
+    if (this.reads.has(pool)) return this.reads.get(pool)
+    if (!force && Date.now() - Math.max(last?.checked || 0, this.asked.get(pool) || 0) < every) return answer()
+    this.asked.set(pool, Date.now())
+    const read = (async () => {
+      if (pool === 'claude') {
+        if (this.keepList(pool, await io.claude(this.options.signal))) return answer()
+      } else {
+        // The file is there at once; a renewal starts a slow program.
+        const local = io.mistral()
+        const had = this.keepList(pool, local.rows)
+        const old = Date.now() - local.at > 6 * 3600000
+        if (force || old || !had) {
+          const renewal = Promise.resolve(io.renew(this.options.signal)).then(
+            (renewed) => renewed && this.keepList(pool, io.mistral().rows),
+          )
+          if (force || !had) await renewal
+          else renewal.catch(() => {})
+        }
+        if (had || this.lists.has(pool)) return answer()
+      }
+      return { ...answer(), access: 'unknown' }
+    })().finally(() => this.reads.delete(pool))
+    this.reads.set(pool, read)
+    return read
+  }
   async readModels(pool, force = false) {
     if (!Object.hasOwn(providers, pool)) fail(tx('Bağlantı bulunamadı.'))
-    const fixed = [...cast.filter((a) => a.pool === pool && a.model).map((a) => a.model), ...(MORE_MODELS[pool] || [])]
+    if (['claude', 'mistral'].includes(pool)) return this.readCliModels(pool, force)
+    const fixed = this.fixedModels(pool)
     const fallback = { access: 'presets', models: fixed }
     if (pool === 'codex') {
       if (
@@ -515,7 +589,6 @@ export class OfficeController {
       this.general.policies[pool]?.off
     )
       return fallback
-    this.lists ??= new Map()
     this.reads ??= new Map()
     const cache = pool === 'cursor' ? this.cursor : this.lists.get(pool)
     if (!force && cache?.access === 'catalogue' && Date.now() - cache.checked < 15 * 60000) return cache
@@ -550,10 +623,13 @@ export class OfficeController {
     this.reads.set(pool, read)
     return read
   }
-  // The Codex list replaces its own levels only; Claude's answer stays.
+  // The Codex list replaces its own levels only; the other CLIs' answers stay.
   useCodex({ models, capabilities }) {
     this.models = models
-    this.capabilities = withUltracode(capabilities, hasUltracode(this.capabilities))
+    this.capabilities = withLevels(
+      withUltracode(capabilities, hasUltracode(this.capabilities)),
+      listedLevels(this.capabilities),
+    )
   }
   // PAO-70A rule 1: asked once per program file, outside any job and without a prompt.
   async readUltracode(force = false) {
@@ -743,6 +819,7 @@ export class OfficeController {
     this.readModels('codex', manual).catch(() => {})
     if (!this.options.connections) probeVibe()
     this.readUltracode(manual).catch(() => {})
+    for (const pool of ['claude', 'mistral']) this.readCliModels(pool, manual, 6 * 3600000).catch(() => {})
     // A CLI installed or removed while the office is open counts from this
     // refresh on, without the previous program's account state.
     if (!this.options.connections) {
@@ -1036,7 +1113,7 @@ export class OfficeController {
           const kept =
             model === (previous?.model ?? a.model) &&
             previous?.effort === effort &&
-            keepsUltracode(a.pool, model, effort)
+            keepsUltracode(a.pool, model, effort, this.capabilities)
           if (item.effort && !kept && !levels.options.includes(item.effort))
             fail(tx('Bu model bu düşünme düzeyini desteklemiyor.'))
           if (model && !/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,87}$/.test(model))

@@ -2,7 +2,7 @@
 // routing, quota, prompts and voting on the seat itself; only the process
 // that runs the turn receives the capped level (rules 1, 8).
 import { tx, say } from './i18n.mjs'
-import { levelsFor, titles, mistralLevels, MISTRAL_LEVELS } from './catalog.mjs'
+import { levelsFor, listed, titles, mistralLevels, MISTRAL_LEVELS } from './catalog.mjs'
 import { hostedVariant, effortLabel } from './model-labels.mjs'
 import { ULTRACODE } from './ultracode.mjs'
 
@@ -58,7 +58,12 @@ export function acceptedEfforts(agent, capabilities = {}) {
   }
   // PAO-25C item 4: an unknown or empty Vibe model id has no measured levels.
   // levelsFor keeps its own answer for the settings screen.
-  if (agent?.pool === 'mistral' && mistralLevels(agent.model) === MISTRAL_LEVELS.other) return []
+  if (
+    agent?.pool === 'mistral' &&
+    !listed('mistral', agent.model, capabilities) &&
+    mistralLevels(agent.model) === MISTRAL_LEVELS.other
+  )
+    return []
   return levelsFor(agent?.pool, agent?.model, capabilities).options.filter((e) => EFFORT_ORDER.includes(e))
 }
 

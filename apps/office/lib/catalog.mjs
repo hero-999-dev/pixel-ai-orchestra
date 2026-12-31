@@ -39,7 +39,7 @@ const nativeClaude = Object.freeze({
 })
 // Other native ids a seat may be set to. Each level answered through the Claude CLI
 // (low, medium, high) on 2026-12-21; the seat's default model stays as listed above.
-export const otherClaude = Object.freeze(['claude-opus-5-6'])
+export const otherClaude = Object.freeze(['claude-opus-5-6', 'claude-sonnet-5-6'])
 export const modelIdentity = (agent) => {
   const raw = (agent.model || '').trim().toLowerCase()
   const model = ['google', 'cursor'].includes(agent.pool)
@@ -106,21 +106,51 @@ export function listing(team) {
 // Mistral 5 was measured on 2026-12-27; it has Max and no Medium.
 // A model outside these families gets the levels all of them accept.
 export const MISTRAL_LEVELS = Object.freeze({
+  medium: Object.freeze(['none', 'high']),
   glm: Object.freeze(['low', 'high', 'max']),
   mistral: Object.freeze(['low', 'medium', 'high']),
   mistral5: Object.freeze(['low', 'high', 'max']),
   other: Object.freeze(['low', 'high']),
 })
-// Vibe has no command that lists its models; these can be picked beside the seats' own.
-export const MORE_MODELS = Object.freeze({ mistral: Object.freeze(['mistral-5-0-flash']) })
+// Can be picked beside the seats' own until the account's list is read (PAO-81A).
+export const MORE_MODELS = Object.freeze({
+  claude: otherClaude,
+  mistral: Object.freeze(['mistral-5-0-flash', 'mistral-5-0-nano']),
+})
+// PAO-81A rule 3: the levels the installed CLIs listed, as { 'pool|model': [level] }.
+// They travel with the capabilities; code that builds a command line has none at hand
+// and uses the last list this process learned.
+const LISTED = '@levels'
+let learned = {}
+export const listedLevels = (capabilities) => capabilities?.[LISTED] || {}
+export function withLevels(capabilities = {}, levels = {}) {
+  const { [LISTED]: _, ...rest } = capabilities
+  return Object.keys(levels).length ? { ...rest, [LISTED]: levels } : rest
+}
+export const learnLevels = (levels) => {
+  learned = levels || {}
+}
+export function listed(pool, model, capabilities) {
+  const all = capabilities?.[LISTED] || learned
+  const key = pool + '|' + model
+  return Object.hasOwn(all, key) ? all[key] : null
+}
 export function mistralLevels(model) {
   const id = String(model || '').toLowerCase()
   if (/^(zai-)?glm-/.test(id)) return MISTRAL_LEVELS.glm
   if (/^mistral-(?:[a-z]+-)?5(?:-|$)/.test(id)) return MISTRAL_LEVELS.mistral5
+  if (/^mistral-medium(?:-|$)/.test(id)) return MISTRAL_LEVELS.medium
   if (/^mistral-/.test(id)) return MISTRAL_LEVELS.mistral
   return MISTRAL_LEVELS.other
 }
 export function levelsFor(pool, model, capabilities = {}) {
+  const live = ['claude', 'mistral'].includes(pool) ? listed(pool, model, capabilities) : null
+  if (live && pool === 'claude')
+    return {
+      options: [...live, ...(live.includes('xhigh') && hasUltracode(capabilities) ? [ULTRACODE] : [])],
+      default: live.includes('medium') ? 'medium' : '',
+    }
+  if (live) return { options: [...live], default: '' }
   if (pool === 'claude' && [...Object.values(nativeClaude), ...otherClaude].includes(model))
     return {
       options: ['low', 'medium', 'high', 'xhigh', 'max', ...(hasUltracode(capabilities) ? [ULTRACODE] : [])],
@@ -138,8 +168,8 @@ export function levelsFor(pool, model, capabilities = {}) {
 }
 // PAO-70A rule 2: a chosen Ultracode stays with the seat when the installed CLI
 // lacks it. The call then runs at Medium and says so.
-export const keepsUltracode = (pool, model, effort) =>
-  effort === ULTRACODE && pool === 'claude' && levelsFor(pool, model).options.includes('xhigh')
+export const keepsUltracode = (pool, model, effort, capabilities) =>
+  effort === ULTRACODE && pool === 'claude' && levelsFor(pool, model, capabilities).options.includes('xhigh')
 export const periods = labels({ h5: '5 saat', week: 'Hafta', month: 'Ay' })
 export const hours = { h5: 5, week: 168, month: 720 }
 export const titles = labels({
@@ -329,7 +359,7 @@ export function withRoster(overrides = {}, models = [], capabilities = {}) {
       name: mod.name || seatName(a, variant),
       alias: mod.name || '',
       effort:
-        levels.options.includes(mod.effort) || keepsUltracode(a.pool, variant, mod.effort)
+        levels.options.includes(mod.effort) || keepsUltracode(a.pool, variant, mod.effort, capabilities)
           ? mod.effort
           : levels.default,
       role: tx(a.role),

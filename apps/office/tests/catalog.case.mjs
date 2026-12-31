@@ -74,7 +74,7 @@ test('catalogue fallback preserves the dedicated Vibe connection and offers dist
   const c = office(t, { models: ['gpt-6.3-astra'], noLive: true })
   const list = (pool) => c.dispatch('modelList', { pool, refresh: true })
   assert.deepEqual(await list('codex'), { access: 'local', models: ['gpt-6.3-astra'] })
-  assert.deepEqual(await list('mistral'), { access: 'presets', models: ['mistral-large-4-0-3', 'glm-5-3', 'mistral-5-0-flash'] })
+  assert.deepEqual(await list('mistral'), { access: 'presets', models: ['mistral-large-4-0-3', 'glm-5-3', 'mistral-5-0-flash', 'mistral-5-0-nano'] })
   const { withRoster } = await import('../lib/catalog.mjs')
   const named = (o) => withRoster({ mistral: o }).find((a) => a.id === 'mistral').name
   assert.deepEqual([named({}), named({ model: 'mistral-5-0-flash' }), named({ model: 'mistral-5-0-flash', name: 'Mavi' })], ['Mistral 4', 'Mistral 5.0 Flash', 'Mavi'])
