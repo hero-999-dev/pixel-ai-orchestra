@@ -1,4 +1,4 @@
-import { providers, cast } from './catalog.mjs'
+import { providers, seatFor } from './catalog.mjs'
 import { tx } from './i18n.mjs'
 import { OfficeError } from './capacity.mjs'
 import { recordTrends } from './trends.mjs'
@@ -143,7 +143,7 @@ function dimensions(t) {
 }
 function callName(t) {
   const model = seatModel(t) || ''
-  const base = cast.find((a) => a.id === t.agent)?.name
+  const base = seatFor(t.agent)?.name
   const name = t.label || base || t.agent
   const display = displayModel({ model, name, effort: seatLevel(t) }, { compact: true })
   if (!model || !display) return name

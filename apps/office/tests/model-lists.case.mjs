@@ -5,7 +5,8 @@ import path from 'node:path'
 import { agent as seatOf, office, temp } from './helpers.mjs'
 import { claudeModels, claudeRows, joinModels, renewVibe, vibeModels, vibeRows } from '../lib/model-lists.mjs'
 import { cliCommand, reachCommand } from '../lib/runner.mjs'
-import { keepsUltracode, learnLevels, levelsFor, withLevels, withRoster } from '../lib/catalog.mjs'
+import { floorBench } from '../lib/cues.mjs'
+import { keepsUltracode, learnLevels, levelsFor, seatFor, withLevels, withRoster } from '../lib/catalog.mjs'
 import { withUltracode } from '../lib/ultracode.mjs'
 import { acceptedEfforts } from '../lib/stage-effort.mjs'
 
@@ -280,4 +281,37 @@ test('a missing or switched-off CLI is not asked', async (t) => {
     assert.ok(answer.models.includes(pool === 'claude' ? 'claude-sonnet-5-6' : 'mistral-5-0-nano'))
   }
   assert.equal(asked, 0)
+})
+
+test('a listed model nobody uses can join a project team', async (t) => {
+  t.after(() => learnLevels({}))
+  const folder = temp(t)
+  let rows = [row('claude-new-7'), row('claude-opus-5-5')]
+  const modelLists = {
+    claude: async () => rows,
+    mistral: () => ({ at: Date.now(), rows: [row('mistral-new', ['low', 'high'])] }),
+    renew: async () => false,
+  }
+  const c = office(t, { folder, modelLists })
+  const seat = (o, id) => o.state().roster.find((a) => a.id === id)
+  await c.dispatch('modelList', { pool: 'claude', refresh: true })
+  await c.dispatch('modelList', { pool: 'mistral', refresh: true })
+  const id = 'x-claude-claude-new-7'
+  assert.equal(seat(c, id).enabled, false, 'it never joins by itself')
+  assert.equal(seat(c, id).model, 'claude-new-7')
+  assert.ok(seat(c, 'x-mistral-mistral-new'))
+  assert.equal(seat(c, 'x-claude-claude-opus-5-5'), undefined, 'Opus already uses it')
+  assert.ok(!floorBench(c.state()).some((a) => a.listed), 'not a person on the floor')
+  const members = [...c.project().members, id]
+  await c.dispatch('project', { members, boss: id })
+  assert.ok(c.project().members.includes(id) && c.project().boss === id && seat(c, id).enabled)
+  await c.dispatch('settings', { overrides: { [id]: { model: 'claude-other', effort: 'max' } } })
+  assert.deepEqual([seat(c, id).model, seat(c, id).effort], ['claude-new-7', 'max'])
+  await c.dispatch('settings', { overrides: { opus: { model: 'claude-opus-5-6' } } })
+  assert.ok(seat(c, 'x-claude-claude-opus-5-5'), 'the model Opus left is offered')
+  assert.equal(seat(c, 'x-claude-claude-opus-5-6'), undefined)
+  await c.close()
+  const again = office(t, { folder, noLive: true })
+  assert.ok(seat(again, id).enabled, 'the team survives a restart')
+  assert.equal(seatFor('x-other-model'), null)
 })

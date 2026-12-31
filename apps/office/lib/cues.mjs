@@ -30,7 +30,9 @@ export function floorCast(s, p, j, active, replay) {
 // out (rule 11), unless the scene needs them now (a call or the playing event).
 export function floorBench(s, roster = [], needed = []) {
   const waits = (a) =>
-    needed.includes(a.id) || (!(providers[a.pool] && !providers[a.pool].cli) && visibleAccount(a.pool, s))
+    needed.includes(a.id) ||
+    // PAO-81A rule 8: a listed model nobody chose is a row in the team window, not a person.
+    (!a.listed && !(providers[a.pool] && !providers[a.pool].cli) && visibleAccount(a.pool, s))
   const seen = new Set(roster.map((a) => a.id))
   return (s?.roster || []).filter((a) => waits(a) && !seen.has(a.id) && seen.add(a.id))
 }

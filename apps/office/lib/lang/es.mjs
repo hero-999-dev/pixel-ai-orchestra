@@ -917,6 +917,8 @@ export default {
   "Bağlantı bulunamadı.": "No se encontró la conexión.",
   "CLI model listesi": "Lista de modelos de la CLI",
   "Yerel model listesi": "Lista de modelos local",
+  "Hesabındaki diğer modeller": "Otros modelos de tus cuentas",
+  "Çalışanlar": "Trabajadores",
   "Hazır kimlikler": "ID predefinidos",
   "Listeden seç": "Elegir de la lista",
   "Varsayılana dön": "Restablecer",

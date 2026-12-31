@@ -917,6 +917,8 @@ export default {
   "Bağlantı bulunamadı.": "Connexion introuvable.",
   "CLI model listesi": "Liste des modèles de la CLI",
   "Yerel model listesi": "Liste locale des modèles",
+  "Hesabındaki diğer modeller": "Autres modèles de tes comptes",
+  "Çalışanlar": "Collaborateurs",
   "Hazır kimlikler": "Identifiants prédéfinis",
   "Listeden seç": "Choisir dans la liste",
   "Varsayılana dön": "Rétablir la valeur par défaut",

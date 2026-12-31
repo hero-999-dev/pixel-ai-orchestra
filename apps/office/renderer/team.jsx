@@ -1,5 +1,5 @@
 import { tx, say, labels, percent, intl, countLabel, LANGUAGES } from '../lib/i18n.mjs'
-import React, { useEffect, useEffectEvent, useState } from 'react'
+import React, { Fragment, useEffect, useEffectEvent, useState } from 'react'
 import { displayModel, effortLabel, hostedVariant, siblingEfforts, modelLabel } from '../lib/model-labels.mjs'
 import { tones } from 'pomo-stage'
 import { benchmark, benchmarkSources } from '../lib/benchmarks.mjs'
@@ -48,7 +48,7 @@ import {
   seatName,
   listing,
   visibleAccount,
-  cast,
+  seatFor,
 } from '../lib/catalog.mjs'
 import { ULTRACODE } from '../lib/ultracode.mjs'
 import {
@@ -154,6 +154,14 @@ export function Team({ close, bossOnly = false }) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const seats = listing(s.roster).filter((a) => visibleAccount(a.pool, s))
   const least = leastMembers(p)
+  // The rows for listed models need the lists; a recent answer comes back at once.
+  const readLists = useEffectEvent(() => {
+    for (const pool of ['claude', 'mistral'])
+      if (s.connections[pool]?.ready && !s.general.policies[pool]?.off) api('modelList', { pool }).catch(() => {})
+  })
+  useEffect(() => {
+    readLists()
+  }, [])
   const pick = (next) => {
     hold(false)
     set(next)
@@ -287,8 +295,12 @@ export function Team({ close, bossOnly = false }) {
         </p>
       )}
       {!rows.length && <p>{tx('Eşleşen model yok.')}</p>}
+      {[rows.filter((a) => a.listed), rows.filter((a) => !a.listed)].map((group, part) => !!group.length && (
+        <Fragment key={part}>
+          {!part && <h3 className="teamgroup">{tx('Hesabındaki diğer modeller')}</h3>}
+          {!!part && rows.some((a) => a.listed) && <h3 className="teamgroup">{tx('Çalışanlar')}</h3>}
       <div className={'teamgrid ' + (bossOnly ? 'one' : '')}>
-        {rows.map((a) => {
+        {group.map((a) => {
           const q = s.limits[a.id],
             on = ids.includes(a.id),
             isBoss = boss === a.id
@@ -353,6 +365,8 @@ export function Team({ close, bossOnly = false }) {
           )
         })}
       </div>
+        </Fragment>
+      ))}
     </Modal>
   )
 }
@@ -368,7 +382,7 @@ export function ModelChoices({ person, model, select }) {
     [reading, load] = useState(false),
     [search, filter] = useState('')
   const [source, set] = useState(null)
-  const base = cast.find((p) => p.id === person.id)
+  const base = seatFor(person.id)
   // A renewal that ends after the answer reaches the open picker through the state.
   const known = s.modelLists?.[pool] || source?.models || []
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
@@ -569,7 +583,7 @@ export function Person({ id, close, composeFor }) {
     [name, rename] = useState(s.general.overrides[id]?.name || ''),
     [look, dress] = useState(a.look),
     [reach, setReach] = useState(reachOf(s.general.overrides[id]?.reach))
-  const base = cast.find((person) => person.id === id)
+  const base = seatFor(id)
   const cli = !!providers[a.pool]?.cli
   const levels = levelsFor(a.pool, model, s.capabilities)
   const change = (value) => {
@@ -627,10 +641,11 @@ export function Person({ id, close, composeFor }) {
               value={model}
               placeholder={tx('CLI varsayılanı')}
               maxLength={88}
+              readOnly={!!a.listed}
               onChange={(e) => change(e.target.value)}
             />
           </label>
-          <ModelChoices person={a} model={model} select={change} />
+          {!a.listed && <ModelChoices person={a} model={model} select={change} />}
           <div className="thinking-control">
             <label htmlFor="thinking-level">{tx('Düşünme düzeyi')}</label>
             {levels.options.length ? (
@@ -1728,7 +1743,7 @@ export function SettingsView({ close }) {
   const { s, api, open } = useOffice()
   const [values, set] = useState({ ...s.general })
   const patch = (k, n) => set((x) => ({ ...x, [k]: n }))
-  const levels = new Set(cast.map((a) => reachOf(s.general.overrides?.[a.id]?.reach)))
+  const levels = new Set(s.roster.filter((a) => !a.listed || a.enabled).map((a) => reachOf(s.general.overrides?.[a.id]?.reach)))
   const shared = levels.size === 1 ? [...levels][0] : ''
   const [reachAll, setReachAll] = useState(shared)
   return (

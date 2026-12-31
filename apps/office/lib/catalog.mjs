@@ -96,6 +96,25 @@ export const cast = [
   look,
   enabled: index < 12 || ['carbon', 'helium', 'hydrogen'].includes(id),
 }))
+// PAO-81A rule 8: a listed model nobody on the cast uses gets a seat of its own. The id
+// carries the connection and the model, so a saved team finds it without a second registry.
+const LISTED_SEAT = /^x-(claude|mistral)-([a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,87})$/
+export const listedSeatId = (pool, model) => 'x-' + pool + '-' + model
+export function listedSeat(id) {
+  const [, pool, model] = LISTED_SEAT.exec(id) || []
+  if (!pool) return null
+  const look = [...model].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 12, 7)
+  return { id, name: modelLabel(model) || model, pool, model, role: 'Uygulama', look, enabled: false, listed: true }
+}
+export const seatFor = (id) => cast.find((a) => a.id === id) || listedSeat(id)
+// `lists`: the models each CLI named. `keep`: seats a saved team already has.
+export function listedSeats(lists = {}, overrides = {}, keep = []) {
+  const used = new Set(cast.map((a) => a.pool + '|' + (overrides[a.id]?.model || a.model)))
+  const open = Object.entries(lists).flatMap(([pool, models]) =>
+    models.filter((model) => !used.has(pool + '|' + model)).map((model) => listedSeatId(pool, model)),
+  )
+  return [...new Set([...open, ...keep])].map(listedSeat).filter(Boolean)
+}
 export const previousMembers = cast.slice(0, 12).map((a) => a.id)
 export function listing(team) {
   const order = ['astra', 'fable', 'neon', 'carbon', 'helium', 'hydrogen']
@@ -343,11 +362,12 @@ export function seatName(id, model) {
   const a = typeof id === 'string' ? cast.find((x) => x.id === id) : id
   return (a.id === 'mistral' && model && model !== a.model && modelLabel(model)) || a.name
 }
-export function withRoster(overrides = {}, models = [], capabilities = {}) {
-  return cast.map((a) => {
+export function withRoster(overrides = {}, models = [], capabilities = {}, more = []) {
+  return [...cast, ...more].map((a) => {
     const mod = overrides[a.id] || {}
-    const variant =
-      typeof mod.model === 'string'
+    const variant = a.listed
+      ? a.model
+      : typeof mod.model === 'string'
         ? mod.model.trim()
         : a.pool === 'codex'
           ? models.find((m) => m === a.model) || models.find((m) => m.endsWith('-' + a.id)) || a.model

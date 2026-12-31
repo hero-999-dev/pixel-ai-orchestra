@@ -31,6 +31,8 @@ import {
   caps,
   distinctModels,
   previousMembers,
+  listedSeats,
+  seatFor,
   levelsFor,
   keepsUltracode,
   MORE_MODELS,
@@ -428,10 +430,21 @@ export class OfficeController {
     return j
   }
   roster(p) {
-    return withRoster(this.general.overrides, this.models, this.capabilities).map((a) => ({
+    return withRoster(this.general.overrides, this.models, this.capabilities, this.moreSeats()).map((a) => ({
       ...a,
       enabled: p.members.includes(a.id),
     }))
+  }
+  // PAO-81A rule 8: the lists the CLIs gave, and the seats any project already uses.
+  moreSeats() {
+    return listedSeats(
+      Object.fromEntries([...(this.lists || [])].map(([pool, list]) => [pool, list?.models || []])),
+      this.general.overrides,
+      this.projects.flatMap((p) => p.members || []),
+    )
+  }
+  seats() {
+    return [...cast, ...this.moreSeats()]
   }
   notify() {
     if (!this.stopping) this.options.changed?.()
@@ -1064,7 +1077,7 @@ export class OfficeController {
   }
   updateProject(o) {
     const p = this.project()
-    const members = Array.isArray(o.members) ? cast.map((a) => a.id).filter((id) => o.members.includes(id)) : p.members
+    const members = Array.isArray(o.members) ? this.seats().map((a) => a.id).filter((id) => o.members.includes(id)) : p.members
     const boss = o.boss || p.boss
     // PAO-69A: single chat, smart, pair and discussion exclude each other; the last choice wins.
     const talk = o.rules?.discuss === true
@@ -1098,14 +1111,14 @@ export class OfficeController {
         }
     if (o.reachAll !== undefined && !REACHES.includes(o.reachAll)) fail(tx('Erişim düzeyi geçersiz.'))
     if (o.overrides)
-      for (const a of cast)
+      for (const a of this.seats())
         if (Object.hasOwn(o.overrides, a.id) && o.overrides[a.id]?.reach !== undefined)
           if (!REACHES.includes(o.overrides[a.id].reach)) fail(tx('Erişim düzeyi geçersiz.'))
     if (o.overrides)
-      for (const a of cast)
+      for (const a of this.seats())
         if (Object.hasOwn(o.overrides, a.id)) {
           const item = o.overrides[a.id] || {}
-          const model = clip(item.model ?? g.overrides[a.id]?.model ?? a.model, 88)
+          const model = a.listed ? a.model : clip(item.model ?? g.overrides[a.id]?.model ?? a.model, 88)
           const previous = g.overrides[a.id]
           const effort = item.effort ?? (model === previous?.model ? previous.effort : '')
           const levels = levelsFor(a.pool, model, this.capabilities)
@@ -1133,7 +1146,7 @@ export class OfficeController {
     // One control sets every worker. 'answer' removes the key, so the stored
     // settings stay exactly as they were before access levels existed.
     if (o.reachAll !== undefined)
-      for (const a of cast) {
+      for (const a of this.seats()) {
         const item = { ...g.overrides[a.id] }
         delete item.reach
         if (o.reachAll !== 'answer') item.reach = o.reachAll
@@ -2344,7 +2357,7 @@ export class OfficeController {
       case 'personLog': {
         const p = this.project(),
           seat = o.seat
-        if (o.projectId !== p.id || !cast.some((a) => a.id === seat)) fail(tx('Bu projede ilgili görev bulunamadı.'))
+        if (o.projectId !== p.id || !seatFor(seat)) fail(tx('Bu projede ilgili görev bulunamadı.'))
         if (op === 'personPulse') return p.mode === 'live' ? personPulse(this.tasks.get(o.id), seat, p.id) : []
         const choices = recentJobs(this.repo.db, p.id, seat, p.mode)
         const heads = this.repo.consoleHeads(p.id, p.mode).filter((h) => h.seat === seat)
