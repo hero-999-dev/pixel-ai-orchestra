@@ -252,7 +252,7 @@ export default {
     ],
     [
       "Applica e annulla",
-      "In un progetto live con cartella controlla le differenze. Applica esplicitamente ciò che hai selezionato. Un file esistente si può modificare solo se all'inizio è stato condiviso come sorgente. Se nel frattempo il file è cambiato, scrittura e annullamento si fermano. La sola approvazione della consegna non modifica i file."
+      "In un progetto live con cartella controlla le differenze. Applica esplicitamente ciò che hai selezionato. Un file esistente si può modificare solo se all'inizio è stato condiviso come sorgente. Se nel frattempo il file è cambiato, scrittura e annullamento si fermano. Solo approva non modifica i file. Scrivi i file e approva fa entrambe le cose e mostra prima i file da scrivere."
     ],
     [
       "Esegui i test",

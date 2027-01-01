@@ -252,7 +252,7 @@ export default {
     ],
     [
       "Appliquer et annuler",
-      "Dans un projet réel avec dossier, vérifiez les différences. Appliquez explicitement ce que vous avez sélectionné. Un fichier existant ne peut changer que s’il a été partagé comme source au départ. Si le fichier a changé entre-temps, l’écriture et l’annulation sont bloquées. Approuver le livrable ne modifie pas à lui seul les fichiers."
+      "Dans un projet réel avec dossier, vérifiez les différences. Appliquez explicitement ce que vous avez sélectionné. Un fichier existant ne peut changer que s’il a été partagé comme source au départ. Si le fichier a changé entre-temps, l’écriture et l’annulation sont bloquées. « Approuver seulement » ne modifie pas les fichiers. « Écrire les fichiers et approuver » fait les deux et montre d’abord les fichiers à écrire."
     ],
     [
       "Tester",

@@ -252,7 +252,7 @@ export default {
     ],
     [
       "Anwenden und zurücknehmen",
-      "Prüfe in einem Live-Projekt mit Ordner die Unterschiede. Wende die ausgewählten Dateien ausdrücklich an. Eine vorhandene Datei kann nur geändert werden, wenn sie zu Beginn als Quelle geteilt wurde. Wurde die Datei später geändert, stoppen Schreiben und Zurücknehmen. Eine Abgabe freizugeben ändert allein noch keine Dateien."
+      "Prüfe in einem Live-Projekt mit Ordner die Unterschiede. Wende die ausgewählten Dateien ausdrücklich an. Eine vorhandene Datei kann nur geändert werden, wenn sie zu Beginn als Quelle geteilt wurde. Wurde die Datei später geändert, stoppen Schreiben und Zurücknehmen. „Nur freigeben“ ändert keine Dateien. „Dateien schreiben & freigeben“ erledigt beides und zeigt zuerst, welche Dateien geschrieben werden."
     ],
     [
       "Testen",

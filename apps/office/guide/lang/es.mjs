@@ -252,7 +252,7 @@ export default {
     ],
     [
       "Aplicar y deshacer",
-      "En un proyecto real con carpeta, comprueba las diferencias. Aplica expresamente lo que hayas elegido. Para poder cambiar un archivo existente, tiene que haberse compartido como fuente desde el principio. Si el archivo cambió después, no se escribe ni se deshace. Aprobar la entrega no cambia por sí solo los archivos."
+      "En un proyecto real con carpeta, comprueba las diferencias. Aplica expresamente lo que hayas elegido. Para poder cambiar un archivo existente, tiene que haberse compartido como fuente desde el principio. Si el archivo cambió después, no se escribe ni se deshace. Solo aprobar no cambia los archivos. Escribir archivos y aprobar hace ambas cosas y antes muestra los archivos que se escribirán."
     ],
     [
       "Prueba",

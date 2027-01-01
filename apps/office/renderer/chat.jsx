@@ -20,7 +20,7 @@ import {
 import { taskDomain } from '../lib/benchmarks.mjs'
 import { localScope, decide, kindName, reasonName } from '../lib/smart.mjs'
 import { selectedNotes } from '../lib/memory.mjs'
-import { DeliveryRating, NoteHint, useDecision } from './smart.jsx'
+import { DeliveryRating, NoteHint, useDecision, useWriteApprove } from './smart.jsx'
 import { qualityVerdict } from '../lib/quality.mjs'
 import { intl } from '../lib/i18n.mjs'
 import React, { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
@@ -477,6 +477,7 @@ export function SteerBox({ close }) {
 export function RunActions() {
   const { j, open, act, api, now, s, p, drafts } = useOffice()
   const decision = useDecision()
+  const writing = useWriteApprove()
   const [steering, steer] = useState(null)
   if (!j) return null
   const spent = exhaustedCLI(j)
@@ -599,6 +600,7 @@ export function RunActions() {
   const warning = (verdict && verdict !== 'pass') || testWarning(j) || late
   const held = testHeld(j)
   const revise = verdict === 'revise' || held || late
+  const write = !revise && !warning && writing.files.length > 0
   return (
     <>
       <button className="proof" title={tx('Teslimi incele')} onClick={() => open('delivery')}>
@@ -617,13 +619,27 @@ export function RunActions() {
         </button>
       )}
       {decision.preview}
-      <div className="deliver">
+      <div className={write ? 'deliver writes' : 'deliver'}>
         <button className="btn" onClick={() => open('delivery')}>
           <FileCheck2 size={15} />
           {tx('Teslimi incele')}
           {j.files.length ? ' · ' + j.files.length : ''}
         </button>
-        {j.status === 'review' ? (
+        {write && (
+          <button
+            className="btn"
+            title={tx('Dosyalar öneri olarak kalır, proje klasörüne yazılmaz.')}
+            onClick={() => control('accept', decision.fields)}
+          >
+            {tx('Yalnız onayla')}
+          </button>
+        )}
+        {write ? (
+          <button className="btn primary" onClick={() => writing.ask(writing.files.map((f) => f.id))}>
+            <Check size={15} />
+            {tx('Dosyaları yaz ve onayla')} · {writing.files.length}
+          </button>
+        ) : j.status === 'review' ? (
           <button
             className="btn primary"
             onClick={() =>

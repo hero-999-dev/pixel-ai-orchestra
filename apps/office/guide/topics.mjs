@@ -266,7 +266,7 @@ export const copy = {
       ],
       [
         'Uygula ve geri al',
-        'Canlı klasör projesinde farkları kontrol et. Seçtiklerini açıkça uygula. Mevcut bir dosyanın değişebilmesi için başlangıçta kaynak olarak paylaşılmış olması gerekir. Dosya sonradan değiştiyse yazma ve geri alma durur. Teslimi onaylamak tek başına dosyaları değiştirmez.',
+        'Canlı klasör projesinde farkları kontrol et. Seçtiklerini açıkça uygula. Mevcut bir dosyanın değişebilmesi için başlangıçta kaynak olarak paylaşılmış olması gerekir. Dosya sonradan değiştiyse yazma ve geri alma durur. Yalnız onaylamak dosyaları değiştirmez. Dosyaları yaz ve onayla ikisini birlikte yapar ve önce yazılacak dosyaları gösterir.',
       ],
       [
         'Test et',
@@ -621,7 +621,7 @@ export const copy = {
       ],
       [
         'Apply and undo',
-        'In a live folder project, read the diffs and explicitly apply your selections. Existing files must have been included as sources. A change on disk blocks writing or undoing. Accepting a delivery alone leaves the files untouched.',
+        'In a live folder project, read the diffs and explicitly apply your selections. Existing files must have been included as sources. A change on disk blocks writing or undoing. Approve only leaves the files untouched. Write files & approve does both and first shows the files to be written.',
       ],
       [
         'Test',

@@ -1713,6 +1713,20 @@ button.btn,
 .deliver .btn:first-child {
   flex: 1;
 }
+/* Five buttons in a long language need a second row in the delivery window. */
+.modalfoot {
+  flex-wrap: wrap;
+}
+/* Three buttons do not fit side by side in the narrow chat: the main one gets its own row. */
+.deliver.writes {
+  flex-wrap: wrap;
+}
+.deliver.writes .btn {
+  flex: 1 1 auto;
+}
+.deliver.writes .btn.primary {
+  flex: 1 1 100%;
+}
 .compose {
   padding: 12px 16px 13px;
   flex: none;

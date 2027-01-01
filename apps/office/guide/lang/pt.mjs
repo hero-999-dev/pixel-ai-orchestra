@@ -252,7 +252,7 @@ export default {
     ],
     [
       "Aplicar e desfazer",
-      "Em um projeto ao vivo com pasta, confira as diferenças. Aplique expressamente o que você selecionou. Para que um arquivo existente possa mudar, ele precisa ter sido compartilhado como fonte no início. Se o arquivo mudou depois, a gravação e a ação de desfazer são interrompidas. Aprovar a entrega, por si só, não altera os arquivos."
+      "Em um projeto ao vivo com pasta, confira as diferenças. Aplique expressamente o que você selecionou. Para que um arquivo existente possa mudar, ele precisa ter sido compartilhado como fonte no início. Se o arquivo mudou depois, a gravação e a ação de desfazer são interrompidas. Só aprovar não altera os arquivos. Gravar arquivos e aprovar faz as duas coisas e mostra antes os arquivos que serão gravados."
     ],
     [
       "Teste",

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { writableFiles } from '../lib/decide.mjs'
 import {
   Activity,
   CalendarRange,
@@ -20,7 +21,7 @@ import { displayModel } from '../lib/model-labels.mjs'
 import { duration } from '../lib/console.mjs'
 import { kindName, reasonName, stepName, stepReasonName } from '../lib/smart.mjs'
 import { memoryLabel, noteKinds, proposedDecision } from '../lib/memory.mjs'
-import { qualityVerdict } from '../lib/quality.mjs'
+import { auditFiles, qualityVerdict } from '../lib/quality.mjs'
 import { firstTimeShare, acceptedTokens } from '../lib/performance.mjs'
 import { useOffice, Modal, Toggle, Tabs, Icon, Avatar, dateTime, Progress, previousOK } from './common.jsx'
 
@@ -152,6 +153,40 @@ export function useDecision() {
     </div>
   )
   return { remember, preview, fields: remember ? { remember: note, memoryVersion: s.memory.version } : {} }
+}
+// docs/karar-PAO-83A.md: writing and approving in one step, after the owner saw the list.
+export function useWriteApprove() {
+  const { j, p, api, open, dismiss } = useOffice()
+  const decision = useDecision()
+  const files = p?.dir ? writableFiles(j) : []
+  const ask = (ids, warning = null) => {
+    const chosen = j.files.filter((f) => ids.includes(f.id))
+    const blocked = auditFiles(j).filter((f) => f.restricted && !f.applied)
+    const line = (f) => f.name + (f.deleted ? ' · ' + tx('silinecek') : '')
+    open('confirm', {
+      title: tx('Yazılsın ve onaylansın mı?'),
+      body: (
+        <>
+          {warning}
+          {tx('Listelenen dosyalar proje klasörüne yazılacak.')}
+          <p>{p.dir}</p>
+          <p>{chosen.map(line).join('\n')}</p>
+          {!!blocked.length && (
+            <p>
+              {tx('Kaynak olarak eklenmediği için yazılmayacak:')} {blocked.map((f) => f.name).join(', ')}
+            </p>
+          )}
+        </>
+      ),
+      warning: !!warning,
+      confirm: warning ? tx('Uyarıyı okudum, yaz ve onayla') : tx('Dosyaları yaz ve onayla'),
+      action: async () => {
+        await api('control', { id: j.id, op: 'accept', write: ids, acknowledge: !!warning, ...decision.fields })
+        dismiss()
+      },
+    })
+  }
+  return { files, ask }
 }
 export function NoteHint({ matches, skipNotes, skip }) {
   const { open } = useOffice()

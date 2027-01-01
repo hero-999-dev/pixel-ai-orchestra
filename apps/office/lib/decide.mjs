@@ -22,6 +22,12 @@ const untested = (j) =>
   (j.files || []).some(
     (f, i) => !f.applied && !f.deleted && !j.files.some((x, k) => k > i && x.applied && x.name.toLowerCase() === f.name.toLowerCase()),
   )
+// docs/karar-PAO-83A.md: the files "write and approve" offers, the newest version of
+// each. A version the owner already wrote is his choice and is not replaced.
+export const writableFiles = (j) =>
+  j?.status === 'review' && j.mode === 'live' && !j.direct && !j.discuss && j.files?.length
+    ? auditFiles(j).filter((f) => !f.applied && !f.restricted)
+    : []
 // Three separate facts about a delivery: what a model said about it, whether the local
 // test really ran, and the owner's own decision. None of them stands in for another.
 export function deliveryProof(j) {

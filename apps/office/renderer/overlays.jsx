@@ -1102,7 +1102,7 @@ function QualityPanel() {
         <>
           <small>
             {tx(
-              'Denetçi, görevle birlikte her dosyanın uygulanan sürümünü veya son tam önerisini alır. İşaretli kutular yalnızca Uygula işlemi içindir.',
+              'Denetçi, görevle birlikte her dosyanın uygulanan sürümünü veya son tam önerisini alır. İşaretli kutular yalnızca yazılacak dosyaları belirler.',
             )}{' '}
             {files.length > 0 && files.map((f) => f.name).join(' · ')}
           </small>
@@ -1138,6 +1138,7 @@ function QualityPanel() {
 function Delivery({ close }) {
   const { j, p, s, open, api, safe, toast, dismiss } = useOffice()
   const decision = useDecision()
+  const writing = useWriteApprove()
   const anchors = useRef({})
   const mark = (id) => (
     <div
@@ -1148,7 +1149,7 @@ function Delivery({ close }) {
       }}
     />
   )
-  const accept = () => {
+  const accept = (write = null) => {
     const verdict = qualityVerdict(j)
     const approve = async (acknowledge) => {
       await api('control', { id: j.id, op: 'accept', acknowledge, ...decision.fields })
@@ -1156,25 +1157,38 @@ function Delivery({ close }) {
     }
     const tested = testWarning(j)
     const late = missed(j)
-    if ((verdict && verdict !== 'pass') || tested || late.length)
-      open('confirm', {
-        title:
-          verdict && verdict !== 'pass'
-            ? qualityLabel(verdict)
-            : tested
-              ? testLabel(tested)
-              : tx('Bir talimat bu işe yetişmedi.'),
-        body: (
+    const warned = (verdict && verdict !== 'pass') || tested || late.length > 0
+    const heading =
+      verdict && verdict !== 'pass'
+        ? qualityLabel(verdict)
+        : tested
+          ? testLabel(tested)
+          : tx('Bir talimat bu işe yetişmedi.')
+    const reasons = (
+      <>
+        {tested && <p>{testLabel(tested)}</p>}
+        {!!late.length && <p>{tx('Bu işe yetişmeyen talimatlar:')}</p>}
+        {late.map((row) => (
+          <p key={row.id}>{row.text}</p>
+        ))}
+        {j.quality?.answer}
+        <p>{tx('Bu uyarıyla birlikte teslimi kabul etmek istiyor musun?')}</p>
+      </>
+    )
+    if (write)
+      writing.ask(
+        write,
+        warned ? (
           <>
-            {tested && <p>{testLabel(tested)}</p>}
-            {!!late.length && <p>{tx('Bu işe yetişmeyen talimatlar:')}</p>}
-            {late.map((row) => (
-              <p key={row.id}>{row.text}</p>
-            ))}
-            {j.quality?.answer}
-            <p>{tx('Bu uyarıyla birlikte teslimi kabul etmek istiyor musun?')}</p>
+            {verdict && verdict !== 'pass' && <p>{heading}</p>}
+            {reasons}
           </>
-        ),
+        ) : null,
+      )
+    else if (warned)
+      open('confirm', {
+        title: heading,
+        body: reasons,
         warning: true,
         confirm: tx('Uyarıyı okudum, onayla'),
         action: () => approve(true),
@@ -1186,6 +1200,8 @@ function Delivery({ close }) {
   const ids = choice && choice.job === j.id && choice.count === j.files.length ? choice.ids : []
   const set = (next) => setChoice({ job: j.id, count: j.files.length, ids: next })
   const editable = j?.mode === 'live' && j?.status === 'review' && !!p.dir
+  // The ticked versions win; with nothing ticked, the newest version of every file.
+  const toWrite = ids.length ? ids : writing.files.map((f) => f.id)
   const report = (kind) => open('preview', { args: { kind, id: j.id } })
   const save = (format) =>
     safe(async () => {
@@ -1238,9 +1254,30 @@ function Delivery({ close }) {
             </button>
           )}
           {j.status === 'review' && (
-            <button className="btn primary" disabled={s.testing} onClick={accept}>
+            <button
+              className={editable && toWrite.length ? 'btn' : 'btn primary'}
+              disabled={s.testing}
+              title={
+                editable && toWrite.length
+                  ? tx('Dosyalar öneri olarak kalır, proje klasörüne yazılmaz.')
+                  : undefined
+              }
+              onClick={() => accept()}
+            >
+              {!(editable && toWrite.length) && <Check size={15} />}
+              {editable && toWrite.length
+                ? tx('Yalnız onayla')
+                : decision.remember
+                  ? tx('Onayla ve kaydet')
+                  : j.discuss
+                    ? tx('Onayla')
+                    : tx('Teslimi onayla')}
+            </button>
+          )}
+          {editable && toWrite.length > 0 && (
+            <button className="btn primary" disabled={s.testing} onClick={() => accept(toWrite)}>
               <Check size={15} />
-              {decision.remember ? tx('Onayla ve kaydet') : j.discuss ? tx('Onayla') : tx('Teslimi onayla')}
+              {tx('Dosyaları yaz ve onayla')} · {toWrite.length}
             </button>
           )}
           <button className="btn" onClick={close}>
@@ -1339,7 +1376,7 @@ function Delivery({ close }) {
           ))}
           <p>
             {tx(
-              'Her dosya için bir sürüm seç. Onay vermek, dosyaları uygulama işleminden ayrıdır. Kaynağı seçilmemiş mevcut dosyalar yalnızca incelenebilir.',
+              'Her dosya için bir sürüm seç. Kutu işaretlemezsen her dosyanın en yeni sürümü yazılır. Kaynağı seçilmemiş mevcut dosyalar yalnızca incelenebilir.',
             )}
           </p>
         </>
@@ -1530,7 +1567,7 @@ function Resting({ close }) {
 }
 import { isSpent, restsNow } from '../lib/rest.mjs'
 import { Guide } from './guide.jsx'
-import { ProjectMemory, Performance, DecisionSummary, useDecision, NoteHint } from './smart.jsx'
+import { ProjectMemory, Performance, DecisionSummary, useDecision, useWriteApprove, NoteHint } from './smart.jsx'
 import { kindName, reasonName } from '../lib/smart.mjs'
 export function Overlays({ name, ...props }) {
   const views = {

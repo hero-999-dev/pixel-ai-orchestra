@@ -252,7 +252,7 @@ export default {
     ],
     [
       "Stosowanie i cofanie",
-      "W projekcie z folderem, w trybie na żywo, sprawdź różnice. Zastosuj wybrane zmiany osobnym poleceniem. Istniejący plik można zmienić tylko wtedy, gdy na początku był udostępniony jako źródło. Jeśli plik zmienił się później, zapis i cofanie są blokowane. Samo zatwierdzenie rezultatu nie zmienia plików."
+      "W projekcie z folderem, w trybie na żywo, sprawdź różnice. Zastosuj wybrane zmiany osobnym poleceniem. Istniejący plik można zmienić tylko wtedy, gdy na początku był udostępniony jako źródło. Jeśli plik zmienił się później, zapis i cofanie są blokowane. „Tylko zatwierdź” nie zmienia plików. „Zapisz pliki i zatwierdź” robi obie rzeczy i najpierw pokazuje pliki do zapisania."
     ],
     [
       "Testowanie",

@@ -1895,6 +1895,12 @@ export class OfficeController {
         )
           fail(tx('Proje notları değişti. Güncel listeyi aç.'))
       }
+      // docs/karar-PAO-83A.md: every check above has passed, so write first. A failed
+      // write throws here and the delivery stays open. The saved job is then approved.
+      if (o.write !== undefined) {
+        this.modify({ id: j.id, ids: o.write })
+        return this.command({ ...o, write: undefined, acknowledge: true })
+      }
       this.approve(j)
       if (o.remember) {
         event(j, 'note', { text: tx('Onayladığın karar bu projenin ortak hafızasına eklendi.') })
