@@ -143,7 +143,7 @@ test('the CLI reading is repeated soon after a reset or a failure, but not forev
   assert.ok(!due(3, { share: { reset: now + min } }) && !due(3, { share: { reset: now - 40 * min } }))
 })
 test('the monthly share comes from the official usage command and never replaces a valid ClaWus row', async () => {
-  const data = { status: 'ok', plan: 'Pro', period: 'monthly', usedPercent: 10, resetsAt: '2027-01-01T00:00:00Z', partialFailure: null }
+  const data = { status: 'ok', plan: 'Pro', period: 'monthly', usedPercent: 10, resetsAt: new Date(Date.now() + 864e5).toISOString(), partialFailure: null }
   const ask = (d, code = 0) =>
     cursorQuota(null, async () => ({ code, stdout: 'waiting\n' + JSON.stringify(d), stderr: '' }), spec)
   const w = await ask(data)
