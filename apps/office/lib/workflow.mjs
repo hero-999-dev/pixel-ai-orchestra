@@ -1244,6 +1244,7 @@ export class Workflow {
         route: routeSnapshot(shown),
         key,
         text: reason,
+        ...(err.detail ? { detail: err.detail } : {}),
         action: err.code === 'quota' ? 'sleep' : 'stop',
         until: sleep?.until,
         estimated: sleep?.estimated,

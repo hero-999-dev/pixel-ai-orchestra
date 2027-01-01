@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { ArrowUpRight, Check, ChevronDown, ChevronRight, MessagesSquare, Play, TriangleAlert, UserX, Vote } from 'lucide-react'
 import { tx, say, countLabel } from '../lib/i18n.mjs'
 import { distinctModels, estimateCalls } from '../lib/catalog.mjs'
-import { carryPlan, planStamp, stanceNames, voiceRoute, VOTE } from '../lib/discuss.mjs'
+import { carryPlan, opinionKey, planStamp, stanceNames, voiceRoute, VOTE } from '../lib/discuss.mjs'
 import { displayModel } from '../lib/model-labels.mjs'
 import { useOffice, Avatar, accent, shortTime, Spinner } from './common.jsx'
 import { Answer, CopyText } from './answer.jsx'
+import { FailureText } from './failure.jsx'
 import './discussion.css'
 
 // docs/karar-PAO-69A.md. What the owner sees of a team discussion: who said what, who
@@ -129,6 +130,10 @@ export function AbsentLine({ rows }) {
       <UserX size={14} />
       <span>
         {tx('Katılmadı')}: {rows.map((a) => voiceName(j, a.voice) + (a.reason ? ' (' + a.reason + ')' : '')).join(', ')}
+        {rows.map((a) => {
+          const failed = j.events.findLast((e) => e.detail && e.key === opinionKey(a.round, a.voice))
+          return failed && <FailureText key={a.voice} text={failed.detail} />
+        })}
       </span>
     </div>
   )

@@ -79,6 +79,7 @@ import {
 } from './common.jsx'
 import { useVoice, VoiceBar } from './voice.jsx'
 import { Answer, CopyText } from './answer.jsx'
+import { FailureText } from './failure.jsx'
 import { FormatNotice } from './response-shape.jsx'
 import { JobTokens } from './token-target.jsx'
 import { visibleEvents } from '../lib/response-shape.mjs'
@@ -281,6 +282,7 @@ export function Message({ m, prior }) {
           {m.type === 'sleep' && a ? displayModel(m.route || a, { compact: true }) + ' · ' : ''}
           {m.text}
           {m.until ? ' ' + dateTime(m.until) + (m.estimated ? tx(' tahmini') : '') : ''}
+          <FailureText text={m.detail} />
         </span>
       </div>
     )

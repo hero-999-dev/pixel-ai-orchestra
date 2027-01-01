@@ -8,6 +8,7 @@ import { providers, caps, levelsFor } from './catalog.mjs'
 import { ULTRACODE, ultraEnv, ULTRA_BASE, ULTRA_FALLBACK, isUltra } from './ultracode.mjs'
 import { EFFORTS } from './model-labels.mjs'
 import { OfficeError } from './capacity.mjs'
+import { failureText } from './failure-text.mjs'
 const win = process.platform === 'win32'
 export const cancelled = () => new OfficeError('cancelled', tx('İş durduruldu.'))
 export function check(signal) {
@@ -499,7 +500,7 @@ export async function runProcess(
       clearTimeout(forced)
       signal?.removeEventListener('abort', stop)
       if (signal?.aborted || fault) {
-        cut?.(stdout)
+        cut?.(stdout, stderr)
         return reject(signal?.aborted ? cancelled() : fault)
       }
       resolve({ code, stdout, stderr })
@@ -954,6 +955,8 @@ export function cliResponse(a, r, cwd, bounds, ultra = false) {
       providerFailure(r.code || 1, (r.stderr || '') + '\n' + (diagnostic || plainFailure(stdout)), null, refusal),
       {
         usage,
+        // docs/karar-PAO-82A.md: kept beside the error, never in its message.
+        ...(pool === 'mistral' ? { detail: failureText(diagnostic || plainFailure(stdout), r.stderr) } : {}),
       },
     )
   if (!text?.trim()) throw Object.assign(new OfficeError('invalid', tx('CLI boş cevap döndürdü.')), { usage })
@@ -1190,7 +1193,8 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
     if (!plan && a.pool === 'cursor' && !native && !unified) args.unshift(...cursorWorkspace(cwd, prompt))
     if (a.pool === 'mistral') args.push(...boundArgs(scope?.bounds, scope?.limit))
     const chat = scope?.stage === 'chat' && ['claude', 'cursor', 'google'].includes(a.pool)
-    let last = ''
+    let last = '',
+      printed = ''
     const result = await runProcess(spec.bin, [...spec.baseArgs, ...args], {
       cwd: plan?.cwd || cwd,
       input,
@@ -1198,6 +1202,7 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
       progress,
       reader,
       ...(chat ? { cut: (stdout) => (last = stdout) } : {}),
+      ...(a.pool === 'mistral' ? { cut: (_, stderr) => (printed = stderr) } : {}),
       ...(scope?.limit > 0 ? { timeout: scope.limit } : {}),
       ...(ultra ? { env: { ...publicEnv(), ...ultraEnv(scope.reach) } } : {}),
       maxBytes: ultra
@@ -1206,6 +1211,8 @@ export async function cliTurn(a, prompt, photos, signal, progress, reader, scope
           ? 12_000_000
           : 3_000_000,
     }).catch((e) => {
+      // A program that hung may have said why before its time ran out.
+      if (printed && ['timeout', 'size'].includes(e.code)) e.detail = failureText('', printed)
       const done = last && finishedRun(a, last, cwd, ultra)
       // The raw output ends here. The owner's stop stays a stop, with the text and the
       // real usage beside it. A limit of the app does not throw away a finished answer.

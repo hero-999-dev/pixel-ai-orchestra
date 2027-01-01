@@ -1774,6 +1774,7 @@ export default {
   "Bu bilgisayardaki tüm kullanım": "Todo o uso neste computador",
   "Orchestra ile": "Com o Orchestra",
   "ClaWus bu toplamlara Orchestra çağrılarını da katar. Önbellekten okunan tokenlar dahildir.": "O ClaWus inclui as chamadas do Orchestra nestes totais. Os tokens lidos do cache também contam.",
+  "Programın hata metni": "Texto de erro do programa",
   "Yarım kalan yanıttan metin saklanamadı.": "Não foi possível guardar nenhum texto da resposta incompleta.",
 }
 

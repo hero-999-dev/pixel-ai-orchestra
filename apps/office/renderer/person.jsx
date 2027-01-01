@@ -22,6 +22,7 @@ import { duration, followInboxJob } from '../lib/console.mjs'
 import { qualityLabel } from '../lib/quality.mjs'
 import { useOffice, Avatar, Icon, dateTime, size, states, shortTime, Dot, Spinner } from './common.jsx'
 import { Answer, CopyText } from './answer.jsx'
+import { FailureText } from './failure.jsx'
 import { MessageBox } from './console.jsx'
 
 function useActivity(agent, choice, choose) {
@@ -192,7 +193,10 @@ export function ActivityRow({ row: r, agent, run }) {
   return (
     <div className={'work-event' + (warning ? ' warn' : '')}>
       <Glyph size={14} />
-      <span>{r.text}</span>
+      <span>
+        {r.text}
+        <FailureText text={r.detail} />
+      </span>
       <time>{shortTime(r.at)}</time>
     </div>
   )

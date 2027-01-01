@@ -62,6 +62,7 @@ export function personLog(job, seat, attempts, history = []) {
     if (type === 'message' && ['chat', 'final'].includes(stage) && job.mode === 'live')
       step.checkRequest = job.request
     if (assigned) step.type = 'assignment'
+    if (e.detail) step.detail = e.detail
     if (!step.feedback && stage === 'quality' && type === 'message') {
       const rec = [...(job.auditHistory || []), job.quality].find(
         (q) => q?.agent === actor && q.answer === text,

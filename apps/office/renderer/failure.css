@@ -1,0 +1,35 @@
+.failure-text {
+  margin-top: 4px;
+  min-width: 0;
+}
+.failure-text summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+  opacity: 0.85;
+}
+.failure-text summary:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+.failure-text summary svg {
+  margin: 0;
+}
+.failure-text[open] > summary svg {
+  transform: rotate(90deg);
+}
+.failure-text pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #d9ddec;
+  background: #181d2b;
+  border-radius: 5px;
+}
