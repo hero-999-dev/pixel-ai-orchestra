@@ -1,6 +1,7 @@
 // Keep the upgrade identity. Pixel AI Orchestra has its own display name and executable.
 import fs from 'node:fs'
 import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Arch, build, Platform } from 'electron-builder'
 import { electronDist, electronVersion } from './office-runtime.mjs'
@@ -48,11 +49,22 @@ const dirOnly = process.argv.includes('--dir')
 // Test copy keeps its own data folder (docs/karar-PAO-67A.md).
 const mark = path.join(work, PUBLIC_MARK)
 fs.writeFileSync(mark, JSON.stringify({ channel: 'public' }) + '\n')
+// Only documents the repository publishes go into the package. A local, git-ignored folder under docs
+// once reached a public installer this way.
+const published = (spec, base = '') =>
+  execFileSync('git', ['ls-files', '-z', '--', spec], { cwd: root, encoding: 'utf8', windowsHide: true })
+    .split('\0')
+    .filter((name) => name && fs.existsSync(path.join(root, name)))
+    .map((name) => name.slice(base.length))
+const documents = published('docs', 'docs/').filter((name) => name !== 'handover.md')
+const notes = published(':(glob)*.md')
+const officeNotes = published(':(glob)apps/office/*.md', 'apps/office/')
+if (![documents, notes, officeNotes].every((list) => list.length)) throw Error('No published documents were found.')
 const resources = [
   { from: mark, to: PUBLIC_MARK },
-  { from: path.join(root, 'docs'), to: 'docs', filter: ['**/*', '!handover.md'] },
-  { from: root, to: 'docs', filter: ['*.md'] },
-  { from: path.join(root, 'apps', 'office'), to: 'docs/office', filter: ['*.md'] },
+  { from: path.join(root, 'docs'), to: 'docs', filter: documents },
+  { from: root, to: 'docs', filter: notes },
+  { from: path.join(root, 'apps', 'office'), to: 'docs/office', filter: officeNotes },
 ]
 const result = await build({
   projectDir: work,
